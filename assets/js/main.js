@@ -588,6 +588,7 @@
   let suppressClick = false;
   let opening = false;
   let introHideTimer = 0;
+  let topResetTimer = 0;
   let lastNotch = 0;
   let pullValue = 0;
   let springFrom = 0;
@@ -703,9 +704,28 @@
     root.style.scrollBehavior = previous;
   }
 
+  function keepIntroAtTop() {
+    jumpToTop();
+    // A smooth scroll that was already running can move one more frame
+    // after the scroll lock. Reset once more after that frame and after
+    // the lock has settled, so the peel always starts at the top.
+    requestAnimationFrame(() => {
+      if (root.classList.contains('intro-open')) jumpToTop();
+    });
+    if (topResetTimer) window.clearTimeout(topResetTimer);
+    topResetTimer = window.setTimeout(() => {
+      topResetTimer = 0;
+      if (root.classList.contains('intro-open')) jumpToTop();
+    }, 90);
+  }
+
   function openSite() {
     if (opening || root.classList.contains('is-open')) return;
     opening = true;
+    if (topResetTimer) {
+      window.clearTimeout(topResetTimer);
+      topResetTimer = 0;
+    }
     drag = null;
     springStart = 0;
 
@@ -776,7 +796,6 @@
       intro.hidden = false;
       intro.classList.remove('is-leaving', 'is-ready');
     }
-    jumpToTop();
     root.classList.add('intro-open');
 
     lastNotch = 0;
@@ -785,10 +804,13 @@
     if (hint) hint.textContent = 'PULL UP';
 
     resetReveals();
-    updateScroll();
 
     if (pill) pill.focus({ preventScroll: true });
     setPageInert(true);
+    // Jump after the scroll lock, so a smooth scroll from the open page
+    // cannot move the intro away from the top.
+    keepIntroAtTop();
+    updateScroll();
   }
 
   function pointerDown(e) {
@@ -969,6 +991,19 @@
   jumpToTop();
   updateScroll();
   loadPhotoList();
+
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    const registerServiceWorker = () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {
+        // The site still works when service workers are blocked.
+      });
+    };
+    if (document.readyState === 'complete') {
+      registerServiceWorker();
+    } else {
+      window.addEventListener('load', registerServiceWorker, { once: true });
+    }
+  }
 
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });

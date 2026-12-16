@@ -14,6 +14,8 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 - Light and dark themes that follow the system setting. Both use the same black, white and marker-yellow palette.
 - A layout that fits phones in portrait and landscape, tablets and wide desktops. Landscape phones and short windows use a compact side-by-side hero; notch and home-bar safe areas are respected.
 - Keyboard focus styles, semantic headings, a skip link, and a `prefers-reduced-motion` mode.
+- Installable as an app (PWA). It has a web app manifest, app icons, an Apple touch icon and a service worker. After the first visit, the page and its local assets open offline. The optional photo list still needs a network link.
+- No blue tap flash or blue text selection on buttons and links. Keyboard focus still shows a clear outline.
 - All fonts and photos are local. Only the optional photo list uses Pexels links.
 - A README, credits, a license, a `.gitignore`, a `.nojekyll` file and a favicon. Everything a GitHub repo needs.
 
@@ -22,11 +24,13 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 ```
 .
 ├── index.html                  Page content and layout
+├── manifest.webmanifest        App name, colors and icons for install
+├── sw.js                       Service worker for offline use
 ├── assets/
 │   ├── css/style.css           Theme, layout, animation
-│   ├── js/main.js              Photo list, wash, scroll effects
+│   ├── js/main.js              Photo list, wash, scroll effects, app setup
 │   ├── fonts/                  Plus Jakarta Sans, Instrument Serif, licenses
-│   ├── img/                    Favicon and README preview
+│   ├── img/                    Favicon, app icons and README preview
 │   └── portraits/              Local fallback photos (shot-1 to shot-6)
 ├── data/
 │   └── photos.json             Optional list of photo links
@@ -71,6 +75,15 @@ Then open `http://localhost:8080/`.
    - `https://moh23rd.github.io/` for a repo named `Moh23rd.github.io`.
 
 All paths are relative, so the site works in a subfolder without changes. No workflow file or build tool is needed. To use a custom domain, add `CNAME` in the repository root with your domain and set the domain in the Pages settings.
+
+## Install it on a phone
+
+The site is a PWA (a web app that can be installed). It needs HTTPS, which GitHub Pages gives you.
+
+- **Android Chrome:** open the site, then use the browser menu and choose **Install app** or **Add to Home screen**.
+- **iPhone and iPad Safari:** open the site, tap **Share**, then choose **Add to Home Screen**.
+
+After the first visit, the page, fonts, icons and local photos are stored for offline use. When you change local files, bump `CACHE_VERSION` at the top of `sw.js` so installed copies get the new files.
 
 ## Make it yours
 
@@ -117,6 +130,8 @@ Two places hold photos:
 ### Change metadata
 
 Edit the `<title>`, description, and Open Graph and Twitter tags in the `<head>` of `index.html`. Shared links use the existing preview image at `https://moh23rd.github.io/portfolio/assets/img/preview.png` (1280 × 1898), which is served from `assets/img/preview.png`. Replace that file with the same name to update the README image and link preview together. If you host the site under a different address, update the absolute `og:url`, `og:image` and `twitter:image` links to match.
+
+The app name, colors and install icons live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`.
 
 ## Credits and license
 

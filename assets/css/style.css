@@ -69,6 +69,7 @@ html {
   background: var(--paper);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -94,9 +95,29 @@ a {
   color: inherit;
 }
 
+button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* No blue tap flash or blue text selection on buttons and links. */
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--marker);
+  color: #000000;
+}
+
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .skip-link {
