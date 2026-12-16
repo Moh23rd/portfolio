@@ -37,6 +37,7 @@
   --marker: #f0e24c;
   --tagline: #000000;
   --paper-90: rgba(255, 255, 255, 0.9);
+  --wash-ghost: #9a7a00;
   --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   color-scheme: light dark;
@@ -54,6 +55,7 @@
     --marker: #f0e24c;
     --tagline: #f0e24c;
     --paper-90: rgba(0, 0, 0, 0.9);
+    --wash-ghost: #f0e24c;
   }
 }
 
@@ -117,6 +119,19 @@ a {
   transform: none;
 }
 
+html.intro-open,
+html.intro-open body {
+  overflow: hidden;
+}
+
+.intro-open .skip-link {
+  display: none;
+}
+
+#main:focus {
+  outline: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -137,6 +152,146 @@ a {
   overflow: hidden;
 }
 
+/* ---------- Intro peel ---------- */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding:
+    calc(24px + env(safe-area-inset-top, 0px))
+    calc(24px + env(safe-area-inset-right, 0px))
+    calc(clamp(40px, 16vh, 160px) + env(safe-area-inset-bottom, 0px))
+    calc(24px + env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background: var(--paper);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.js .intro {
+  display: flex;
+}
+
+.js .intro[hidden] {
+  display: none;
+}
+
+.intro.is-leaving {
+  opacity: 0;
+  transform: translateY(-5.5%);
+  pointer-events: none;
+  transition:
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+
+.intro-hint {
+  min-height: 12px;
+  margin: 0 0 clamp(14px, 3.2vw, 22px);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 2.4px;
+  text-align: center;
+  transition: color 160ms ease;
+}
+
+.intro.is-ready .intro-hint {
+  color: var(--ink);
+}
+
+.explore-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(9px, 2.6vw, 18px);
+  max-width: 100%;
+  margin: 0;
+  padding: clamp(5px, 1.4vw, 9px);
+  padding-right: clamp(6px, 1.8vw, 11px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14);
+  transform:
+    translateY(calc(var(--pull, 0) * -12px))
+    scale(calc(1 + var(--pull, 0) * 0.02));
+  transform-origin: center bottom;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.explore-badge {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: clamp(42px, 12vw, 68px);
+  height: clamp(42px, 12vw, 68px);
+  padding-bottom: 0.08em;
+  border-radius: 50%;
+  background: var(--marker);
+  color: #000000;
+  font-family: var(--font-serif);
+  font-size: clamp(27px, 7.6vw, 42px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.explore-label {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: clamp(15px, 5vw, 30px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.explore-label strong {
+  margin-left: 0.16em;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.explore-arrow {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: clamp(36px, 10vw, 56px);
+  height: clamp(36px, 10vw, 56px);
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.explore-arrow svg {
+  width: 54%;
+  height: 54%;
+  transform: translateY(calc(var(--pull, 0) * -6px));
+  will-change: transform;
+}
+
 /* ---------- Texture layers ---------- */
 
 .dot-field {
@@ -153,23 +308,41 @@ a {
   inset: 0;
   z-index: 30;
   display: none;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.js .wash {
+.wash.is-live {
   display: block;
-}
-
-.wash.is-done {
-  display: none;
 }
 
 .wash-veil {
   position: absolute;
   inset: 0;
   background: var(--paper);
-  opacity: 1;
+  opacity: 0;
   will-change: opacity;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.wash-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  color: var(--wash-ghost);
+  font-family: var(--font-ui);
+  font-size: clamp(52px, 9vw, 84px);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -2px;
+  opacity: 0;
+  will-change: opacity, transform;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .wash-glow {
@@ -365,6 +538,30 @@ a {
   font-style: italic;
   font-weight: 400;
   line-height: 1.2;
+  animation: meta-in 570ms cubic-bezier(0.215, 0.61, 0.355, 1) 720ms both;
+}
+
+/* The hero waits behind the peel. It enters only when the peel is opened. */
+.js .hero-portrait,
+.js .hero-name,
+.js .hero-rule,
+.js .tagline {
+  animation: none;
+}
+
+.js.is-open .hero-portrait {
+  animation: portrait-in 705ms cubic-bezier(0.215, 0.61, 0.355, 1) 120ms both;
+}
+
+.js.is-open .hero-name {
+  animation: words-in 600ms cubic-bezier(0.215, 0.61, 0.355, 1) 480ms both;
+}
+
+.js.is-open .hero-rule {
+  animation: rule-in 510ms cubic-bezier(0.215, 0.61, 0.355, 1) 630ms both;
+}
+
+.js.is-open .tagline {
   animation: meta-in 570ms cubic-bezier(0.215, 0.61, 0.355, 1) 720ms both;
 }
 
@@ -1031,8 +1228,16 @@ a {
   .hero-portrait,
   .hero-name,
   .hero-rule,
-  .tagline {
-    animation: none;
+  .tagline,
+  .js .hero-portrait,
+  .js .hero-name,
+  .js .hero-rule,
+  .js .tagline,
+  .js.is-open .hero-portrait,
+  .js.is-open .hero-name,
+  .js.is-open .hero-rule,
+  .js.is-open .tagline {
+    animation: none !important;
   }
 
   .hero-rule {
@@ -1053,8 +1258,17 @@ a {
     transition-duration: 0.01s;
   }
 
-  .js .wash {
-    display: none;
+  .intro,
+  .intro.is-leaving {
+    transition: none;
+  }
+
+  .intro-hint {
+    transition: none;
+  }
+
+  .wash {
+    display: none !important;
   }
 
   .pressable {

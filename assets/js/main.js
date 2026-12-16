@@ -1,5 +1,6 @@
 /* Moh23rd — Portfolio
-   Standalone maker page: grain wash, photo card, scroll effects and reveal. */
+   Standalone maker page: peel intro, grain wash, photo card, scroll effects
+   and reveal. */
 
 (() => {
   'use strict';
@@ -10,6 +11,10 @@
 
   const HOLD_MS = 30000;
   const FADE_MS = 1400;
+  const READY_AT = 0.88;
+  const SPRING_MS = 260;
+  const WASH_MS = 1100;
+  const GHOST_MS = 680;
 
   const BUNDLED_PHOTOS = [
     'assets/portraits/shot-1.jpg',
@@ -22,9 +27,33 @@
 
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
   const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const easeInOutCubic = (t) =>
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
   function inkRgb() {
     return getComputedStyle(root).getPropertyValue('--ink-rgb').trim() || '0, 0, 0';
+  }
+
+  function buzz(pattern, requireGesture = false) {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+      return false;
+    }
+    // Browsers block vibration until the page has had a real user gesture.
+    // The open tap can come from a plain script call, so skip it in that case
+    // instead of logging a blocked-call error. Pull ticks stay active because
+    // pointer moves can arrive before the browser records the gesture.
+    if (
+      requireGesture &&
+      navigator.userActivation &&
+      !navigator.userActivation.hasBeenActive
+    ) {
+      return false;
+    }
+    try {
+      return navigator.vibrate(pattern);
+    } catch {
+      return false;
+    }
   }
 
   /* ---------- Deterministic dots and grain ---------- */
@@ -303,7 +332,13 @@
 
   /* ---------- Section reveal ---------- */
 
+  let revealObserver = null;
+
   function setupReveals() {
+    if (revealObserver) {
+      revealObserver.disconnect();
+      revealObserver = null;
+    }
     const items = Array.from(document.querySelectorAll('.reveal'));
     if (!items.length) return;
     if (reduceMotion.matches || !('IntersectionObserver' in window)) {
@@ -320,37 +355,50 @@
       },
       { rootMargin: '0px 0px -6% 0px', threshold: 0 },
     );
+    revealObserver = observer;
     items.forEach((item) => observer.observe(item));
   }
 
-  /* ---------- Entrance grain wash ---------- */
-
-  function runWash() {
-    const wash = document.getElementById('wash');
-    const veil = document.getElementById('wash-veil');
-    const glow = document.getElementById('wash-glow');
-    const canvas = document.getElementById('wash-canvas');
-    if (!wash || !veil || !glow || !canvas) return;
-    if (reduceMotion.matches) {
-      wash.classList.add('is-done');
-      return;
+  function resetReveals() {
+    if (revealObserver) {
+      revealObserver.disconnect();
+      revealObserver = null;
     }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      wash.classList.add('is-done');
-      return;
-    }
+    document.querySelectorAll('.reveal').forEach((item) => {
+      item.classList.remove('is-visible');
+    });
+  }
 
-    const duration = 1100;
+  /* ---------- Grain wash ---------- */
+
+  const wash = document.getElementById('wash');
+  const veil = document.getElementById('wash-veil');
+  const glow = document.getElementById('wash-glow');
+  const ghost = document.getElementById('wash-ghost');
+  const washCanvas = document.getElementById('wash-canvas');
+
+  let washBuffer = null;
+  let releaseRaf = 0;
+  let washMode = null;
+  let releaseStart = 0;
+  let ghostFrom = 0;
+
+  function ensureWashBuffer() {
+    if (!washCanvas) return null;
+    const ctx = washCanvas.getContext('2d');
+    if (!ctx) return null;
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const rgb = inkRgb();
+    const key = `${width}x${height}|${rgb}`;
+    if (washBuffer && washBuffer.key === key) return washBuffer;
+
     // The wash is a soft, short veil, so 1x gives the same look for far less
     // fill work on high-density phone screens.
-    canvas.width = width;
-    canvas.height = height;
+    washCanvas.width = width;
+    washCanvas.height = height;
 
     // The grain seeds never change, so build them once, not every frame.
-    const rgb = inkRgb();
     const specks = Array.from({ length: 64 }, (_, i) => ({
       a: makerHash(i * 5 + 11),
       b: makerHash(i * 5 + 12),
@@ -376,87 +424,507 @@
     speckSprite.height = 64;
     const speckCtx = speckSprite.getContext('2d');
     if (speckCtx) {
-      const glow = speckCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      glow.addColorStop(0, `rgba(${rgb}, 1)`);
-      glow.addColorStop(0.45, `rgba(${rgb}, 0.55)`);
-      glow.addColorStop(1, `rgba(${rgb}, 0)`);
-      speckCtx.fillStyle = glow;
+      const soft = speckCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      soft.addColorStop(0, `rgba(${rgb}, 1)`);
+      soft.addColorStop(0.45, `rgba(${rgb}, 0.55)`);
+      soft.addColorStop(1, `rgba(${rgb}, 0)`);
+      speckCtx.fillStyle = soft;
       speckCtx.fillRect(0, 0, 64, 64);
     }
 
-    const started = performance.now();
+    washBuffer = {
+      key,
+      ctx,
+      width,
+      height,
+      specks,
+      count,
+      grains,
+      inkSteps,
+      speckSprite,
+    };
+    return washBuffer;
+  }
 
-    function frame(now) {
-      const elapsed = clamp(now - started, 0, duration);
-      const t = elapsed / duration;
-      const left = 1 - t;
-      const pull = easeOutCubic(left * left);
-      const veilAlpha = Math.pow(pull, 1.5);
-      veil.style.opacity = veilAlpha.toFixed(4);
-      glow.style.opacity = pull.toFixed(4);
+  function drawWash(intensity, ghostValue, time) {
+    if (!wash || !veil || !glow || !washCanvas) return;
+    const buffer = ensureWashBuffer();
+    if (!buffer) return;
 
-      ctx.clearRect(0, 0, width, height);
-      if (pull > 0.001) {
-        const time = (elapsed / 1000) * 2.4;
+    const raw = clamp(intensity, 0, 1);
+    const pull = easeOutCubic(raw);
+    const veilAlpha = Math.pow(pull, 1.5);
+    veil.style.opacity = veilAlpha.toFixed(4);
+    glow.style.opacity = pull.toFixed(4);
 
-        // A dust of soft specks under the fine grain.
-        for (const s of specks) {
-          const rise = (s.c + time * 0.0035) % 1.2;
-          const alpha = clamp(
-            pull * (0.02 + s.c * 0.05) * (1 - rise / 1.2),
-            0,
-            1,
-          );
-          if (alpha < 0.004) continue;
-          const size = (3 + s.b * 9 + 5) * 2;
-          ctx.globalAlpha = alpha;
-          ctx.drawImage(
-            speckSprite,
-            s.a * width - size / 2,
-            height * (1.12 - rise) - size / 2,
-            size,
-            size,
-          );
-        }
-        ctx.globalAlpha = 1;
+    if (ghost) {
+      const gv = clamp(ghostValue, 0, 1);
+      const dark = darkMode.matches;
+      ghost.style.opacity = (gv * (dark ? 0.36 : 0.55)).toFixed(4);
+      ghost.style.transform = `translateY(${(26 * (1 - gv)).toFixed(2)}px)`;
+    }
 
-        // The fine grain, rising up the screen.
-        for (let i = 0; i < count; i++) {
-          const o = i * 5;
-          const a = grains[o];
-          const b = grains[o + 1];
-          const c = grains[o + 2];
-          const d = grains[o + 3];
-          const e = grains[o + 4];
-          const speed = 0.35 + b * 1.1;
-          const span = 1.35;
-          const flow = (c + time * 0.0055 * (0.5 + speed)) % span;
-          const x = a * width + Math.sin(time * 0.03 + d * 6.283) * 6;
-          const y = height * (1.06 - flow);
-          const fade = clamp((span - flow) / span, 0, 1);
-          const alpha = clamp(
-            pull * (0.05 + e * 0.3) * Math.pow(fade, 1.2),
-            0,
-            1,
-          );
-          if (alpha < 0.004) continue;
-          ctx.fillStyle = inkSteps[Math.min(64, Math.round(alpha * 64))];
-          ctx.fillRect(x, y, 0.6 + d * 1.4, 0.9 + e * 2.6);
-        }
-      }
+    const { ctx, width, height, specks, count, grains, inkSteps, speckSprite } =
+      buffer;
+    ctx.clearRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
+    if (pull <= 0.001) return;
 
-      if (elapsed < duration) {
-        requestAnimationFrame(frame);
+    // A dust of soft specks under the fine grain.
+    for (const s of specks) {
+      const rise = (s.c + time * 0.0035) % 1.2;
+      const alpha = clamp(
+        pull * (0.02 + s.c * 0.05) * (1 - rise / 1.2),
+        0,
+        1,
+      );
+      if (alpha < 0.004) continue;
+      const size = (3 + s.b * 9 + 5) * 2;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(
+        speckSprite,
+        s.a * width - size / 2,
+        height * (1.12 - rise) - size / 2,
+        size,
+        size,
+      );
+    }
+    ctx.globalAlpha = 1;
+
+    // The fine grain, rising up the screen.
+    for (let i = 0; i < count; i++) {
+      const o = i * 5;
+      const a = grains[o];
+      const b = grains[o + 1];
+      const c = grains[o + 2];
+      const d = grains[o + 3];
+      const e = grains[o + 4];
+      const speed = 0.35 + b * 1.1;
+      const span = 1.35;
+      const flow = (c + time * 0.0055 * (0.5 + speed)) % span;
+      const x = a * width + Math.sin(time * 0.03 + d * 6.283) * 6;
+      const y = height * (1.06 - flow);
+      const fade = clamp((span - flow) / span, 0, 1);
+      const alpha = clamp(
+        pull * (0.05 + e * 0.3) * Math.pow(fade, 1.2),
+        0,
+        1,
+      );
+      if (alpha < 0.004) continue;
+      ctx.fillStyle = inkSteps[Math.min(64, Math.round(alpha * 64))];
+      ctx.fillRect(x, y, 0.6 + d * 1.4, 0.9 + e * 2.6);
+    }
+  }
+
+  function clearWashCanvas() {
+    if (!washCanvas) return;
+    const ctx = washCanvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, washCanvas.width, washCanvas.height);
+  }
+
+  function showWash() {
+    if (wash) wash.classList.add('is-live');
+  }
+
+  function hideWash() {
+    if (wash) wash.classList.remove('is-live');
+    if (veil) veil.style.opacity = '0';
+    if (glow) glow.style.opacity = '0';
+    if (ghost) {
+      ghost.style.opacity = '0';
+      ghost.style.transform = 'translateY(26px)';
+    }
+    clearWashCanvas();
+  }
+
+  function stopReleaseWash() {
+    if (releaseRaf) {
+      cancelAnimationFrame(releaseRaf);
+      releaseRaf = 0;
+    }
+    if (washMode === 'release') washMode = null;
+  }
+
+  function startReleaseWash(from) {
+    stopReleaseWash();
+    if (pullRaf) {
+      cancelAnimationFrame(pullRaf);
+      pullRaf = 0;
+    }
+    washMode = 'release';
+    ghostFrom = clamp(from, 0, 1);
+    releaseStart = performance.now();
+    showWash();
+    releaseRaf = requestAnimationFrame(releaseFrame);
+  }
+
+  function releaseFrame(now) {
+    if (washMode !== 'release') return;
+    const elapsed = clamp(now - releaseStart, 0, WASH_MS);
+    const left = 1 - elapsed / WASH_MS;
+    const intensity = left * left;
+    const fade = easeInOutCubic(clamp(elapsed / GHOST_MS, 0, 1));
+    const ghostValue = ghostFrom * (1 - fade);
+    drawWash(intensity, ghostValue, ((now - releaseStart) / 1000) * 2.4);
+    if (elapsed < WASH_MS) {
+      releaseRaf = requestAnimationFrame(releaseFrame);
+    } else {
+      releaseRaf = 0;
+      washMode = null;
+      hideWash();
+    }
+  }
+
+  /* ---------- Peel intro ---------- */
+
+  const intro = document.getElementById('intro');
+  const hint = document.getElementById('intro-hint');
+  const pill = document.getElementById('explore-pill');
+  const backButton = document.getElementById('back-button');
+  const mainEl = document.getElementById('main');
+  const topBar = document.getElementById('top-bar');
+
+  let drag = null;
+  let suppressClick = false;
+  let opening = false;
+  let introHideTimer = 0;
+  let lastNotch = 0;
+  let pullValue = 0;
+  let springFrom = 0;
+  let springStart = 0;
+  let pullRaf = 0;
+  let pullClockStart = 0;
+
+  function reachPx() {
+    return Math.min(140, Math.max(96, window.innerHeight * 0.14));
+  }
+
+  function setPull(value) {
+    pullValue = clamp(value, 0, 1);
+    if (intro) intro.style.setProperty('--pull', pullValue.toFixed(4));
+    if (hint) {
+      if (pullValue >= READY_AT) {
+        hint.textContent = 'LET GO';
+      } else if (pullValue > 0.04) {
+        hint.textContent = 'KEEP PULLING';
       } else {
-        ctx.clearRect(0, 0, width, height);
-        veil.style.opacity = '0';
-        glow.style.opacity = '0';
-        wash.classList.add('is-done');
+        hint.textContent = 'PULL UP';
+      }
+    }
+    if (intro) intro.classList.toggle('is-ready', pullValue >= READY_AT);
+    const notch = Math.min(3, Math.floor(pullValue * 3 + 1e-6));
+    if (notch > lastNotch && pullValue > 0.02 && pullValue < 0.995) {
+      buzz(10);
+    }
+    lastNotch = notch;
+  }
+
+  function startPullLoop() {
+    if (pullRaf) return;
+    pullRaf = requestAnimationFrame(pullLoop);
+  }
+
+  function pullLoop(now) {
+    pullRaf = 0;
+
+    if (!drag && springStart) {
+      const t = clamp((now - springStart) / SPRING_MS, 0, 1);
+      setPull(springFrom * (1 - easeOutCubic(t)));
+      if (t >= 1) {
+        springStart = 0;
+        setPull(0);
       }
     }
 
-    requestAnimationFrame(frame);
+    if (pullValue <= 0.0005) {
+      if (springStart) {
+        pullRaf = requestAnimationFrame(pullLoop);
+        return;
+      }
+      if (washMode === 'pull') washMode = null;
+      hideWash();
+      return;
+    }
+
+    if (washMode !== 'pull') {
+      washMode = 'pull';
+      showWash();
+      pullClockStart = now;
+    }
+    drawWash(
+      pullValue,
+      pullValue,
+      ((now - pullClockStart) / 1000) * 2.4,
+    );
+    pullRaf = requestAnimationFrame(pullLoop);
   }
+
+  function finishPullReset() {
+    springStart = 0;
+    setPull(0);
+    if (pullRaf) {
+      cancelAnimationFrame(pullRaf);
+      pullRaf = 0;
+    }
+    if (washMode === 'pull') washMode = null;
+    hideWash();
+  }
+
+  function isIntroActive() {
+    return (
+      !!intro &&
+      !intro.hidden &&
+      !opening &&
+      !root.classList.contains('is-open')
+    );
+  }
+
+  function setPageInert(inert) {
+    [mainEl, topBar].forEach((el) => {
+      if (!el) return;
+      if (inert) {
+        el.setAttribute('inert', '');
+        el.setAttribute('aria-hidden', 'true');
+      } else {
+        el.removeAttribute('inert');
+        el.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
+  function jumpToTop() {
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+    root.style.scrollBehavior = previous;
+  }
+
+  function openSite() {
+    if (opening || root.classList.contains('is-open')) return;
+    opening = true;
+    drag = null;
+    springStart = 0;
+
+    buzz(24, true);
+    if (intro) intro.classList.remove('is-ready');
+    setPageInert(false);
+    root.classList.remove('intro-open');
+    root.classList.add('is-open');
+    jumpToTop();
+    setupReveals();
+    updateScroll();
+
+    if (reduceMotion.matches) {
+      if (introHideTimer) {
+        window.clearTimeout(introHideTimer);
+        introHideTimer = 0;
+      }
+      stopReleaseWash();
+      if (pullRaf) {
+        cancelAnimationFrame(pullRaf);
+        pullRaf = 0;
+      }
+      washMode = null;
+      hideWash();
+      if (intro) {
+        intro.hidden = true;
+        intro.classList.remove('is-leaving');
+      }
+      opening = false;
+    } else {
+      if (intro) intro.classList.add('is-leaving');
+      startReleaseWash(1);
+      introHideTimer = window.setTimeout(() => {
+        introHideTimer = 0;
+        if (intro) {
+          intro.hidden = true;
+          intro.classList.remove('is-leaving');
+        }
+        opening = false;
+      }, 710);
+    }
+
+    if (mainEl) {
+      mainEl.setAttribute('tabindex', '-1');
+      mainEl.focus({ preventScroll: true });
+    }
+  }
+
+  function returnToIntro() {
+    if (!root.classList.contains('is-open')) return;
+    if (introHideTimer) {
+      window.clearTimeout(introHideTimer);
+      introHideTimer = 0;
+    }
+    opening = false;
+    drag = null;
+    springStart = 0;
+    stopReleaseWash();
+    if (pullRaf) {
+      cancelAnimationFrame(pullRaf);
+      pullRaf = 0;
+    }
+    washMode = null;
+    hideWash();
+
+    root.classList.remove('is-open');
+    if (intro) {
+      intro.hidden = false;
+      intro.classList.remove('is-leaving', 'is-ready');
+    }
+    jumpToTop();
+    root.classList.add('intro-open');
+
+    lastNotch = 0;
+    pullClockStart = 0;
+    setPull(0);
+    if (hint) hint.textContent = 'PULL UP';
+
+    resetReveals();
+    updateScroll();
+
+    if (pill) pill.focus({ preventScroll: true });
+    setPageInert(true);
+  }
+
+  function pointerDown(e) {
+    if (!isIntroActive()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (drag) return;
+    suppressClick = false;
+    springStart = 0;
+    drag = {
+      id: e.pointerId,
+      startY: e.clientY,
+      startPull: pullValue,
+      moved: false,
+      captured: false,
+    };
+    lastNotch = Math.min(3, Math.floor(pullValue * 3 + 1e-6));
+  }
+
+  function pointerMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = drag.startY - e.clientY;
+    if (!drag.moved && Math.abs(dy) > 4) {
+      drag.moved = true;
+      suppressClick = true;
+      if (intro) {
+        try {
+          intro.setPointerCapture(e.pointerId);
+          drag.captured = true;
+        } catch {
+          // Pointer capture is optional; window listeners still track the drag.
+        }
+      }
+    }
+    if (!drag.moved) return;
+    if (e.cancelable) e.preventDefault();
+    const next = clamp(drag.startPull + dy / reachPx(), 0, 1);
+    setPull(next);
+    if (pullValue > 0.0005 && !pullRaf) {
+      pullClockStart = performance.now();
+      startPullLoop();
+    }
+  }
+
+  function pointerUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const info = drag;
+    drag = null;
+    if (info.captured && intro) {
+      try {
+        intro.releasePointerCapture(e.pointerId);
+      } catch {
+        // The pointer may already be gone.
+      }
+    }
+    if (!info.moved) {
+      setPull(0);
+      if (washMode === 'pull' && !pullRaf) {
+        washMode = null;
+        hideWash();
+      }
+      return;
+    }
+    window.setTimeout(() => {
+      suppressClick = false;
+    }, 0);
+
+    if (pullValue >= READY_AT) {
+      openSite();
+      return;
+    }
+    if (pullValue > 0.12) buzz(14);
+    if (reduceMotion.matches || pullValue <= 0.0005) {
+      finishPullReset();
+      return;
+    }
+    springFrom = pullValue;
+    springStart = performance.now();
+    startPullLoop();
+  }
+
+  function pointerCancel(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const info = drag;
+    drag = null;
+    if (info.captured && intro) {
+      try {
+        intro.releasePointerCapture(e.pointerId);
+      } catch {
+        // The pointer may already be gone.
+      }
+    }
+    if (pullValue > 0.0005 && !reduceMotion.matches) {
+      springFrom = pullValue;
+      springStart = performance.now();
+      startPullLoop();
+    } else {
+      finishPullReset();
+    }
+  }
+
+  function onIntroClick(e) {
+    if (suppressClick) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest('#explore-pill')) return;
+    if (!isIntroActive()) return;
+    e.preventDefault();
+    openSite();
+  }
+
+  function onPillKeyDown(e) {
+    if (e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    if (isIntroActive()) openSite();
+  }
+
+  function onBackClick(e) {
+    if (!root.classList.contains('is-open')) return;
+    e.preventDefault();
+    returnToIntro();
+  }
+
+  if (intro) {
+    intro.addEventListener('pointerdown', pointerDown);
+    intro.addEventListener('click', onIntroClick, true);
+    window.addEventListener('pointermove', pointerMove, { passive: false });
+    window.addEventListener('pointerup', pointerUp);
+    window.addEventListener('pointercancel', pointerCancel);
+  }
+  if (pill) pill.addEventListener('keydown', onPillKeyDown);
+  if (backButton) backButton.addEventListener('click', onBackClick);
 
   /* ---------- Resize and theme changes ---------- */
 
@@ -477,6 +945,8 @@
   function onThemeChange() {
     paintPageDots();
     paintMonogramDots();
+    // Rebuild the grain colours on the next draw.
+    washBuffer = null;
   }
 
   /* ---------- Start ---------- */
@@ -487,9 +957,17 @@
   watchInitialPhoto();
   preloadNextPhoto();
   startRotation();
+  if (intro) {
+    intro.hidden = false;
+    intro.classList.remove('is-leaving', 'is-ready');
+  }
+  root.classList.add('intro-open');
+  lastNotch = 0;
+  setPull(0);
+  if (hint) hint.textContent = 'PULL UP';
+  setPageInert(true);
+  jumpToTop();
   updateScroll();
-  setupReveals();
-  runWash();
   loadPhotoList();
 
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });

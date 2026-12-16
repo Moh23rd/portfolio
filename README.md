@@ -7,7 +7,10 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 ## What is inside
 
 - A portrait card that turns through the photos every 30 seconds, with a slow crossfade. It reads the list from `data/photos.json` when the site is served over HTTP, and falls back to the local photos in `assets/portraits/` when offline or opened from a file.
-- A grain wash on entry, a fading dot texture, a moving word strip, a parallax portrait, and sections that rise once when they reach the screen.
+- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back.
+- The grain wash also plays on the way in, then fades to the page. The dot texture, moving word strip, parallax portrait and sections that rise once when they reach the screen follow it.
+- Vibration where the browser supports it: small ticks at each third of the pull, a light tap if a pull falls back, and a medium tap when the page opens. Devices and browsers without `navigator.vibrate` (such as iOS Safari) stay quiet.
+- The back arrow in the top bar returns to the intro, so the pull can play again. Without JavaScript it falls back to back-to-top.
 - Light and dark themes that follow the system setting. Both use the same black, white and marker-yellow palette.
 - A layout that fits phones in portrait and landscape, tablets and wide desktops. Landscape phones and short windows use a compact side-by-side hero; notch and home-bar safe areas are respected.
 - Keyboard focus styles, semantic headings, a skip link, and a `prefers-reduced-motion` mode.
@@ -113,7 +116,7 @@ Two places hold photos:
 
 ### Change metadata
 
-Edit the `<title>`, description, and Open Graph tags in the `<head>` of `index.html`. Replace `assets/img/preview.png` with a new screenshot if you want the README image to match.
+Edit the `<title>`, description, and Open Graph and Twitter tags in the `<head>` of `index.html`. Shared links use the existing preview image at `https://moh23rd.github.io/portfolio/assets/img/preview.png` (1280 × 1898), which is served from `assets/img/preview.png`. Replace that file with the same name to update the README image and link preview together. If you host the site under a different address, update the absolute `og:url`, `og:image` and `twitter:image` links to match.
 
 ## Credits and license
 

@@ -10,12 +10,23 @@
   <meta property="og:title" content="Moh23rd — Portfolio">
   <meta property="og:description" content="I build pretty much anything fun. Projects, photos and ways to say hello.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://moh23rd.github.io/portfolio/">
+  <meta property="og:site_name" content="Moh23rd">
+  <meta property="og:image" content="https://moh23rd.github.io/portfolio/assets/img/preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="1898">
+  <meta property="og:image:alt" content="Moh23rd portfolio page with portrait card, about, selected work and contact links">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Moh23rd — Portfolio">
+  <meta name="twitter:description" content="I build pretty much anything fun. Projects, photos and ways to say hello.">
+  <meta name="twitter:image" content="https://moh23rd.github.io/portfolio/assets/img/preview.png">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/PlusJakartaSans.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/PlusJakartaSans-Italic.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
-  <script>document.documentElement.classList.add('js');</script>
+  <script>document.documentElement.classList.add('js', 'intro-open');</script>
 </head>
 <body id="top">
   <svg class="svg-defs" aria-hidden="true" focusable="false">
@@ -25,14 +36,29 @@
     <symbol id="arrow-ne" viewBox="0 0 24 24">
       <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
+    <symbol id="arrow-up" viewBox="0 0 24 24">
+      <path d="M12 19V5m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
+
+  <section class="intro" id="intro" aria-label="Explore Moh23rd">
+    <div class="intro-center">
+      <p class="intro-hint" id="intro-hint" aria-hidden="true">PULL UP</p>
+      <button class="explore-pill" id="explore-pill" type="button" aria-label="Explore Moh23rd. Pull up or press Enter to open.">
+        <span class="explore-badge" aria-hidden="true">M</span>
+        <span class="explore-label" id="explore-label">Explore <strong>MOH23RD</strong></span>
+        <span class="explore-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-up"/></svg></span>
+      </button>
+    </div>
+  </section>
 
   <canvas class="dot-field" id="dot-field" aria-hidden="true"></canvas>
 
   <div class="wash" id="wash" aria-hidden="true">
     <div class="wash-veil" id="wash-veil"></div>
+    <div class="wash-ghost" id="wash-ghost">Moh23rd</div>
     <div class="wash-glow" id="wash-glow"></div>
     <canvas class="wash-canvas" id="wash-canvas"></canvas>
   </div>
@@ -40,7 +66,7 @@
   <header class="top-bar" id="top-bar">
     <div class="top-bar-bg" id="top-bar-bg"></div>
     <div class="top-bar-inner">
-      <a class="icon-action pressable" href="#top" aria-label="Back to top" title="Back to top">
+      <a class="icon-action pressable" id="back-button" href="#top" aria-label="Back to start" title="Back to start">
         <svg aria-hidden="true" focusable="false"><use href="#arrow-back"/></svg>
       </a>
       <div class="top-bar-title" id="top-bar-title" aria-hidden="true">MOH23RD</div>
