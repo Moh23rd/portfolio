@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moh23rd — Portfolio</title>
+  <meta name="description" content="I build pretty much anything fun. Projects, photos and ways to say hello from Moh23rd.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Moh23rd — Portfolio">
+  <meta property="og:description" content="I build pretty much anything fun. Projects, photos and ways to say hello.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/PlusJakartaSans.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/PlusJakartaSans-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body id="top">
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <symbol id="arrow-back" viewBox="0 0 24 24">
+      <path d="M20 12H4m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="arrow-ne" viewBox="0 0 24 24">
+      <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <canvas class="dot-field" id="dot-field" aria-hidden="true"></canvas>
+
+  <div class="wash" id="wash" aria-hidden="true">
+    <div class="wash-veil" id="wash-veil"></div>
+    <div class="wash-glow" id="wash-glow"></div>
+    <canvas class="wash-canvas" id="wash-canvas"></canvas>
+  </div>
+
+  <header class="top-bar" id="top-bar">
+    <div class="top-bar-bg" id="top-bar-bg"></div>
+    <div class="top-bar-inner">
+      <a class="icon-action pressable" href="#top" aria-label="Back to top" title="Back to top">
+        <svg aria-hidden="true" focusable="false"><use href="#arrow-back"/></svg>
+      </a>
+      <div class="top-bar-title" id="top-bar-title" aria-hidden="true">MOH23RD</div>
+      <span class="top-bar-spacer" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <section class="hero" aria-label="Introduction">
+      <div class="hero-portrait">
+        <div class="portrait" id="portrait">
+          <div class="portrait-parallax" id="portrait-parallax">
+            <div class="portrait-zoom">
+              <div class="portrait-photos" id="portrait-photos">
+                <img class="portrait-photo is-active" src="assets/portraits/shot-1.jpg" alt="Portrait of Moh23rd" width="1101" height="1376" decoding="async" draggable="false">
+              </div>
+            </div>
+          </div>
+          <div class="monogram" id="monogram" hidden aria-hidden="true">
+            <span class="monogram-label">PORTRAIT</span>
+            <span class="monogram-dot"></span>
+            <span class="monogram-letter">M</span>
+            <canvas class="monogram-dots" id="monogram-dots"></canvas>
+          </div>
+          <div class="plate" aria-hidden="true"><span class="plate-dot"></span>MOH23RD</div>
+        </div>
+      </div>
+      <div class="hero-words">
+        <h1 class="hero-name">Moh<em>23rd</em></h1>
+        <div class="hero-rule" aria-hidden="true"></div>
+        <p class="tagline">I build pretty much anything fun.</p>
+      </div>
+    </section>
+
+    <section class="reveal about" aria-labelledby="about-heading">
+      <div class="section-head" id="about-heading">
+        <span class="section-number">01</span>
+        <span class="section-label">ABOUT</span>
+        <span class="section-line"></span>
+      </div>
+      <div class="about-body">
+        <p>I build pretty much anything fun.</p>
+        <p class="is-ink">Right now I am building EXIFolio, a paper frame for the story behind a photo.</p>
+        <p>Away from the keyboard I take photos, play soccer and read.</p>
+      </div>
+      <div class="facts">
+        <div class="fact">
+          <div class="fact-key">NOW</div>
+          <div class="fact-value">EXIFolio, a paper frame for photos</div>
+        </div>
+        <div class="fact-divider" aria-hidden="true"></div>
+        <div class="fact">
+          <div class="fact-key">OFF THE CLOCK</div>
+          <div class="fact-value">Photography, soccer and reading</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker">
+      <span class="sr-only">Soccer, reading, making things, UI/UX</span>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>SOCCER  ·  READING  ·  MAKING THINGS  ·  UI/UX  ·  </span>
+          <span>SOCCER  ·  READING  ·  MAKING THINGS  ·  UI/UX  ·  </span>
+        </div>
+      </div>
+    </div>
+
+    <section class="reveal work" aria-labelledby="work-heading">
+      <div class="section-head" id="work-heading">
+        <span class="section-number">02</span>
+        <span class="section-label">SELECTED WORK</span>
+        <span class="section-line"></span>
+      </div>
+      <div class="projects">
+        <a class="project pressable" href="https://github.com/Moh23rd/Sixfold" target="_blank" rel="noopener noreferrer" aria-label="Open Sixfold on GitHub">
+          <span class="project-index">01</span>
+          <span class="project-body">
+            <span class="project-title"><span class="project-name">Sixfold</span></span>
+            <span class="project-note">A pocket arcade of six offline puzzles.</span>
+            <span class="project-kind">JAVASCRIPT · PWA</span>
+          </span>
+          <span class="project-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+        </a>
+        <a class="project pressable" href="https://github.com/Moh23rd/Melo" target="_blank" rel="noopener noreferrer" aria-label="Open Melo on GitHub">
+          <span class="project-index">02</span>
+          <span class="project-body">
+            <span class="project-title"><span class="project-name">Melo</span></span>
+            <span class="project-note">A local music player that keeps the library on your device.</span>
+            <span class="project-kind">HTML · PWA</span>
+          </span>
+          <span class="project-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+        </a>
+        <a class="project pressable" href="https://github.com/Moh23rd/EXIFolio" target="_blank" rel="noopener noreferrer" aria-label="Open EXIFolio on GitHub">
+          <span class="project-index">03</span>
+          <span class="project-body">
+            <span class="project-title"><span class="now-dot" aria-hidden="true"></span><span class="project-name">EXIFolio</span></span>
+            <span class="project-note">The paper frame for photos. It reads the camera data and sets the story in print.</span>
+            <span class="project-kind">FLUTTER · ANDROID</span>
+          </span>
+          <span class="project-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+        </a>
+      </div>
+      <div class="work-more">
+        <a class="text-action pressable" href="https://github.com/Moh23rd?tab=repositories" target="_blank" rel="noopener noreferrer">All projects on GitHub</a>
+      </div>
+    </section>
+
+    <section class="reveal contact" aria-labelledby="contact-heading">
+      <div class="section-head" id="contact-heading">
+        <span class="section-number">03</span>
+        <span class="section-label">SAY HELLO</span>
+        <span class="section-line"></span>
+      </div>
+      <h2 class="contact-heading">Have a fun idea?<br><em>Tell me.</em></h2>
+      <a class="email-button pressable" href="mailto:mohrd9685@gmail.com" aria-label="Send an email to Moh23rd">
+        <span class="email-text-fit"><span class="email-text">MOHRD9685@GMAIL.COM</span></span>
+        <span class="email-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+      </a>
+      <div class="contact-links">
+        <a class="link-row pressable" href="https://github.com/Moh23rd" target="_blank" rel="noopener noreferrer" aria-label="Open GitHub, @Moh23rd">
+          <span class="link-tile" aria-hidden="true">GH</span>
+          <span class="link-body">
+            <span class="link-label">GitHub</span>
+            <span class="link-value">@Moh23rd</span>
+          </span>
+          <span class="link-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+        </a>
+        <a class="link-row pressable" href="https://x.com/Moh23rd" target="_blank" rel="noopener noreferrer" aria-label="Open X, @Moh23rd">
+          <span class="link-tile" aria-hidden="true">X</span>
+          <span class="link-body">
+            <span class="link-label">X</span>
+            <span class="link-value">@Moh23rd</span>
+          </span>
+          <span class="link-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+        </a>
+        <a class="link-row pressable" href="https://www.pexels.com/@MOH23rd-2154063191" target="_blank" rel="noopener noreferrer" aria-label="Open Pexels, @MOH23rd-2154063191">
+          <span class="link-tile" aria-hidden="true">PX</span>
+          <span class="link-body">
+            <span class="link-label">Pexels</span>
+            <span class="link-value">@MOH23rd-2154063191</span>
+          </span>
+          <span class="link-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-ne"/></svg></span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-rule" aria-hidden="true"></div>
+      <p class="footer-name">Built by Moh23rd</p>
+      <p class="footer-note">Portfolio · 2026</p>
+    </footer>
+  </main>
+
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>
