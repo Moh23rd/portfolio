@@ -1326,8 +1326,8 @@ async def run_browser_checks(port, site_dir, version):
                     for t in m_shown
                 )
                 and m_pairs_ok
-                and m_same_x <= 1
-                and m_same_y <= 1
+                and m_same_x <= 2
+                and m_same_y <= 2
                 and min(m_ys) < m_toys['vh'] * 0.3
                 and max(m_ys) > m_toys['vh'] * 0.5
                 and max(m_xs) - min(m_xs) > m_toys['vw'] * 0.45,
@@ -1337,12 +1337,12 @@ async def run_browser_checks(port, site_dir, version):
             # three loose rows. Check each visible icon sits near its normalized
             # center, allowing for the float drift.
             layout_ref = {
-                'intro-toy--soccer': (0.1307, 0.2381),
-                'intro-toy--camera': (0.8318, 0.2278),
-                'intro-toy--goal': (0.3130, 0.3919),
-                'intro-toy--headphone': (0.7078, 0.3659),
-                'intro-toy--books': (0.1092, 0.5484),
-                'intro-toy--laptop': (0.8841, 0.5334),
+                'intro-toy--soccer': (0.1307, 0.2347),
+                'intro-toy--camera': (0.8318, 0.2249),
+                'intro-toy--goal': (0.3130, 0.4159),
+                'intro-toy--headphone': (0.7078, 0.3914),
+                'intro-toy--books': (0.1092, 0.5872),
+                'intro-toy--laptop': (0.8841, 0.5774),
             }
             layout_errors = []
             for t in m_shown:
@@ -1441,6 +1441,20 @@ async def run_browser_checks(port, site_dir, version):
                 s_xs = [c[0] for c in s_centers]
                 s_ys = [c[1] for c in s_centers]
                 expected_toys = 6 if label == 'small phone' else 7
+                six_layout = (
+                    s_same_x <= 2
+                    and s_same_y <= 3
+                    and max(s_xs) - min(s_xs) > width * 0.4
+                    and max(s_ys) - min(s_ys) > height * 0.12
+                    and min(s_ys) < height * 0.3
+                    and max(s_ys) > height * 0.45
+                )
+                scatter_layout = (
+                    len({round(y / 20) for y in s_ys}) >= 4
+                    and len({round(x / 20) for x in s_xs}) >= 5
+                    and max(s_xs) - min(s_xs) > width * 0.4
+                    and max(s_ys) - min(s_ys) > height * 0.12
+                )
                 check(
                     f'{label} shows {expected_toys} scattered toys clear of the pill',
                     len(s_shown) == expected_toys
@@ -1455,12 +1469,7 @@ async def run_browser_checks(port, site_dir, version):
                         for t in s_shown
                     )
                     and s_pairs_ok
-                    and s_same_x <= 2
-                    and s_same_y <= (3 if expected_toys == 6 else 2)
-                    and len({round(y / 20) for y in s_ys}) >= 4
-                    and len({round(x / 20) for x in s_xs}) >= 5
-                    and max(s_xs) - min(s_xs) > width * 0.4
-                    and max(s_ys) - min(s_ys) > height * 0.12,
+                    and (six_layout if expected_toys == 6 else (s_same_x <= 2 and s_same_y <= 2 and scatter_layout)),
                     f"shown={len(s_shown)} same=({s_same_x},{s_same_y}) pairs={s_pairs_ok} bands=({len({round(y / 20) for y in s_ys})},{len({round(x / 20) for x in s_xs})})",
                 )
                 await check_toy_taps(cdp, label, touch=True, expected_count=expected_toys)

@@ -1069,16 +1069,18 @@
 
   /* Phone scatter spots. The first table follows the requested portrait
      layout: three loose rows of two icons (soccer and camera, goal and
-     headphones, books and laptop). The game controller is hidden on
-     portrait phones in CSS, so it has no anchor here. The second table
-     spreads all seven toys across the wider landscape band. */
+     headphones, books and laptop). Books and laptop sit lower toward the
+     pill, and the middle pair is spaced between the top and bottom rows.
+     The game controller is hidden on portrait phones in CSS, so it has no
+     anchor here. The second table spreads all seven toys across the wider
+     landscape band. */
   const TOY_MOBILE_SCATTER = {
-    'intro-toy--soccer': [0.02, 0.27],
-    'intro-toy--camera': [0.93, 0.25],
-    'intro-toy--goal': [0.26, 0.56],
-    'intro-toy--headphone': [0.77, 0.51],
-    'intro-toy--books': [0.0, 0.85],
-    'intro-toy--laptop': [1.0, 0.82],
+    'intro-toy--soccer': [0.02, 0.28],
+    'intro-toy--camera': [0.93, 0.26],
+    'intro-toy--goal': [0.26, 0.65],
+    'intro-toy--headphone': [0.77, 0.60],
+    'intro-toy--books': [0.0, 1.0],
+    'intro-toy--laptop': [1.0, 0.98],
   };
   const TOY_LANDSCAPE_SCATTER = {
     'intro-toy--soccer': [0.04, 0.33],
@@ -1089,6 +1091,22 @@
     'intro-toy--laptop': [0.76, 0.7],
     'intro-toy--game': [0.44, 0],
   };
+
+  function portraitBubbleReserve() {
+    // Measure the longest toy message with the live bubble style so the
+    // bottom row stays low without its bubble touching the hint.
+    const probe = document.createElement('div');
+    probe.className = 'intro-toy-bubble';
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.visibility = 'hidden';
+    probe.style.left = '-9999px';
+    probe.textContent =
+      'I love The Mortal Instruments series by Cassandra Clare.';
+    document.body.appendChild(probe);
+    const height = probe.offsetHeight;
+    probe.remove();
+    return Math.max(72, height + 17);
+  }
 
   function mobileScatterCenters(portrait) {
     const padTop = intro
@@ -1103,7 +1121,9 @@
     const xMin = 8 + maxHalf;
     const xMax = Math.max(xMin, toyViewW - 8 - maxHalf);
     const yMin = padTop + 8 + maxHalf + maxDrift;
-    const reserve = portrait ? 44 : 8;
+    // Portrait reserve leaves room for the open books bubble when that
+    // icon sits at the bottom edge of its range, close to the hint.
+    const reserve = portrait ? portraitBubbleReserve() : 8;
     const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
     const shortLandscape = !portrait && toyViewH <= 360;
@@ -1447,6 +1467,10 @@
     requestAnimationFrame(() => {
       if (toyLayer) toyLayer.classList.add('is-ready');
     });
+    if (document.fonts) {
+      document.fonts.ready.then(layoutIntroToys);
+      document.fonts.addEventListener('loadingdone', layoutIntroToys);
+    }
     intro.addEventListener('pointermove', onToyPointerMove, { passive: true });
     intro.addEventListener('pointerdown', onToyPointerDown, { passive: true });
     intro.addEventListener('pointerleave', () => {
