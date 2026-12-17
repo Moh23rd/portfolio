@@ -1267,7 +1267,8 @@ html.low-fx .wash-veil {
   text-decoration: none;
 }
 
-/* The text box shrinks to its lane; JS scales the glyphs when the lane is
+/* Same row as EXIFolio: Flexible + FittedBox, Spacer, then the 18px icon.
+   The text box shrinks to its lane; JS scales the glyphs when the lane is
    narrower than the full email. */
 .email-text-fit {
   display: flex;
