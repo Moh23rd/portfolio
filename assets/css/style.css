@@ -470,7 +470,7 @@ html.intro-open body {
   top: 0;
   left: 0;
   z-index: 2;
-  max-width: min(240px, calc(100vw - 24px));
+  max-width: min(280px, calc(100vw - 12px));
   padding: 7px 14px 9px;
   border: 1px solid var(--hairline);
   border-radius: 16px;
@@ -1564,11 +1564,21 @@ html.low-fx .wash-veil {
 
 
   .intro-toy-bubble {
-    max-width: min(208px, calc(100vw - 24px));
-    padding: 4px 11px 5px;
+    max-width: min(290px, calc(100vw - 12px));
+    padding: 4px 8px 5px;
     border-radius: 14px;
     font-size: 15px;
     line-height: 1.14;
+  }
+}
+
+/* Portrait phone bubbles: longer lines and tighter padding keep the bubble
+   short so it can sit under its icon and avoid the other objects. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .intro-toy-bubble {
+    max-width: min(320px, calc(100vw - 8px));
+    padding: 5px 6px 7px;
+    font-size: clamp(14px, 3.6vw, 18px);
   }
 }
 
@@ -1604,7 +1614,7 @@ html.low-fx .wash-veil {
 
 
   .intro-toy-bubble {
-    padding: 4px 10px 5px;
+    padding: 4px 8px 5px;
     font-size: 14px;
     line-height: 1.14;
   }

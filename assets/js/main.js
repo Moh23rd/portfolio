@@ -1055,6 +1055,7 @@
   const toyPointer = { x: -9999, y: -9999, active: false };
   let toyState = [];
   let activeToy = null;
+  let toyBubbleLast = null;
   let toyRaf = 0;
   let toyRunning = false;
   let toyLast = 0;
@@ -1127,6 +1128,9 @@
     const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
     const shortLandscape = !portrait && toyViewH <= 360;
+    // On short portrait screens, lift the top row so the camera bubble can
+    // fit between the top and middle rows without covering an icon.
+    const shortPortrait = portrait && toyViewH < toyViewW * 2.08;
     const points = toyEls.map((el, i) => {
       const active = el.offsetWidth > 0;
       let anchor = [0.5, 0.5];
@@ -1142,6 +1146,10 @@
       if (shortLandscape) {
         if (el.classList.contains('intro-toy--game')) yAnchor = 0.08;
         else if (el.classList.contains('intro-toy--goal')) yAnchor = 0.42;
+      }
+      if (shortPortrait) {
+        if (el.classList.contains('intro-toy--soccer')) yAnchor = 0.14;
+        else if (el.classList.contains('intro-toy--camera')) yAnchor = 0.12;
       }
       return {
         x: xMin + anchor[0] * (xMax - xMin),
@@ -1189,11 +1197,34 @@
   function hideToyBubble() {
     if (!toyBubble) return;
     activeToy = null;
+    toyBubbleLast = null;
     toyBubble.hidden = true;
     toyBubble.classList.remove('is-visible', 'is-above');
     toyBubble.textContent = '';
     toyBubble.style.removeProperty('--tail-x');
     toyEls.forEach((el) => el.classList.remove('is-speaking'));
+  }
+
+  function nearestFreeLeft(lo, hi, blocked, ideal) {
+    const target = clamp(ideal, lo, hi);
+    const candidates = [lo, hi, target];
+    for (const [a, b] of blocked) {
+      if (a >= lo - 0.001 && a <= hi + 0.001) candidates.push(clamp(a, lo, hi));
+      if (b >= lo - 0.001 && b <= hi + 0.001) candidates.push(clamp(b, lo, hi));
+    }
+    const isFree = (x) =>
+      !blocked.some(([a, b]) => x > a + 1e-4 && x < b - 1e-4);
+    let best = null;
+    let bestDist = Infinity;
+    for (const x of candidates) {
+      if (!isFree(x)) continue;
+      const dist = Math.abs(x - target);
+      if (dist < bestDist - 1e-6) {
+        best = x;
+        bestDist = dist;
+      }
+    }
+    return best;
   }
 
   function positionToyBubble() {
@@ -1202,30 +1233,118 @@
     const bw = toyBubble.offsetWidth;
     const bh = toyBubble.offsetHeight;
     if (!bw || !bh) return;
-    const margin = 12;
-    const gap = toyViewW <= 640 ? 7 : 10;
+    const margin = toyViewW <= 640 ? 4 : 6;
+    const prefGap = toyViewW <= 640 ? 7 : 10;
+    const minGap = 4;
     const center = rect.left + rect.width / 2;
-    const left = clamp(
-      center - bw / 2,
-      margin,
-      Math.max(margin, toyViewW - bw - margin),
-    );
-    let top = rect.bottom + gap;
-    let above = false;
     const maxTop = toyViewH - margin - bh;
-    if (top > maxTop) {
-      const aboveTop = rect.top - gap - bh;
-      if (aboveTop >= margin) {
-        top = aboveTop;
-        above = true;
-      } else {
-        top = Math.max(margin, maxTop);
+    const minTop = rect.bottom + minGap;
+    const maxLeftViewport = Math.max(margin, toyViewW - margin - bw);
+    // Keep the tail and the icon's center inside the bubble width so the
+    // bubble stays under its own icon even when it must slide sideways.
+    let leftLo = Math.max(margin, center - (bw - 16));
+    let leftHi = Math.min(maxLeftViewport, center - 16);
+    if (leftLo > leftHi) {
+      leftLo = margin;
+      leftHi = maxLeftViewport;
+    }
+    const idealLeft = clamp(center - bw / 2, leftLo, leftHi);
+    const obstacles = [];
+    toyEls.forEach((el) => {
+      if (el === activeToy || el.offsetWidth <= 0) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        obstacles.push({
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          padX: 3,
+          padY: 3,
+        });
+      }
+    });
+    if (hint) {
+      const r = hint.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        obstacles.push({
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          padX: 4,
+          padY: 4,
+        });
       }
     }
-    toyBubble.classList.toggle('is-above', above);
-    toyBubble.style.left = `${left.toFixed(2)}px`;
-    toyBubble.style.top = `${top.toFixed(2)}px`;
-    const tail = clamp(center - left, 16, Math.max(16, bw - 16));
+    if (pill) {
+      const r = pill.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        obstacles.push({
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          padX: 4,
+          padY: 4,
+        });
+      }
+    }
+    const tops = [];
+    const addTop = (t) => {
+      if (t < minTop - 0.001 || t > maxTop + 0.001) return;
+      const v = clamp(t, minTop, Math.max(minTop, maxTop));
+      if (!tops.some((x) => Math.abs(x - v) < 0.001)) tops.push(v);
+    };
+    if (maxTop >= minTop) {
+      addTop(rect.bottom + prefGap);
+      addTop(minTop);
+      addTop(maxTop);
+      for (const o of obstacles) {
+        addTop(o.bottom + o.padY);
+        addTop(o.top - o.padY - bh);
+      }
+    }
+    let best = null;
+    for (const top of tops) {
+      const blocked = [];
+      for (const o of obstacles) {
+        const eTop = o.top - o.padY;
+        const eBottom = o.bottom + o.padY;
+        if (top < eBottom && top + bh > eTop) {
+          blocked.push([o.left - o.padX - bw, o.right + o.padX]);
+        }
+      }
+      const left = nearestFreeLeft(leftLo, leftHi, blocked, idealLeft);
+      if (left === null) continue;
+      const gap = top - rect.bottom;
+      let cost = Math.abs(left - idealLeft) + Math.abs(gap - prefGap) * 1.1;
+      if (toyBubbleLast) {
+        cost +=
+          (Math.abs(left - toyBubbleLast.left) +
+            Math.abs(top - toyBubbleLast.top)) *
+          2.5;
+      }
+      if (
+        !best ||
+        cost < best.cost - 0.001 ||
+        (Math.abs(cost - best.cost) <= 0.001 &&
+          Math.abs(gap - prefGap) < Math.abs(best.gap - prefGap))
+      ) {
+        best = { left, top, cost, gap };
+      }
+    }
+    if (!best) {
+      const top = maxTop >= minTop
+        ? clamp(rect.bottom + prefGap, minTop, maxTop)
+        : Math.max(margin, maxTop);
+      best = { left: idealLeft, top };
+    }
+    toyBubbleLast = { left: best.left, top: best.top };
+    toyBubble.classList.remove('is-above');
+    toyBubble.style.left = `${best.left.toFixed(2)}px`;
+    toyBubble.style.top = `${best.top.toFixed(2)}px`;
+    const tail = clamp(center - best.left, 16, Math.max(16, bw - 16));
     toyBubble.style.setProperty('--tail-x', `${tail.toFixed(2)}px`);
   }
 
@@ -1234,6 +1353,7 @@
     const text = el.dataset.message || '';
     if (!text) return;
     activeToy = el;
+    toyBubbleLast = null;
     toyEls.forEach((toy) => toy.classList.toggle('is-speaking', toy === el));
     toyBubble.textContent = text;
     toyBubble.hidden = false;

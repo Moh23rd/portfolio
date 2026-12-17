@@ -668,6 +668,12 @@ async def check_toy_taps(cdp, label, touch=False, expected_count=7):
         key = next((k for k in TOY_MESSAGES if k in toy['cls']), '')
         message = TOY_MESSAGES.get(key, '')
         gap = bubble['y'] - (active['y'] + active['h']) if bubble else None
+        other_toys = [
+            t
+            for i, t in enumerate(after['toys'])
+            if i != idx and t['shown']
+        ]
+        active_cx = active['x'] + active['w'] / 2
         ok = (
             bubble is not None
             and bubble['text'] == message
@@ -676,13 +682,17 @@ async def check_toy_taps(cdp, label, touch=False, expected_count=7):
             and 'Caveat' in (bubble['font'] or '')
             and bubble['fontReady']
             and 'intro-toy-bubble-in' in (bubble['anim'] or '')
-            and 3 <= gap <= 16
+            and 'is-above' not in (bubble['cls'] or '')
+            and gap >= 3
+            and active_cx >= bubble['x'] + 15
+            and active_cx <= bubble['x'] + bubble['w'] - 15
             and bubble['x'] >= -0.5
             and bubble['y'] >= -0.5
             and bubble['x'] + bubble['w'] <= after['vw'] + 0.5
             and bubble['y'] + bubble['h'] <= after['vh'] + 0.5
             and not rects_overlap(bubble, after['pill'])
             and not rects_overlap(bubble, after['hint'])
+            and not any(rects_overlap(bubble, t) for t in other_toys)
         )
         if not ok:
             failures.append(
