@@ -22,6 +22,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+import zlib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -42,6 +43,90 @@ def png_size(path):
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError('not a PNG')
     return struct.unpack('>II', data[16:24])
+
+
+def png_pixels(path):
+    """Decode an 8-bit RGB/RGBA PNG into rows of (r, g, b) tuples."""
+    data = path.read_bytes()
+    pos = 8
+    idat = b''
+    width = height = color = 0
+    while pos + 8 <= len(data):
+        length = struct.unpack('>I', data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b'IHDR':
+            width, height, depth, color, _, _, interlace = struct.unpack('>IIBBBBB', chunk)
+            if depth != 8 or color not in (2, 6) or interlace != 0:
+                raise ValueError('unsupported PNG format')
+        elif kind == b'IDAT':
+            idat += chunk
+        elif kind == b'IEND':
+            break
+    bpp = 4 if color == 6 else 3
+    raw = zlib.decompress(idat)
+    stride = width * bpp
+    rows = []
+    prev = bytearray(stride)
+    pos = 0
+    for _ in range(height):
+        ft = raw[pos]
+        pos += 1
+        row = bytearray(raw[pos:pos + stride])
+        pos += stride
+        for x in range(stride):
+            a = row[x - bpp] if x >= bpp else 0
+            b = prev[x]
+            c = prev[x - bpp] if x >= bpp else 0
+            if ft == 1:
+                row[x] = (row[x] + a) & 255
+            elif ft == 2:
+                row[x] = (row[x] + b) & 255
+            elif ft == 3:
+                row[x] = (row[x] + ((a + b) // 2)) & 255
+            elif ft == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                pr = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                row[x] = (row[x] + pr) & 255
+        rows.append(tuple(tuple(row[i * bpp:i * bpp + 3]) for i in range(width)))
+        prev = row
+    return rows
+
+
+def icon_design_ok(path, maskable=False):
+    rows = png_pixels(path)
+    size = len(rows)
+    yellow = (240, 226, 76)
+    corners = [rows[0][0], rows[0][-1], rows[-1][0], rows[-1][-1]]
+    dark = []
+    for y, row in enumerate(rows):
+        for x, (r, g, b) in enumerate(row):
+            if r < 80 and g < 80 and b < 80:
+                dark.append((x, y))
+    if not dark or any(abs(c[0] - yellow[0]) + abs(c[1] - yellow[1]) + abs(c[2] - yellow[2]) > 6 for c in corners):
+        return False, 'corners or dark pixels'
+    ratio = len(dark) / (size * size)
+    xs = [p[0] for p in dark]
+    ys = [p[1] for p in dark]
+    w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+    if not (0.05 < ratio < 0.5 and 0.35 < w / size < 0.8 and 0.35 < h / size < 0.8):
+        return False, f'ratio={ratio:.3f} w={w} h={h}'
+    if maskable:
+        cx = cy = (size - 1) / 2
+        far = max(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for x, y in dark)
+        if far > size * 0.4:
+            return False, f'outside safe circle {far:.1f} > {size * 0.4:.1f}'
+    return True, f'ratio={ratio:.3f} w={w} h={h}'
+
+
+def rects_overlap(a, b):
+    return not (
+        a['x'] + a['w'] <= b['x']
+        or b['x'] + b['w'] <= a['x']
+        or a['y'] + a['h'] <= b['y']
+        or b['y'] + b['h'] <= a['y']
+    )
 
 
 def run_static_checks():
@@ -79,6 +164,21 @@ def run_static_checks():
             want = icon['sizes'].split('x')
             ok = w == int(want[0]) and h == int(want[1])
         check(f"icon {icon['src']} {icon['sizes']}", ok)
+
+    for rel, maskable in [
+        ('assets/img/icon-192.png', False),
+        ('assets/img/icon-512.png', False),
+        ('assets/img/icon-maskable-192.png', True),
+        ('assets/img/icon-maskable-512.png', True),
+        ('assets/img/apple-touch-icon.png', False),
+    ]:
+        ok, detail = icon_design_ok(ROOT / rel, maskable)
+        check(f"{rel} is yellow with a centred slanted M", ok, detail)
+    favicon = (ROOT / 'assets/img/favicon.svg').read_text()
+    check(
+        'favicon.svg uses marker yellow and the slanted M',
+        '#F0E24C' in favicon and 'data:image/png;base64,' in favicon,
+    )
 
     screenshots = manifest.get('screenshots', [])
     check(
@@ -137,6 +237,32 @@ def run_static_checks():
         "cache: 'reload'" in sw and 'PRECACHE_REQUESTS' in sw,
     )
 
+    toy_block = re.search(
+        r'<div class="intro-toys"[^>]*>(.*?)</div>', html, re.S
+    )
+    toy_srcs = re.findall(r'src="(assets/toys/[^"]+)"', toy_block.group(1) if toy_block else '')
+    toy_tag = toy_block.group(0).split('>', 1)[0] if toy_block else ''
+    check(
+        'intro has 8 decorative toy images',
+        bool(toy_block)
+        and 'aria-hidden="true"' in toy_tag
+        and len(toy_srcs) == 8
+        and len(set(toy_srcs)) == 8,
+        str(toy_srcs),
+    )
+    check(
+        'intro toy assets exist and are precached',
+        all((ROOT / src).exists() for src in toy_srcs)
+        and all(f'./{src}' in assets for src in toy_srcs),
+    )
+    toy_license = ROOT / 'assets/toys/LICENSE.txt'
+    check(
+        'intro toy license is included (MIT, Microsoft)',
+        toy_license.exists()
+        and 'MIT License' in toy_license.read_text()
+        and 'Microsoft Corporation' in toy_license.read_text(),
+    )
+
     for needle in [
         'rel="manifest"',
         'property="og:image"',
@@ -159,6 +285,8 @@ def run_static_checks():
         'html.low-fx .wash-veil',
         'scroll-margin-top',
         '.update-toast',
+        '.intro-toys',
+        '.intro-toy',
     ]:
         check(f'style.css has {needle}', needle in css)
 
@@ -170,6 +298,10 @@ def run_static_checks():
         'PULL UP OR TAP',
         'scrollToHashTarget',
         'preloadImage',
+        'stepIntroToys',
+        'startIntroToys',
+        'stopIntroToys',
+        'layoutIntroToys',
     ]:
         check(f'main.js has {needle}', needle in js)
 
@@ -382,6 +514,42 @@ STATE = r'''(() => {
 })()'''
 
 
+TOYS_STATE = r'''(() => {
+  const layer = document.getElementById('intro-toys');
+  const center = document.querySelector('.intro-center');
+  const hint = document.getElementById('intro-hint').getBoundingClientRect();
+  const pill = document.getElementById('explore-pill').getBoundingClientRect();
+  const toys = [...document.querySelectorAll('.intro-toy')].map((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      cls: el.className,
+      x: r.left,
+      y: r.top,
+      w: r.width,
+      h: r.height,
+      transform: el.style.transform,
+      loaded: el.complete && el.naturalWidth === 256,
+      shown: getComputedStyle(el).display !== 'none' && r.width > 0,
+    };
+  });
+  return {
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+    pill: {x: pill.left, y: pill.top, w: pill.width, h: pill.height},
+    hint: {x: hint.left, y: hint.top, w: hint.width, h: hint.height},
+    centerZ: getComputedStyle(center).zIndex,
+    layer: {
+      display: getComputedStyle(layer).display,
+      opacity: getComputedStyle(layer).opacity,
+      z: getComputedStyle(layer).zIndex,
+      pe: getComputedStyle(layer).pointerEvents,
+      ready: layer.classList.contains('is-ready'),
+    },
+    toys,
+  };
+})()'''
+
+
 async def wait_for_sw(cdp):
     return await cdp.ev(
         '''(async () => {
@@ -562,6 +730,68 @@ async def run_browser_checks(port, site_dir, version):
                 str(lowfx),
             )
 
+            # Intro physics toys: load, float, stay behind the pill, react to pointer.
+            toys_a = await cdp.ev(TOYS_STATE)
+            await asyncio.sleep(0.65)
+            toys_b = await cdp.ev(TOYS_STATE)
+            shown = [t for t in toys_a['toys'] if t['shown']]
+            moved = [abs(t2['x'] - t1['x']) + abs(t2['y'] - t1['y']) for t1, t2 in zip(toys_a['toys'], toys_b['toys'])]
+            transforms_changed = sum(
+                t1['transform'] != t2['transform']
+                for t1, t2 in zip(toys_a['toys'], toys_b['toys'])
+            )
+            check(
+                'intro loads all 8 3D toys',
+                len(shown) == 8 and all(t['loaded'] for t in shown),
+                f"shown={len(shown)} loaded={sum(t['loaded'] for t in shown)}",
+            )
+            check(
+                'intro toys sit behind the pill and ignore pointer events',
+                toys_a['centerZ'] == '1'
+                and toys_a['layer']['z'] == '0'
+                and toys_a['layer']['pe'] == 'none'
+                and toys_a['layer']['ready']
+                and toys_b['layer']['opacity'] == '1',
+                str(toys_b['layer']),
+            )
+            check(
+                'intro toys stay inside the screen and clear of the pill and hint',
+                all(
+                    0 <= t['x']
+                    and t['x'] + t['w'] <= toys_a['vw'] + 0.5
+                    and 0 <= t['y']
+                    and t['y'] + t['h'] <= toys_a['vh'] + 0.5
+                    and not rects_overlap(t, toys_a['pill'])
+                    and not rects_overlap(t, toys_a['hint'])
+                    for t in shown
+                ),
+                str([(round(t['x']), round(t['y'])) for t in shown]),
+            )
+            check(
+                'intro toys float with physics over time',
+                transforms_changed >= 6 and max(moved) > 1.0,
+                f"changed={transforms_changed} max={max(moved):.2f}",
+            )
+            check(
+                'intro toys do not move the pill at rest',
+                all(abs(toys_a['pill'][k] - toys_b['pill'][k]) < 0.01 for k in 'xywh'),
+                f"{toys_a['pill']} vs {toys_b['pill']}",
+            )
+            target = min(shown, key=lambda t: t['y'])
+            tx = target['x'] + target['w'] / 2
+            ty = target['y'] + target['h'] / 2
+            await cdp.send('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': tx, 'y': ty})
+            await asyncio.sleep(0.35)
+            pushed = await cdp.ev(TOYS_STATE)
+            moved_idx = toys_a['toys'].index(target)
+            push_dx = pushed['toys'][moved_idx]['x'] - target['x']
+            push_dy = pushed['toys'][moved_idx]['y'] - target['y']
+            check(
+                'pointer pushes nearby intro toys',
+                push_dx * push_dx + push_dy * push_dy > 4,
+                f'dx={push_dx:.1f} dy={push_dy:.1f}',
+            )
+
             # Tap/click the pill to open.
             rect = await cdp.ev(
                 "(() => { const r = document.getElementById('explore-pill').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
@@ -666,7 +896,7 @@ async def run_browser_checks(port, site_dir, version):
             )
             core = cache.get(cache_name, [])
             check(
-                'precache has app shell, screenshots, photos.json, portraits and fonts',
+                'precache has app shell, screenshots, toys, photos.json, portraits and fonts',
                 all(
                     any(p.endswith(x) for p in core)
                     for x in [
@@ -680,6 +910,7 @@ async def run_browser_checks(port, site_dir, version):
                         '/assets/portraits/shot-1.jpg',
                     ]
                 )
+                and sum('/assets/toys/' in p for p in core) == 8
                 and sum(p.endswith('.jpg') for p in core) >= 6
                 and sum(p.endswith('.ttf') for p in core) == 3,
                 f'{len(core)} entries',
@@ -723,6 +954,7 @@ async def run_browser_checks(port, site_dir, version):
                     jsRan: document.documentElement.classList.contains('js') && document.getElementById('main').hasAttribute('inert'),
                     fontLoaded: document.fonts.check('16px "Plus Jakarta Sans"'),
                     photoLoaded: !!img && img.complete && img.naturalWidth > 0,
+                    toysLoaded: [...document.querySelectorAll('.intro-toy')].filter(el => el.complete && el.naturalWidth === 256).length,
                     photos,
                     controller: !!navigator.serviceWorker.controller,
                   };
@@ -744,6 +976,11 @@ async def run_browser_checks(port, site_dir, version):
                 'offline fonts, local photo and cached photo list load',
                 off['fontLoaded'] and off['photoLoaded'] and off['photos'] > 0,
                 f"font={off['fontLoaded']} photo={off['photoLoaded']} photos={off['photos']}",
+            )
+            check(
+                'offline intro toys load from the cache',
+                off['toysLoaded'] == 8,
+                f"toys={off['toysLoaded']}",
             )
             await cdp.ev("document.getElementById('explore-pill').click(); true")
             await asyncio.sleep(0.3)
@@ -859,6 +1096,25 @@ async def run_browser_checks(port, site_dir, version):
             await cdp.send(
                 'Emulation.setSafeAreaInsetsOverride',
                 {'insets': {'top': 0, 'bottom': 0, 'left': 0, 'right': 0}},
+            )
+            m_toys = await cdp.ev(TOYS_STATE)
+            m_shown = [t for t in m_toys['toys'] if t['shown']]
+            m_hidden = [t for t in m_toys['toys'] if not t['shown']]
+            check(
+                'mobile shows 6 toys, hides the 2 extra toys, all clear of the pill',
+                len(m_shown) == 6
+                and len(m_hidden) == 2
+                and all(t['loaded'] for t in m_shown)
+                and all(
+                    0 <= t['x']
+                    and t['x'] + t['w'] <= m_toys['vw'] + 0.5
+                    and 0 <= t['y']
+                    and t['y'] + t['h'] <= m_toys['vh'] + 0.5
+                    and not rects_overlap(t, m_toys['pill'])
+                    and not rects_overlap(t, m_toys['hint'])
+                    for t in m_shown
+                ),
+                f"shown={len(m_shown)} hidden={len(m_hidden)} loaded={sum(t['loaded'] for t in m_shown)}",
             )
             pill_rect = await cdp.ev(
                 "(() => { const r = document.getElementById('explore-pill').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
@@ -1015,6 +1271,37 @@ async def run_browser_checks(port, site_dir, version):
             check('new worker precaches fresh files past HTTP cache', fresh_js)
             toast_hidden = await cdp.ev("document.getElementById('update-toast').hidden")
             check('update notice hides after refresh', toast_hidden)
+
+            # Reduced motion: hide the floating toys, keep the pill in place.
+            await cdp.send(
+                'Emulation.setEmulatedMedia',
+                {
+                    'features': [
+                        {'name': 'prefers-reduced-motion', 'value': 'reduce'},
+                        {'name': 'prefers-color-scheme', 'value': 'light'},
+                    ]
+                },
+            )
+            await cdp.send('Page.navigate', {'url': f'{base}/?test=reduced'})
+            check('reduced-motion page ready', await cdp.wait_ready())
+            await asyncio.sleep(0.4)
+            reduced = await cdp.ev(TOYS_STATE)
+            check(
+                'reduced motion hides intro toys and keeps the pill',
+                reduced['layer']['display'] == 'none'
+                and reduced['pill']['w'] > 100
+                and reduced['pill']['h'] > 30,
+                str(reduced['layer']),
+            )
+            await cdp.send(
+                'Emulation.setEmulatedMedia',
+                {
+                    'features': [
+                        {'name': 'prefers-reduced-motion', 'value': 'no-preference'},
+                        {'name': 'prefers-color-scheme', 'value': 'light'},
+                    ]
+                },
+            )
 
             errors = [
                 e

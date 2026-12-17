@@ -7,7 +7,7 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 ## What is inside
 
 - A portrait card that turns through the photos every 30 seconds, with a slow crossfade. It reads the list from `data/photos.json` when the site is served over HTTP, and falls back to the local photos in `assets/portraits/` when offline or opened from a file.
-- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill with a `PULL UP OR TAP` hint. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back.
+- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill with a `PULL UP OR TAP` hint. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back. Around the pill, eight small 3D objects from Moh23rd's interests (soccer ball, goal net, camera, books, laptop, headphones, game controller and framed picture) float with spring physics. They sit behind the pill, never move it, react to the pointer and the pull gesture, and stop when the tab is hidden. Reduced-motion hides them.
 - The grain wash also plays on the way in, then fades to the page. The dot texture, moving word strip, parallax portrait and sections that rise once when they reach the screen follow it.
 - Vibration where the browser supports it: small ticks at each third of the pull, a light tap if a pull falls back, and a medium tap when the page opens. Devices and browsers without `navigator.vibrate` (such as iOS Safari) stay quiet.
 - The back arrow in the top bar returns to the intro, so the pull can play again. Without JavaScript it falls back to back-to-top.
@@ -18,6 +18,7 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 - The wash drops its 8 px blur after a few slow frames on slower phones. The grain, ghost word and fade still play.
 - No blue tap flash or blue text selection on buttons and links. Keyboard focus still shows a clear outline.
 - All fonts and photos are local. Only the optional photo list uses Pexels links.
+- App and favicon icons use the same marker-yellow background and slanted serif `M` as the intro pill badge. The maskable icons use a smaller `M` inside the safe area.
 - A README, credits, a license, a `.gitignore`, a `.nojekyll` file and a favicon. Everything a GitHub repo needs.
 
 ## Files
@@ -32,6 +33,7 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 │   ├── js/main.js              Photo list, wash, scroll effects, app setup
 │   ├── fonts/                  Plus Jakarta Sans, Instrument Serif, licenses
 │   ├── img/                    Favicon, app icons, screenshots and README preview
+│   ├── toys/                   Microsoft Fluent Emoji 3D intro objects + license
 │   └── portraits/              Local fallback photos (shot-1 to shot-6)
 ├── data/
 │   └── photos.json             Optional list of photo links
@@ -158,8 +160,8 @@ Two places hold photos:
 
 Edit the `<title>`, description, and Open Graph and Twitter tags in the `<head>` of `index.html`. Shared links use the existing preview image at `https://moh23rd.github.io/portfolio/assets/img/preview.png` (1280 × 1898), which is served from `assets/img/preview.png`. Replace that file with the same name to update the README image and link preview together. If you host the site under a different address, update the absolute `og:url`, `og:image` and `twitter:image` links to match.
 
-The app name, colors, install icons, screenshots and shortcuts live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`. The install screenshots are `assets/img/screenshot-mobile.png` (390 × 844) and `assets/img/screenshot-desktop.png` (1280 × 800). The shortcuts open `#work` and `#contact` after the peel opens.
+The app name, colors, install icons, screenshots and shortcuts live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`; all use the yellow background and slanted `M` from the intro pill badge. The intro objects are the PNG files in `assets/toys/` and their positions, rotations and float amounts are set with `data-x`, `data-y`, `data-rot` and `data-float` on each `.intro-toy` image in `index.html`. The install screenshots are `assets/img/screenshot-mobile.png` (390 × 844) and `assets/img/screenshot-desktop.png` (1280 × 800). The shortcuts open `#work` and `#contact` after the peel opens.
 
 ## Credits and license
 
-See [CREDITS.md](CREDITS.md). The site is licensed under the GNU General Public License v3.0 — see [LICENSE](LICENSE). Fonts are under the SIL Open Font License 1.1, with license files in `assets/fonts/`. Photos belong to Moh23rd.
+See [CREDITS.md](CREDITS.md). The site is licensed under the GNU General Public License v3.0 — see [LICENSE](LICENSE). Fonts are under the SIL Open Font License 1.1, with license files in `assets/fonts/`. The intro objects are from Microsoft Fluent Emoji, licensed under the MIT License (see `assets/toys/LICENSE.txt`). Photos belong to Moh23rd.

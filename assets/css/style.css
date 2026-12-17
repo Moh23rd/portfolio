@@ -212,7 +212,84 @@ html.intro-open body {
     transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Floating objects around the peel. They sit behind the pill and never
+   change the pill position or take pointer events. */
+.intro-toys {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 650ms ease;
+}
+
+.intro-toys.is-ready {
+  opacity: 1;
+}
+
+.intro-toy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(58px, 7.6vw, 108px);
+  height: auto;
+  max-width: none;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  transition: opacity 420ms ease;
+}
+
+.intro-toys.is-ready .intro-toy {
+  opacity: 1;
+}
+
+.intro-toy--soccer {
+  width: clamp(62px, 8.6vw, 118px);
+}
+
+.intro-toy--goal {
+  width: clamp(66px, 9.4vw, 132px);
+}
+
+.intro-toy--camera {
+  width: clamp(58px, 7.6vw, 104px);
+}
+
+.intro-toy--headphone {
+  width: clamp(56px, 7.2vw, 98px);
+}
+
+.intro-toy--books {
+  width: clamp(58px, 7.8vw, 108px);
+}
+
+.intro-toy--laptop {
+  width: clamp(62px, 8.2vw, 114px);
+}
+
+.intro-toy--game {
+  width: clamp(56px, 7vw, 96px);
+}
+
+.intro-toy--frame {
+  width: clamp(58px, 7.4vw, 102px);
+}
+
+@media (max-width: 640px) {
+  .intro-toy--extra {
+    display: none;
+  }
+}
+
 .intro-center {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1361,6 +1438,10 @@ html.low-fx .wash-veil {
 
   .wash {
     display: none !important;
+  }
+
+  .intro-toys {
+    display: none;
   }
 
   .pressable {

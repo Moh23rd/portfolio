@@ -791,6 +791,7 @@
   function openSite() {
     if (opening || root.classList.contains('is-open')) return;
     opening = true;
+    stopIntroToys();
     if (topResetTimer) {
       window.clearTimeout(topResetTimer);
       topResetTimer = 0;
@@ -888,6 +889,7 @@
 
     resetReveals();
 
+    startIntroToys();
     if (pill) pill.focus({ preventScroll: true });
     setPageInert(true);
     // Jump after the scroll lock, so a smooth scroll from the open page
@@ -1031,6 +1033,246 @@
   if (pill) pill.addEventListener('keydown', onPillKeyDown);
   if (backButton) backButton.addEventListener('click', onBackClick);
 
+  /* ---------- Intro toy physics ---------- */
+
+  const toyLayer = document.getElementById('intro-toys');
+  const toyEls = toyLayer
+    ? Array.from(toyLayer.querySelectorAll('.intro-toy'))
+    : [];
+  const toyPointer = { x: -9999, y: -9999, active: false };
+  let toyState = [];
+  let toyRaf = 0;
+  let toyRunning = false;
+  let toyLast = 0;
+  let toyClock = 0;
+  let toyViewW = 0;
+  let toyViewH = 0;
+
+  const TOY_SPRING = 6.4;
+  const TOY_DAMP = 2.8;
+  const TOY_ROT_SPRING = 5.2;
+  const TOY_ROT_DAMP = 2.6;
+
+  function renderToy(t) {
+    const x = t.x - t.size / 2;
+    const y = t.y - t.size / 2;
+    t.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${t.rot.toFixed(2)}deg)`;
+  }
+
+  function layoutIntroToys() {
+    if (!toyLayer || !toyEls.length) return;
+    toyViewW = window.innerWidth;
+    toyViewH = window.innerHeight;
+    const narrow = toyViewW <= 640;
+    const margin = narrow ? 10 : 22;
+    toyEls.forEach((el, i) => {
+      const size = el.offsetWidth;
+      const visible = size > 0;
+      const nx = parseFloat(el.dataset.x) || 0.5;
+      const ny = parseFloat(el.dataset.y) || 0.5;
+      const baseRot = parseFloat(el.dataset.rot) || 0;
+      const float = parseFloat(el.dataset.float) || 14;
+      const hx = clamp(
+        nx * toyViewW,
+        size / 2 + margin,
+        toyViewW - size / 2 - margin,
+      );
+      const hy = clamp(
+        ny * toyViewH,
+        size / 2 + margin,
+        toyViewH - size / 2 - margin,
+      );
+      let state = toyState[i];
+      if (!state) {
+        state = {
+          el,
+          phase: makerHash(i * 9 + 17) * Math.PI * 2,
+          speed: 0.42 + makerHash(i * 9 + 18) * 0.34,
+          rotDrift: 3.5 + makerHash(i * 9 + 19) * 3.5,
+          drift: narrow ? float * 0.62 : float,
+          baseRot,
+          hx,
+          hy,
+          size,
+          visible,
+          x:
+            hx +
+            (makerHash(i * 9 + 20) - 0.5) * (narrow ? 20 : 34),
+          y:
+            hy +
+            (makerHash(i * 9 + 21) - 0.5) * (narrow ? 16 : 28),
+          vx: (makerHash(i * 9 + 22) - 0.5) * 18,
+          vy: (makerHash(i * 9 + 23) - 0.5) * 18,
+          rot: baseRot + (makerHash(i * 9 + 24) - 0.5) * 12,
+          vrot: 0,
+        };
+        toyState[i] = state;
+      } else {
+        state.hx = hx;
+        state.hy = hy;
+        state.size = size;
+        state.visible = visible;
+        state.baseRot = baseRot;
+        state.drift = narrow ? float * 0.62 : float;
+        if (!visible) {
+          state.x = hx;
+          state.y = hy;
+          state.vx = 0;
+          state.vy = 0;
+        }
+      }
+      if (state.visible) renderToy(state);
+    });
+  }
+
+  function stepIntroToys(dt) {
+    const pull = pullValue;
+    const halfW = Math.max(1, toyViewW / 2);
+    const halfH = Math.max(1, toyViewH / 2);
+    for (const t of toyState) {
+      if (!t.visible) continue;
+      const dirX = (t.hx - toyViewW / 2) / halfW;
+      const dirY = (t.hy - toyViewH / 2) / halfH;
+      const phase = toyClock * t.speed + t.phase;
+      const targetX =
+        t.hx +
+        Math.sin(phase) * t.drift +
+        dirX * pull * t.drift * 1.6;
+      const targetY =
+        t.hy +
+        Math.cos(phase * 0.82 + 0.7) * t.drift * 0.72 -
+        pull * t.drift * 2.2 +
+        dirY * pull * t.drift * 0.6;
+      let ax = (targetX - t.x) * TOY_SPRING - t.vx * TOY_DAMP;
+      let ay = (targetY - t.y) * TOY_SPRING - t.vy * TOY_DAMP;
+      let rotTarget =
+        t.baseRot +
+        Math.sin(phase * 0.9 + 0.4) * t.rotDrift -
+        dirX * pull * 9;
+
+      if (toyPointer.active) {
+        const dx = t.x - toyPointer.x;
+        const dy = t.y - toyPointer.y;
+        const dist2 = dx * dx + dy * dy;
+        const radius = 150 + t.size * 0.55;
+        if (dist2 < radius * radius && dist2 > 1) {
+          const dist = Math.sqrt(dist2);
+          const push = (1 - dist / radius) * 260;
+          ax += (dx / dist) * push;
+          ay += (dy / dist) * push;
+          rotTarget += (dx / dist) * (1 - dist / radius) * 14;
+        }
+      }
+
+      t.vx += ax * dt;
+      t.vy += ay * dt;
+      const drag = Math.max(0, 1 - 0.6 * dt);
+      t.vx *= drag;
+      t.vy *= drag;
+      t.x += t.vx * dt;
+      t.y += t.vy * dt;
+
+      const minX = t.size / 2 + 8;
+      const maxX = toyViewW - t.size / 2 - 8;
+      const minY = t.size / 2 + 8;
+      const maxY = toyViewH - t.size / 2 - 8;
+      if (t.x < minX) {
+        t.x = minX;
+        if (t.vx < 0) t.vx *= -0.35;
+      }
+      if (t.x > maxX) {
+        t.x = maxX;
+        if (t.vx > 0) t.vx *= -0.35;
+      }
+      if (t.y < minY) {
+        t.y = minY;
+        if (t.vy < 0) t.vy *= -0.35;
+      }
+      if (t.y > maxY) {
+        t.y = maxY;
+        if (t.vy > 0) t.vy *= -0.35;
+      }
+
+      t.vrot +=
+        (rotTarget - t.rot) * TOY_ROT_SPRING * dt -
+        t.vrot * TOY_ROT_DAMP * dt;
+      t.rot += t.vrot * dt;
+      renderToy(t);
+    }
+  }
+
+  function toyFrame(now) {
+    toyRaf = 0;
+    if (!toyRunning) return;
+    const dt = toyLast
+      ? clamp((now - toyLast) / 1000, 0.001, 0.033)
+      : 0.016;
+    toyLast = now;
+    toyClock += dt;
+    stepIntroToys(dt);
+    if (toyRunning) toyRaf = requestAnimationFrame(toyFrame);
+  }
+
+  function startIntroToys() {
+    if (!toyEls.length || reduceMotion.matches || document.hidden) return;
+    if (!isIntroActive()) return;
+    if (!toyViewW || !toyViewH) layoutIntroToys();
+    if (toyRunning) return;
+    toyRunning = true;
+    toyLast = performance.now();
+    toyRaf = requestAnimationFrame(toyFrame);
+  }
+
+  function stopIntroToys() {
+    toyRunning = false;
+    if (toyRaf) {
+      cancelAnimationFrame(toyRaf);
+      toyRaf = 0;
+    }
+    toyLast = 0;
+  }
+
+  function onToyPointer(e) {
+    toyPointer.x = e.clientX;
+    toyPointer.y = e.clientY;
+    toyPointer.active = true;
+  }
+
+  function onToyPointerRelease(e) {
+    if (e && e.pointerType === 'mouse') return;
+    toyPointer.active = false;
+  }
+
+  function initIntroToys() {
+    if (!toyLayer || !toyEls.length) return;
+    layoutIntroToys();
+    requestAnimationFrame(() => {
+      if (toyLayer) toyLayer.classList.add('is-ready');
+    });
+    intro.addEventListener('pointermove', onToyPointer, { passive: true });
+    intro.addEventListener('pointerdown', onToyPointer, { passive: true });
+    intro.addEventListener('pointerleave', () => {
+      toyPointer.active = false;
+    });
+    window.addEventListener('pointerup', onToyPointerRelease, { passive: true });
+    window.addEventListener('pointercancel', onToyPointerRelease, {
+      passive: true,
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopIntroToys();
+      else if (isIntroActive()) startIntroToys();
+    });
+    reduceMotion.addEventListener?.('change', () => {
+      if (reduceMotion.matches) {
+        stopIntroToys();
+      } else {
+        layoutIntroToys();
+        startIntroToys();
+      }
+    });
+    startIntroToys();
+  }
+
   /* ---------- Resize and theme changes ---------- */
 
   let resizeQueued = false;
@@ -1043,6 +1285,7 @@
       paintMonogramDots();
       fitEmailText();
       measurePortrait();
+      layoutIntroToys();
       updateScroll();
     });
   }
@@ -1155,6 +1398,7 @@
   setPageInert(true);
   jumpToTop();
   updateScroll();
+  initIntroToys();
   loadPhotoList();
   window.addEventListener('online', loadPhotoList);
   setupServiceWorker();

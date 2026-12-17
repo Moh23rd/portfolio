@@ -13,6 +13,10 @@ Both fonts are included in `assets/fonts/` and are licensed under the SIL Open F
 - **Plus Jakarta Sans** — Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). License: `assets/fonts/PLUSJAKARTA-LICENSE.txt`.
 - **Instrument Serif** — Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif). License: `assets/fonts/INSTRUMENTSERIF-LICENSE.txt`.
 
+## Intro objects
+
+The floating objects on the intro screen come from **Microsoft Fluent Emoji** (3D style): [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji). Copyright (c) Microsoft Corporation. Licensed under the MIT License. The files are in `assets/toys/` with the license at `assets/toys/LICENSE.txt`. They are used as-is, with no AI generation.
+
 ## Photos
 
 - Local portrait photos: `assets/portraits/shot-1.jpg` to `shot-6.jpg`, by Moh23rd.

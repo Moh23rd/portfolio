@@ -2,7 +2,7 @@
    Bump CACHE_VERSION when local assets change. The page shows a refresh
    notice when a new worker is waiting. */
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = `moh23rd-portfolio-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope;
 const INDEX_URL = new URL('index.html', SCOPE).href;
@@ -20,6 +20,14 @@ const CORE_ASSETS = [
   './assets/fonts/InstrumentSerif-Italic.ttf',
   './assets/img/favicon.svg',
   './assets/img/preview.png',
+  './assets/toys/soccer-ball.png',
+  './assets/toys/goal-net.png',
+  './assets/toys/camera.png',
+  './assets/toys/books.png',
+  './assets/toys/laptop.png',
+  './assets/toys/headphone.png',
+  './assets/toys/video-game.png',
+  './assets/toys/framed-picture.png',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
   './assets/img/icon-maskable-192.png',
