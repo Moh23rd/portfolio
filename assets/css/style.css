@@ -213,7 +213,7 @@ html.intro-open body {
 }
 
 /* Floating objects around the peel. They sit behind the pill and never
-   change the pill position or take pointer events. */
+   change the pill position. */
 .intro-toys {
   position: absolute;
   inset: 0;
@@ -232,17 +232,58 @@ html.intro-open body {
   position: absolute;
   top: 0;
   left: 0;
+  display: block;
   width: clamp(58px, 7.6vw, 108px);
   height: auto;
   max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 0;
   opacity: 0;
   transform-origin: 50% 50%;
   will-change: transform;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-appearance: none;
+  appearance: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 420ms ease, filter 160ms ease;
+}
+
+.intro-toy img {
+  display: block;
+  width: 100%;
+  height: auto;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-user-drag: none;
-  transition: opacity 420ms ease;
+}
+
+@media (hover: hover) {
+  .intro-toy:hover {
+    filter: brightness(1.06) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.16));
+  }
+}
+
+.intro-toy:active {
+  filter: brightness(0.96);
+}
+
+.intro-toy.is-speaking {
+  filter: drop-shadow(0 0 12px rgba(240, 226, 76, 0.55));
+}
+
+.intro-toy:focus-visible {
+  outline-offset: 7px;
+  border-radius: 18px;
 }
 
 .intro-toys.is-ready .intro-toy {
@@ -382,6 +423,72 @@ html.intro-open body {
   height: 54%;
   transform: translateY(calc(var(--pull, 0) * -6px));
   will-change: transform;
+}
+
+/* Small message bubble shown under a clicked intro object. */
+.intro-toy-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  max-width: min(240px, calc(100vw - 24px));
+  padding: 9px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: clamp(11px, 3vw, 13px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  transform-origin: var(--tail-x, 50%) 0;
+}
+
+.intro-toy-bubble[hidden] {
+  display: none;
+}
+
+.intro-toy-bubble::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: var(--tail-x, 50%);
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--hairline);
+  border-left: 1px solid var(--hairline);
+  background: var(--soft);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.intro-toy-bubble.is-above::before {
+  top: auto;
+  bottom: -5px;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.intro-toy-bubble.is-visible {
+  animation: intro-toy-bubble-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes intro-toy-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ---------- Texture layers ---------- */
@@ -1385,6 +1492,89 @@ html.low-fx .wash-veil {
   }
 }
 
+/* Phones in landscape: shrink the intro objects and bubble so all eight
+   fit around the peel with room for their messages. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .intro-toy--soccer {
+    width: clamp(44px, 10vh, 70px);
+  }
+
+  .intro-toy--goal {
+    width: clamp(48px, 11.5vh, 78px);
+  }
+
+  .intro-toy--camera {
+    width: clamp(42px, 9.6vh, 66px);
+  }
+
+  .intro-toy--headphone {
+    width: clamp(40px, 9.2vh, 62px);
+  }
+
+  .intro-toy--books {
+    width: clamp(42px, 9.8vh, 66px);
+  }
+
+  .intro-toy--laptop {
+    width: clamp(44px, 10.2vh, 68px);
+  }
+
+  .intro-toy--game {
+    width: clamp(40px, 9.2vh, 60px);
+  }
+
+  .intro-toy--frame {
+    width: clamp(42px, 9.2vh, 64px);
+  }
+
+  .intro-toy-bubble {
+    max-width: min(208px, calc(100vw - 24px));
+    padding: 7px 11px;
+    border-radius: 14px;
+    font-size: 11px;
+  }
+}
+
+/* Very short landscape windows: shrink again so the icons stay separate. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .intro-toy--soccer {
+    width: clamp(36px, 10vh, 56px);
+  }
+
+  .intro-toy--goal {
+    width: clamp(40px, 11.5vh, 62px);
+  }
+
+  .intro-toy--camera {
+    width: clamp(34px, 9.6vh, 52px);
+  }
+
+  .intro-toy--headphone {
+    width: clamp(32px, 9.2vh, 48px);
+  }
+
+  .intro-toy--books {
+    width: clamp(34px, 9.8vh, 52px);
+  }
+
+  .intro-toy--laptop {
+    width: clamp(36px, 10.2vh, 54px);
+  }
+
+  .intro-toy--game {
+    width: clamp(32px, 9.2vh, 48px);
+  }
+
+  .intro-toy--frame {
+    width: clamp(34px, 9.2vh, 50px);
+  }
+
+  .intro-toy-bubble {
+    padding: 6px 10px;
+    font-size: 10.5px;
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1434,8 +1624,13 @@ html.low-fx .wash-veil {
     display: none !important;
   }
 
-  .intro-toys {
+  .intro-toys,
+  .intro-toy-bubble {
     display: none;
+  }
+
+  .intro-toy {
+    transition: none;
   }
 
   .pressable {

@@ -120,6 +120,18 @@ def icon_design_ok(path, maskable=False):
     return True, f'ratio={ratio:.3f} w={w} h={h}'
 
 
+TOY_MESSAGES = {
+    'intro-toy--soccer': 'I love soccer.',
+    'intro-toy--goal': 'I love scoring goals.',
+    'intro-toy--camera': 'I love taking photographs and dealing with apps that have anything to do with videography and photography.',
+    'intro-toy--headphone': 'I love listening to podcasts and music.',
+    'intro-toy--books': 'I love The Mortal Instruments series by Cassandra Clare.',
+    'intro-toy--laptop': 'I love coding.',
+    'intro-toy--game': 'I love this game: Wuthering Waves (WUWA).',
+    'intro-toy--frame': 'I love art.',
+}
+
+
 def rects_overlap(a, b):
     return not (
         a['x'] + a['w'] <= b['x']
@@ -127,6 +139,29 @@ def rects_overlap(a, b):
         or a['y'] + a['h'] <= b['y']
         or b['y'] + b['h'] <= a['y']
     )
+
+
+def toy_scatter_stats(state):
+    shown = [t for t in state['toys'] if t['shown']]
+    centers = [(t['x'] + t['w'] / 2, t['y'] + t['h'] / 2) for t in shown]
+    same_x = sum(
+        1
+        for i, a in enumerate(centers)
+        for b in centers[i + 1 :]
+        if abs(a[0] - b[0]) < 8
+    )
+    same_y = sum(
+        1
+        for i, a in enumerate(centers)
+        for b in centers[i + 1 :]
+        if abs(a[1] - b[1]) < 8
+    )
+    pairs_ok = all(
+        not rects_overlap(a, b)
+        for i, a in enumerate(shown)
+        for b in shown[i + 1 :]
+    )
+    return shown, centers, same_x, same_y, pairs_ok
 
 
 def run_static_checks():
@@ -242,13 +277,26 @@ def run_static_checks():
     )
     toy_srcs = re.findall(r'src="(assets/toys/[^"]+)"', toy_block.group(1) if toy_block else '')
     toy_tag = toy_block.group(0).split('>', 1)[0] if toy_block else ''
+    toy_buttons = re.findall(
+        r'<button class="(intro-toy intro-toy--[^"]+)" type="button"[^>]*data-message="([^"]+)"',
+        toy_block.group(1) if toy_block else '',
+    )
     check(
-        'intro has 8 decorative toy images',
+        'intro has 8 tappable toys with their messages',
         bool(toy_block)
-        and 'aria-hidden="true"' in toy_tag
+        and 'aria-hidden' not in toy_tag
         and len(toy_srcs) == 8
-        and len(set(toy_srcs)) == 8,
-        str(toy_srcs),
+        and len(set(toy_srcs)) == 8
+        and len(toy_buttons) == 8
+        and dict((cls.split()[-1], msg) for cls, msg in toy_buttons) == TOY_MESSAGES,
+        str(toy_buttons),
+    )
+    check(
+        'intro has one live message bubble',
+        html.count('id="intro-toy-bubble"') == 1
+        and 'class="intro-toy-bubble"' in html
+        and 'role="status"' in html
+        and 'aria-live="polite"' in html,
     )
     check(
         'intro toy assets exist and are precached',
@@ -268,6 +316,7 @@ def run_static_checks():
         'property="og:image"',
         'name="twitter:image"',
         'id="explore-pill"',
+        'id="intro-toy-bubble"',
         'id="update-toast"',
         'id="update-refresh"',
         'id="update-dismiss"',
@@ -287,6 +336,7 @@ def run_static_checks():
         '.update-toast',
         '.intro-toys',
         '.intro-toy',
+        '.intro-toy-bubble',
     ]:
         check(f'style.css has {needle}', needle in css)
 
@@ -302,6 +352,8 @@ def run_static_checks():
         'startIntroToys',
         'stopIntroToys',
         'layoutIntroToys',
+        'showToyBubble',
+        'mobileScatterCenters',
     ]:
         check(f'main.js has {needle}', needle in js)
 
@@ -519,8 +571,11 @@ TOYS_STATE = r'''(() => {
   const center = document.querySelector('.intro-center');
   const hint = document.getElementById('intro-hint').getBoundingClientRect();
   const pill = document.getElementById('explore-pill').getBoundingClientRect();
+  const bubbleEl = document.getElementById('intro-toy-bubble');
+  const bubbleRect = bubbleEl && !bubbleEl.hidden ? bubbleEl.getBoundingClientRect() : null;
   const toys = [...document.querySelectorAll('.intro-toy')].map((el) => {
     const r = el.getBoundingClientRect();
+    const img = el.querySelector('img');
     return {
       cls: el.className,
       x: r.left,
@@ -528,8 +583,11 @@ TOYS_STATE = r'''(() => {
       w: r.width,
       h: r.height,
       transform: el.style.transform,
-      loaded: el.complete && el.naturalWidth === 256,
+      loaded: !!(img && img.complete && img.naturalWidth === 256),
       shown: getComputedStyle(el).display !== 'none' && r.width > 0,
+      pe: getComputedStyle(el).pointerEvents,
+      msg: el.dataset.message || '',
+      speaking: el.classList.contains('is-speaking'),
     };
   });
   return {
@@ -537,6 +595,18 @@ TOYS_STATE = r'''(() => {
     vh: window.innerHeight,
     pill: {x: pill.left, y: pill.top, w: pill.width, h: pill.height},
     hint: {x: hint.left, y: hint.top, w: hint.width, h: hint.height},
+    bubble: bubbleRect
+      ? {
+          x: bubbleRect.left,
+          y: bubbleRect.top,
+          w: bubbleRect.width,
+          h: bubbleRect.height,
+          text: bubbleEl.textContent,
+          pe: getComputedStyle(bubbleEl).pointerEvents,
+          anim: getComputedStyle(bubbleEl).animationName,
+          cls: bubbleEl.className,
+        }
+      : null,
     centerZ: getComputedStyle(center).zIndex,
     layer: {
       display: getComputedStyle(layer).display,
@@ -548,6 +618,66 @@ TOYS_STATE = r'''(() => {
     toys,
   };
 })()'''
+
+
+async def check_toy_taps(cdp, label, touch=False):
+    initial = await cdp.ev(TOYS_STATE)
+    shown = [t for t in initial['toys'] if t['shown']]
+    failures = []
+    gaps = []
+    for idx, toy in enumerate(initial['toys']):
+        if not toy['shown']:
+            continue
+        cur_state = await cdp.ev(TOYS_STATE)
+        cur = cur_state['toys'][idx]
+        cx = cur['x'] + cur['w'] / 2
+        cy = cur['y'] + cur['h'] / 2
+        if touch:
+            await cdp.touch_tap(cx, cy)
+        else:
+            await cdp.mouse_click(cx, cy)
+        await asyncio.sleep(0.3)
+        after = await cdp.ev(TOYS_STATE)
+        bubble = after['bubble']
+        active = after['toys'][idx]
+        key = next((k for k in TOY_MESSAGES if k in toy['cls']), '')
+        expected = TOY_MESSAGES.get(key, '')
+        gap = bubble['y'] - (active['y'] + active['h']) if bubble else None
+        ok = (
+            bubble is not None
+            and bubble['text'] == expected
+            and active['speaking']
+            and bubble['pe'] == 'none'
+            and 'intro-toy-bubble-in' in (bubble['anim'] or '')
+            and 3 <= gap <= 16
+            and bubble['x'] >= -0.5
+            and bubble['y'] >= -0.5
+            and bubble['x'] + bubble['w'] <= after['vw'] + 0.5
+            and bubble['y'] + bubble['h'] <= after['vh'] + 0.5
+            and not rects_overlap(bubble, after['pill'])
+            and not rects_overlap(bubble, after['hint'])
+        )
+        if not ok:
+            failures.append(
+                f"{toy['cls'].split('--')[-1]} bubble={bubble} gap={gap} speaking={active['speaking']}"
+            )
+        if gap is not None:
+            gaps.append(round(gap, 1))
+    check(
+        f'{label} tapping all 8 toys shows each message bubble under its icon',
+        not failures and len(shown) == 8,
+        '; '.join(failures) if failures else f'gaps={gaps}',
+    )
+
+
+async def wait_intro_hidden(cdp, timeout=3.0):
+    state = await cdp.ev(STATE)
+    for _ in range(int(timeout * 10)):
+        if state['introHidden']:
+            break
+        await asyncio.sleep(0.1)
+        state = await cdp.ev(STATE)
+    return state
 
 
 async def wait_for_sw(cdp):
@@ -760,12 +890,13 @@ async def run_browser_checks(port, site_dir, version):
                 f"shown={len(shown)} loaded={sum(t['loaded'] for t in shown)}",
             )
             check(
-                'intro toys sit behind the pill and ignore pointer events',
+                'intro toys sit behind the pill and accept pointer events',
                 toys_a['centerZ'] == '1'
                 and toys_a['layer']['z'] == '0'
                 and toys_a['layer']['pe'] == 'none'
                 and toys_a['layer']['ready']
-                and toys_b['layer']['opacity'] == '1',
+                and toys_b['layer']['opacity'] == '1'
+                and all(t['pe'] == 'auto' for t in shown),
                 str(toys_b['layer']),
             )
             check(
@@ -795,30 +926,54 @@ async def run_browser_checks(port, site_dir, version):
             tx = target['x'] + target['w'] / 2
             ty = target['y'] + target['h'] / 2
             await cdp.send('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': tx, 'y': ty})
+            await cdp.send(
+                'Input.dispatchMouseEvent',
+                {
+                    'type': 'mousePressed',
+                    'x': tx,
+                    'y': ty,
+                    'button': 'left',
+                    'buttons': 1,
+                    'clickCount': 1,
+                },
+            )
             await asyncio.sleep(0.35)
             pushed = await cdp.ev(TOYS_STATE)
+            await cdp.send(
+                'Input.dispatchMouseEvent',
+                {
+                    'type': 'mouseReleased',
+                    'x': tx,
+                    'y': ty,
+                    'button': 'left',
+                    'buttons': 0,
+                    'clickCount': 1,
+                },
+            )
             moved_idx = toys_a['toys'].index(target)
             push_dx = pushed['toys'][moved_idx]['x'] - target['x']
             push_dy = pushed['toys'][moved_idx]['y'] - target['y']
             check(
-                'pointer pushes nearby intro toys',
+                'pressing near intro toys pushes them',
                 push_dx * push_dx + push_dy * push_dy > 4,
                 f'dx={push_dx:.1f} dy={push_dy:.1f}',
             )
+            await check_toy_taps(cdp, 'desktop')
 
             # Tap/click the pill to open.
             rect = await cdp.ev(
                 "(() => { const r = document.getElementById('explore-pill').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
             )
             await cdp.mouse_click(rect['x'], rect['y'])
-            await asyncio.sleep(1.2)
-            state = await cdp.ev(STATE)
+            state = await wait_intro_hidden(cdp)
+            opened_toys = await cdp.ev(TOYS_STATE)
             check(
-                'clicking the pill opens the site',
+                'clicking the pill opens the site and hides the toy bubble',
                 'is-open' in state['classes']
                 and state['introHidden']
-                and state['scrollY'] == 0,
-                f"{state['classes']} hidden={state['introHidden']} y={state['scrollY']}",
+                and state['scrollY'] == 0
+                and opened_toys['bubble'] is None,
+                f"{state['classes']} hidden={state['introHidden']} y={state['scrollY']} bubble={opened_toys['bubble']}",
             )
 
             # Back during a smooth scroll returns the peel to the top.
@@ -852,14 +1007,22 @@ async def run_browser_checks(port, site_dir, version):
             check('shortcut page ready', await cdp.wait_ready())
             await asyncio.sleep(0.4)
             await cdp.ev("document.getElementById('explore-pill').click(); true")
-            await asyncio.sleep(1.1)
-            shortcut = await cdp.ev(
-                '''(() => {
-                  const work = document.getElementById('work');
-                  const r = work.getBoundingClientRect();
-                  return { hash: location.hash, y: window.scrollY, top: r.top, open: document.documentElement.classList.contains('is-open') };
-                })()'''
-            )
+            shortcut = {}
+            for _ in range(40):
+                await asyncio.sleep(0.1)
+                shortcut = await cdp.ev(
+                    '''(() => {
+                      const work = document.getElementById('work');
+                      const r = work.getBoundingClientRect();
+                      return { hash: location.hash, y: window.scrollY, top: r.top, open: document.documentElement.classList.contains('is-open') };
+                    })()'''
+                )
+                if (
+                    shortcut.get('open')
+                    and shortcut.get('y', 0) > 100
+                    and -20 <= shortcut.get('top', 9999) <= 220
+                ):
+                    break
             check(
                 'shortcut #work scrolls to selected work after opening',
                 shortcut['open']
@@ -968,7 +1131,7 @@ async def run_browser_checks(port, site_dir, version):
                     jsRan: document.documentElement.classList.contains('js') && document.getElementById('main').hasAttribute('inert'),
                     fontLoaded: document.fonts.check('16px "Plus Jakarta Sans"'),
                     photoLoaded: !!img && img.complete && img.naturalWidth > 0,
-                    toysLoaded: [...document.querySelectorAll('.intro-toy')].filter(el => el.complete && el.naturalWidth === 256).length,
+                    toysLoaded: [...document.querySelectorAll('.intro-toy img')].filter(el => el.complete && el.naturalWidth === 256).length,
                     photos,
                     controller: !!navigator.serviceWorker.controller,
                   };
@@ -1112,12 +1275,12 @@ async def run_browser_checks(port, site_dir, version):
                 {'insets': {'top': 0, 'bottom': 0, 'left': 0, 'right': 0}},
             )
             m_toys = await cdp.ev(TOYS_STATE)
-            m_shown = [t for t in m_toys['toys'] if t['shown']]
-            m_hidden = [t for t in m_toys['toys'] if not t['shown']]
+            m_shown, m_centers, m_same_x, m_same_y, m_pairs_ok = toy_scatter_stats(m_toys)
+            m_xs = [c[0] for c in m_centers]
+            m_ys = [c[1] for c in m_centers]
             check(
-                'mobile shows all 8 toys, including game and frame, clear of the pill',
+                'mobile shows all 8 toys in a scattered layout clear of the pill',
                 len(m_shown) == 8
-                and not m_hidden
                 and all(t['loaded'] for t in m_shown)
                 and all(
                     0 <= t['x']
@@ -1127,19 +1290,39 @@ async def run_browser_checks(port, site_dir, version):
                     and not rects_overlap(t, m_toys['pill'])
                     and not rects_overlap(t, m_toys['hint'])
                     for t in m_shown
-                ),
-                f"shown={len(m_shown)} hidden={len(m_hidden)} loaded={sum(t['loaded'] for t in m_shown)}",
+                )
+                and m_pairs_ok
+                and m_same_x <= 1
+                and m_same_y <= 1
+                and min(m_ys) < m_toys['vh'] * 0.3
+                and max(m_ys) > m_toys['vh'] * 0.5
+                and max(m_xs) - min(m_xs) > m_toys['vw'] * 0.45,
+                f"shown={len(m_shown)} loaded={sum(t['loaded'] for t in m_shown)} same=({m_same_x},{m_same_y}) pairs={m_pairs_ok}",
+            )
+            await check_toy_taps(cdp, 'mobile', touch=True)
+            await cdp.touch_tap(m_toys['vw'] / 2, m_toys['vh'] - 10)
+            await asyncio.sleep(0.2)
+            empty_toys = await cdp.ev(TOYS_STATE)
+            empty_state = await cdp.ev(STATE)
+            check(
+                'tapping empty intro space hides the toy bubble',
+                empty_toys['bubble'] is None
+                and 'is-open' not in empty_state['classes']
+                and not empty_state['introHidden'],
+                f"bubble={empty_toys['bubble']} classes={empty_state['classes']}",
             )
             pill_rect = await cdp.ev(
                 "(() => { const r = document.getElementById('explore-pill').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
             )
             await cdp.touch_tap(pill_rect['x'], pill_rect['y'])
-            await asyncio.sleep(1.2)
-            state = await cdp.ev(STATE)
+            state = await wait_intro_hidden(cdp)
+            opened_mobile_toys = await cdp.ev(TOYS_STATE)
             check(
-                'touch tap opens the site',
-                'is-open' in state['classes'] and state['introHidden'],
-                f"{state['classes']} hidden={state['introHidden']}",
+                'touch tap opens the site and hides the toy bubble',
+                'is-open' in state['classes']
+                and state['introHidden']
+                and opened_mobile_toys['bubble'] is None,
+                f"{state['classes']} hidden={state['introHidden']} bubble={opened_mobile_toys['bubble']}",
             )
             back_rect = await cdp.ev(
                 "(() => { const r = document.getElementById('back-button').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
@@ -1163,6 +1346,60 @@ async def run_browser_checks(port, site_dir, version):
             await cdp.send(
                 'Page.removeScriptToEvaluateOnNewDocument', {'identifier': script_id['identifier']}
             )
+
+            # Landscape phone and small portrait phone: scatter and touch bubbles.
+            for width, height, label in [
+                (844, 390, 'landscape phone'),
+                (320, 568, 'small phone'),
+            ]:
+                await cdp.send(
+                    'Emulation.setDeviceMetricsOverride',
+                    {
+                        'width': width,
+                        'height': height,
+                        'deviceScaleFactor': 1,
+                        'mobile': True,
+                        'screenWidth': width,
+                        'screenHeight': height,
+                    },
+                )
+                await cdp.send(
+                    'Emulation.setTouchEmulationEnabled',
+                    {'enabled': True, 'maxTouchPoints': 1},
+                )
+                await cdp.send(
+                    'Page.navigate',
+                    {'url': f'{base}/?test={label.replace(" ", "-")}'},
+                )
+                check(f'{label} page ready', await cdp.wait_ready())
+                await asyncio.sleep(0.6)
+                s_toys = await cdp.ev(TOYS_STATE)
+                s_shown, s_centers, s_same_x, s_same_y, s_pairs_ok = toy_scatter_stats(s_toys)
+                s_xs = [c[0] for c in s_centers]
+                s_ys = [c[1] for c in s_centers]
+                check(
+                    f'{label} shows 8 scattered toys clear of the pill',
+                    len(s_shown) == 8
+                    and all(t['loaded'] for t in s_shown)
+                    and all(
+                        0 <= t['x']
+                        and t['x'] + t['w'] <= s_toys['vw'] + 0.5
+                        and 0 <= t['y']
+                        and t['y'] + t['h'] <= s_toys['vh'] + 0.5
+                        and not rects_overlap(t, s_toys['pill'])
+                        and not rects_overlap(t, s_toys['hint'])
+                        for t in s_shown
+                    )
+                    and s_pairs_ok
+                    and s_same_x <= 2
+                    and s_same_y <= 2
+                    and len({round(y / 20) for y in s_ys}) >= 4
+                    and len({round(x / 20) for x in s_xs}) >= 5
+                    and max(s_xs) - min(s_xs) > width * 0.4
+                    and max(s_ys) - min(s_ys) > height * 0.12,
+                    f"shown={len(s_shown)} same=({s_same_x},{s_same_y}) pairs={s_pairs_ok} bands=({len({round(y / 20) for y in s_ys})},{len({round(x / 20) for x in s_xs})})",
+                )
+                await check_toy_taps(cdp, label, touch=True)
 
             # Slow phone: CPU throttle should turn off blur during the wash.
             await cdp.send('Emulation.setUserAgentOverride', {'userAgent': ''})
@@ -1303,6 +1540,7 @@ async def run_browser_checks(port, site_dir, version):
             check(
                 'reduced motion hides intro toys and keeps the pill',
                 reduced['layer']['display'] == 'none'
+                and reduced['bubble'] is None
                 and reduced['pill']['w'] > 100
                 and reduced['pill']['h'] > 30,
                 str(reduced['layer']),

@@ -791,6 +791,7 @@
   function openSite() {
     if (opening || root.classList.contains('is-open')) return;
     opening = true;
+    hideToyBubble();
     stopIntroToys();
     if (topResetTimer) {
       window.clearTimeout(topResetTimer);
@@ -889,6 +890,7 @@
 
     resetReveals();
 
+    hideToyBubble();
     layoutIntroToys();
     startIntroToys();
     if (pill) pill.focus({ preventScroll: true });
@@ -903,6 +905,14 @@
     if (!isIntroActive()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (drag) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (
+      target &&
+      !target.closest('.intro-toy') &&
+      !target.closest('#explore-pill')
+    ) {
+      hideToyBubble();
+    }
     suppressClick = false;
     springStart = 0;
     drag = {
@@ -921,6 +931,7 @@
     if (!drag.moved && Math.abs(dy) > 4) {
       drag.moved = true;
       suppressClick = true;
+      hideToyBubble();
       if (intro) {
         try {
           intro.setPointerCapture(e.pointerId);
@@ -1040,8 +1051,10 @@
   const toyEls = toyLayer
     ? Array.from(toyLayer.querySelectorAll('.intro-toy'))
     : [];
+  const toyBubble = document.getElementById('intro-toy-bubble');
   const toyPointer = { x: -9999, y: -9999, active: false };
   let toyState = [];
+  let activeToy = null;
   let toyRaf = 0;
   let toyRunning = false;
   let toyLast = 0;
@@ -1054,6 +1067,150 @@
   const TOY_ROT_SPRING = 5.2;
   const TOY_ROT_DAMP = 2.6;
 
+  /* Irregular mobile scatter spots. The first table is for portrait phones;
+     the second spreads long messages to the upper band in landscape. */
+  const TOY_MOBILE_SCATTER = {
+    'intro-toy--soccer': [0.1, 0.13],
+    'intro-toy--camera': [0.92, 0.02],
+    'intro-toy--goal': [0.18, 0.8],
+    'intro-toy--headphone': [0.04, 0.34],
+    'intro-toy--books': [0.55, 0.23],
+    'intro-toy--laptop': [0.82, 0.53],
+    'intro-toy--game': [0.38, 0.45],
+    'intro-toy--frame': [0.7, 0.93],
+  };
+  const TOY_LANDSCAPE_SCATTER = {
+    'intro-toy--soccer': [0.06, 0.62],
+    'intro-toy--camera': [0.9, 0.05],
+    'intro-toy--goal': [0.21, 0.82],
+    'intro-toy--headphone': [0.16, 0.28],
+    'intro-toy--books': [0.62, 0.16],
+    'intro-toy--laptop': [0.78, 0.7],
+    'intro-toy--game': [0.38, 0.42],
+    'intro-toy--frame': [0.94, 0.95],
+  };
+
+  function mobileScatterCenters(portrait) {
+    const padTop = intro
+      ? parseFloat(getComputedStyle(intro).paddingTop) || 24
+      : 24;
+    const hintRect = hint ? hint.getBoundingClientRect() : null;
+    const hintTop =
+      hintRect && hintRect.height > 0 ? hintRect.top : toyViewH * 0.72;
+    const halves = toyEls.map((el) => el.offsetWidth * 0.64);
+    const maxHalf = Math.max(1, ...halves);
+    const maxDrift = 18 * 0.62;
+    const xMin = 8 + maxHalf;
+    const xMax = Math.max(xMin, toyViewW - 8 - maxHalf);
+    const yMin = padTop + 8 + maxHalf + maxDrift;
+    const reserve = portrait ? 44 : 8;
+    const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
+    const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
+    const points = toyEls.map((el, i) => {
+      let anchor = [0.5, 0.5];
+      for (const key of Object.keys(table)) {
+        if (el.classList.contains(key)) {
+          anchor = table[key];
+          break;
+        }
+      }
+      return {
+        x: xMin + anchor[0] * (xMax - xMin),
+        y: yMin + anchor[1] * (yMax - yMin),
+        half: halves[i],
+      };
+    });
+    for (let pass = 0; pass < 60; pass++) {
+      let moved = false;
+      for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+          const a = points[i];
+          const b = points[j];
+          const gap = a.half + b.half + 8;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const overlapX = gap - Math.abs(dx);
+          const overlapY = gap - Math.abs(dy);
+          if (overlapX > 0 && overlapY > 0) {
+            moved = true;
+            if (overlapX <= overlapY) {
+              const dir = dx >= 0 ? 1 : -1;
+              a.x -= (overlapX / 2) * dir;
+              b.x += (overlapX / 2) * dir;
+            } else {
+              const dir = dy >= 0 ? 1 : -1;
+              a.y -= (overlapY / 2) * dir;
+              b.y += (overlapY / 2) * dir;
+            }
+          }
+        }
+      }
+      for (const p of points) {
+        p.x = clamp(p.x, xMin, xMax);
+        p.y = clamp(p.y, yMin, yMax);
+      }
+      if (!moved) break;
+    }
+    return points;
+  }
+
+  function hideToyBubble() {
+    if (!toyBubble) return;
+    activeToy = null;
+    toyBubble.hidden = true;
+    toyBubble.classList.remove('is-visible', 'is-above');
+    toyBubble.textContent = '';
+    toyBubble.style.removeProperty('--tail-x');
+    toyEls.forEach((el) => el.classList.remove('is-speaking'));
+  }
+
+  function positionToyBubble() {
+    if (!toyBubble || toyBubble.hidden || !activeToy) return;
+    const rect = activeToy.getBoundingClientRect();
+    const bw = toyBubble.offsetWidth;
+    const bh = toyBubble.offsetHeight;
+    if (!bw || !bh) return;
+    const margin = 12;
+    const gap = toyViewW <= 640 ? 7 : 10;
+    const center = rect.left + rect.width / 2;
+    const left = clamp(
+      center - bw / 2,
+      margin,
+      Math.max(margin, toyViewW - bw - margin),
+    );
+    let top = rect.bottom + gap;
+    let above = false;
+    const maxTop = toyViewH - margin - bh;
+    if (top > maxTop) {
+      const aboveTop = rect.top - gap - bh;
+      if (aboveTop >= margin) {
+        top = aboveTop;
+        above = true;
+      } else {
+        top = Math.max(margin, maxTop);
+      }
+    }
+    toyBubble.classList.toggle('is-above', above);
+    toyBubble.style.left = `${left.toFixed(2)}px`;
+    toyBubble.style.top = `${top.toFixed(2)}px`;
+    const tail = clamp(center - left, 16, Math.max(16, bw - 16));
+    toyBubble.style.setProperty('--tail-x', `${tail.toFixed(2)}px`);
+  }
+
+  function showToyBubble(el) {
+    if (!toyBubble || !isIntroActive() || reduceMotion.matches) return;
+    const text = el.dataset.message || '';
+    if (!text) return;
+    activeToy = el;
+    toyEls.forEach((toy) => toy.classList.toggle('is-speaking', toy === el));
+    toyBubble.textContent = text;
+    toyBubble.hidden = false;
+    toyBubble.classList.remove('is-visible');
+    positionToyBubble();
+    void toyBubble.offsetWidth;
+    toyBubble.classList.add('is-visible');
+  }
+
   function renderToy(t) {
     const x = t.x - t.size / 2;
     const y = t.y - t.size / 2;
@@ -1065,43 +1222,39 @@
     toyViewW = window.innerWidth;
     toyViewH = window.innerHeight;
     const narrow = toyViewW <= 640;
+    const portraitScatter = narrow && toyViewH >= toyViewW;
+    const landscapeScatter =
+      !portraitScatter &&
+      toyViewH < toyViewW &&
+      (narrow || (toyViewW <= 1000 && toyViewH <= 480));
+    const scatter = portraitScatter || landscapeScatter;
+    const scatterCenters = scatter
+      ? mobileScatterCenters(portraitScatter)
+      : null;
     const margin = narrow ? 10 : 22;
-    const pillRect = narrow && pill ? pill.getBoundingClientRect() : null;
-    const pillTop = pillRect && pillRect.height > 0 ? pillRect.top : toyViewH;
     toyEls.forEach((el, i) => {
       const size = el.offsetWidth;
       const visible = size > 0;
-      let nx = parseFloat(el.dataset.x) || 0.5;
-      let ny = parseFloat(el.dataset.y) || 0.5;
+      const nx = parseFloat(el.dataset.x) || 0.5;
+      const ny = parseFloat(el.dataset.y) || 0.5;
       const baseRot = parseFloat(el.dataset.rot) || 0;
       const float = parseFloat(el.dataset.float) || 14;
-      if (
-        narrow &&
-        (el.classList.contains('intro-toy--game') ||
-          el.classList.contains('intro-toy--frame'))
-      ) {
-        const half = size * 0.6;
-        const drift = float * 0.62;
-        const rowBottom = toyViewH * 0.5 + 38;
-        const low = rowBottom + half + drift + 2;
-        const high = pillTop - half - drift - 4;
-        if (low <= high) {
-          ny = (low + high) / 2 / toyViewH;
-        } else {
-          nx = el.classList.contains('intro-toy--game') ? 0.38 : 0.62;
-          ny = 0.5;
-        }
-      }
-      const hx = clamp(
-        nx * toyViewW,
-        size / 2 + margin,
-        toyViewW - size / 2 - margin,
-      );
-      const hy = clamp(
-        ny * toyViewH,
-        size / 2 + margin,
-        toyViewH - size / 2 - margin,
-      );
+      const drift = float * (narrow || scatter ? 0.62 : 1);
+      const hx = scatterCenters
+        ? scatterCenters[i].x
+        : clamp(
+            nx * toyViewW,
+            size / 2 + margin,
+            toyViewW - size / 2 - margin,
+          );
+      const hy = scatterCenters
+        ? scatterCenters[i].y
+        : clamp(
+            ny * toyViewH,
+            size / 2 + margin,
+            toyViewH - size / 2 - margin,
+          );
+      const seed = scatter ? 6 : narrow ? 20 : 34;
       let state = toyState[i];
       if (!state) {
         state = {
@@ -1109,18 +1262,17 @@
           phase: makerHash(i * 9 + 17) * Math.PI * 2,
           speed: 0.42 + makerHash(i * 9 + 18) * 0.34,
           rotDrift: 3.5 + makerHash(i * 9 + 19) * 3.5,
-          drift: narrow ? float * 0.62 : float,
+          drift,
           baseRot,
           hx,
           hy,
           size,
           visible,
-          x:
-            hx +
-            (makerHash(i * 9 + 20) - 0.5) * (narrow ? 20 : 34),
+          x: hx + (makerHash(i * 9 + 20) - 0.5) * seed,
           y:
             hy +
-            (makerHash(i * 9 + 21) - 0.5) * (narrow ? 16 : 28),
+            (makerHash(i * 9 + 21) - 0.5) *
+              (scatter ? seed * 0.8 : narrow ? 16 : 28),
           vx: (makerHash(i * 9 + 22) - 0.5) * 18,
           vy: (makerHash(i * 9 + 23) - 0.5) * 18,
           rot: baseRot + (makerHash(i * 9 + 24) - 0.5) * 12,
@@ -1133,7 +1285,7 @@
         state.size = size;
         state.visible = visible;
         state.baseRot = baseRot;
-        state.drift = narrow ? float * 0.62 : float;
+        state.drift = drift;
         if (!visible) {
           state.x = hx;
           state.y = hy;
@@ -1143,6 +1295,7 @@
       }
       if (state.visible) renderToy(state);
     });
+    positionToyBubble();
   }
 
   function stepIntroToys(dt) {
@@ -1219,6 +1372,7 @@
       t.rot += t.vrot * dt;
       renderToy(t);
     }
+    if (activeToy) positionToyBubble();
   }
 
   function toyFrame(now) {
@@ -1252,25 +1406,37 @@
     toyLast = 0;
   }
 
-  function onToyPointer(e) {
+  function onToyPointerMove(e) {
+    if (!toyPointer.active) return;
+    toyPointer.x = e.clientX;
+    toyPointer.y = e.clientY;
+  }
+
+  function onToyPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     toyPointer.x = e.clientX;
     toyPointer.y = e.clientY;
     toyPointer.active = true;
   }
 
-  function onToyPointerRelease(e) {
-    if (e && e.pointerType === 'mouse') return;
+  function onToyPointerRelease() {
     toyPointer.active = false;
   }
 
   function initIntroToys() {
     if (!toyLayer || !toyEls.length) return;
     layoutIntroToys();
+    toyEls.forEach((el) => {
+      el.addEventListener('click', () => showToyBubble(el));
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideToyBubble();
+    });
     requestAnimationFrame(() => {
       if (toyLayer) toyLayer.classList.add('is-ready');
     });
-    intro.addEventListener('pointermove', onToyPointer, { passive: true });
-    intro.addEventListener('pointerdown', onToyPointer, { passive: true });
+    intro.addEventListener('pointermove', onToyPointerMove, { passive: true });
+    intro.addEventListener('pointerdown', onToyPointerDown, { passive: true });
     intro.addEventListener('pointerleave', () => {
       toyPointer.active = false;
     });
@@ -1284,6 +1450,7 @@
     });
     reduceMotion.addEventListener?.('change', () => {
       if (reduceMotion.matches) {
+        hideToyBubble();
         stopIntroToys();
       } else {
         layoutIntroToys();

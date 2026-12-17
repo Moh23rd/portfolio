@@ -2,7 +2,7 @@
    Bump CACHE_VERSION when local assets change. The page shows a refresh
    notice when a new worker is waiting. */
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = `moh23rd-portfolio-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope;
 const INDEX_URL = new URL('index.html', SCOPE).href;
