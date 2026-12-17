@@ -1517,7 +1517,64 @@ async def run_browser_checks(port, site_dir, version):
                     label,
                     touch=mobile,
                     expected_count=expected_toys,
-                    max_gap=40 if label == 'small phone' else None,
+                    max_gap={
+                        'small phone': 40,
+                        'landscape phone': 32,
+                        'short landscape phone': 32,
+                        'small desktop': 25,
+                    }.get(label),
+                )
+
+            # Tablets: icons and bubbles stay clear and close on both screens.
+            for twidth, theight, label in [
+                (768, 1024, 'portrait tablet'),
+                (1180, 820, 'landscape tablet'),
+            ]:
+                await cdp.send(
+                    'Emulation.setDeviceMetricsOverride',
+                    {
+                        'width': twidth,
+                        'height': theight,
+                        'deviceScaleFactor': 1,
+                        'mobile': True,
+                        'screenWidth': twidth,
+                        'screenHeight': theight,
+                    },
+                )
+                await cdp.send(
+                    'Emulation.setTouchEmulationEnabled',
+                    {'enabled': True, 'maxTouchPoints': 1},
+                )
+                await cdp.send(
+                    'Page.navigate',
+                    {'url': f'{base}/?test={label.replace(" ", "-")}'},
+                )
+                check(f'{label} page ready', await cdp.wait_ready())
+                await asyncio.sleep(0.6)
+                t_toys = await cdp.ev(TOYS_STATE)
+                t_shown, t_centers, t_same_x, t_same_y, t_pairs_ok = toy_scatter_stats(t_toys)
+                check(
+                    f'{label} shows 7 toys clear of the pill and each other',
+                    len(t_shown) == 7
+                    and all(t['loaded'] for t in t_shown)
+                    and all(
+                        0 <= t['x']
+                        and t['x'] + t['w'] <= t_toys['vw'] + 0.5
+                        and 0 <= t['y']
+                        and t['y'] + t['h'] <= t_toys['vh'] + 0.5
+                        and not rects_overlap(t, t_toys['pill'])
+                        and not rects_overlap(t, t_toys['hint'])
+                        for t in t_shown
+                    )
+                    and t_pairs_ok,
+                    f"shown={len(t_shown)} same=({t_same_x},{t_same_y}) pairs={t_pairs_ok}",
+                )
+                await check_toy_taps(
+                    cdp,
+                    label,
+                    touch=True,
+                    expected_count=7,
+                    max_gap=30,
                 )
 
             # Slow phone: CPU throttle should turn off blur during the wash.

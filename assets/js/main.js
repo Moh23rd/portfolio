@@ -1134,10 +1134,12 @@
       hintRect && hintRect.height > 0 ? hintRect.top : toyViewH * 0.72;
     const halves = toyEls.map((el) => el.offsetWidth * 0.64);
     const maxHalf = Math.max(1, ...halves);
-    // Very small portrait phones need tighter rows so the camera and
-    // headphone bubbles can sit close to their icons.
+    // Very small portrait phones and short landscape phones need tighter
+    // rows and less drift so bubbles can sit close to their icons.
     const tinyPortrait = portrait && toyViewW <= 340;
-    const maxDrift = 18 * (tinyPortrait ? 0.35 : 0.62);
+    const shortLandscape = !portrait && toyViewH <= 390;
+    const driftFactor = tinyPortrait ? 0.35 : shortLandscape ? 0.2 : 0.62;
+    const maxDrift = 18 * driftFactor;
     const xMin = 8 + maxHalf;
     const xMax = Math.max(xMin, toyViewW - 8 - maxHalf);
     const yMin = padTop + 8 + maxHalf + maxDrift;
@@ -1146,7 +1148,6 @@
     const reserve = portrait ? portraitBubbleReserve(tinyPortrait) : 8;
     const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
-    const shortLandscape = !portrait && toyViewH <= 380;
     // On short portrait screens, lift the top row so the camera bubble can
     // fit between the top and middle rows without covering an icon.
     const shortPortrait = portrait && toyViewH < toyViewW * 2.08;
@@ -1159,12 +1160,28 @@
           break;
         }
       }
-      // Lift the goal net in very short landscape windows so its bubble
-      // stays clear of the hint while it floats.
-      let yAnchor = anchor[1];
+      // Short landscape phones use a dedicated layout: the wide-bubble
+      // objects sit at the top, the goal net sits low on wider screens so
+      // it does not block the middle bubbles, and the controller sits just
+      // below its neighbours.
       if (shortLandscape) {
-        if (el.classList.contains('intro-toy--goal')) yAnchor = 0.42;
+        const roomy = toyViewW >= 640;
+        if (el.classList.contains('intro-toy--soccer')) anchor = [0.04, 0.33];
+        else if (el.classList.contains('intro-toy--headphone')) {
+          anchor = [0.18, roomy ? 0.2 : 0.38];
+        } else if (el.classList.contains('intro-toy--goal')) {
+          anchor = [0.29, roomy ? 0.98 : 0];
+        } else if (el.classList.contains('intro-toy--books')) {
+          anchor = [0.58, 0];
+        } else if (el.classList.contains('intro-toy--laptop')) {
+          anchor = [0.76, 0];
+        } else if (el.classList.contains('intro-toy--camera')) {
+          anchor = [0.94, roomy ? 0.1 : 0];
+        } else if (el.classList.contains('intro-toy--game')) {
+          anchor = [0.44, roomy ? 0.1 : 0];
+        }
       }
+      let yAnchor = anchor[1];
       if (shortPortrait) {
         if (el.classList.contains('intro-toy--soccer')) yAnchor = 0.14;
         else if (el.classList.contains('intro-toy--camera')) yAnchor = 0.12;
@@ -1457,13 +1474,17 @@
       ? mobileScatterCenters(portraitScatter)
       : null;
     const margin = narrow ? 10 : 22;
+    const pillRect = pill ? pill.getBoundingClientRect() : null;
     toyEls.forEach((el, i) => {
       const size = el.offsetWidth;
       const visible = size > 0;
       let nx = parseFloat(el.dataset.x) || 0.5;
       let ny = parseFloat(el.dataset.y) || 0.5;
+      let hyOverride = null;
       // Keep the desktop game bubble clear of the books bubble, and keep
-      // tablet portrait icons clear of the pill and hint.
+      // tablet portrait icons clear of the pill and hint. On portrait
+      // tablets the game controller sits beside the lower edge of the pill,
+      // so its bubble opens just below the pill instead of far down.
       const wideDesktop = !scatter && toyViewW >= 1000;
       const tabletPortrait =
         !scatter &&
@@ -1472,7 +1493,10 @@
         toyViewW > 640;
       if (el.classList.contains('intro-toy--game')) {
         if (tabletPortrait) {
-          nx = 0.1;
+          nx = 0.08;
+          if (pillRect && pillRect.height > 0) {
+            hyOverride = pillRect.bottom + 12 - size / 2;
+          }
         } else if (wideDesktop) {
           ny = 0.8;
         }
@@ -1480,7 +1504,7 @@
       if (
         !scatter &&
         toyViewH < toyViewW &&
-        toyViewW <= 1100 &&
+        toyViewW <= 1366 &&
         el.classList.contains('intro-toy--headphone')
       ) {
         nx = 0.66;
@@ -1496,8 +1520,19 @@
       }
       const baseRot = parseFloat(el.dataset.rot) || 0;
       const float = parseFloat(el.dataset.float) || 14;
-      const tinyPortrait = narrow && toyViewW <= 340 && toyViewH >= toyViewW;
-      const drift = float * (tinyPortrait ? 0.35 : narrow || scatter ? 0.62 : 1);
+      const tinyPortrait =
+        narrow && toyViewW <= 340 && toyViewH >= toyViewW;
+      const shortLandscapeScatter =
+        scatter && !portraitScatter && toyViewH <= 390;
+      const drift =
+        float *
+        (tinyPortrait
+          ? 0.35
+          : shortLandscapeScatter
+            ? 0.2
+            : narrow || scatter
+              ? 0.62
+              : 1);
       const hx = scatterCenters
         ? scatterCenters[i].x
         : clamp(
@@ -1508,11 +1543,20 @@
       const hy = scatterCenters
         ? scatterCenters[i].y
         : clamp(
-            ny * toyViewH,
+            hyOverride !== null ? hyOverride : ny * toyViewH,
             size / 2 + margin,
             toyViewH - size / 2 - margin,
           );
-      const seed = scatter ? 6 : narrow ? 20 : 34;
+      // Keep the short-landscape top row evenly aligned so its bubble lanes
+      // stay steady.
+      const seed =
+        shortLandscapeScatter && toyViewW >= 640
+          ? 0
+          : scatter
+            ? 6
+            : narrow
+              ? 20
+              : 34;
       let state = toyState[i];
       if (!state) {
         state = {
