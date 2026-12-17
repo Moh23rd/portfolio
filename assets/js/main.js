@@ -889,6 +889,7 @@
 
     resetReveals();
 
+    layoutIntroToys();
     startIntroToys();
     if (pill) pill.focus({ preventScroll: true });
     setPageInert(true);
@@ -1047,11 +1048,22 @@
   let toyClock = 0;
   let toyViewW = 0;
   let toyViewH = 0;
+  let toyLayout = null;
+  let toyLayoutSig = '';
+  let toyAvoidRects = [];
+  let toySlotAnchors = [];
+  let toyLayoutHintTop = 0;
+  let nextSwapAt = 0;
+  let swapWave = 0;
 
-  const TOY_SPRING = 6.4;
-  const TOY_DAMP = 2.8;
+  const TOY_SPRING = 7.0;
+  const TOY_DAMP = 3.0;
   const TOY_ROT_SPRING = 5.2;
   const TOY_ROT_DAMP = 2.6;
+  const TOY_MARGIN = 10;
+  const TOY_PAD = 12;
+  const TOY_FIRST_SWAP = 1.8;
+  const TOY_SWAP_GAP = 0.35;
 
   function renderToy(t) {
     const x = t.x - t.size / 2;
@@ -1059,102 +1071,499 @@
     t.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${t.rot.toFixed(2)}deg)`;
   }
 
+  function toyBox(x, y, size, extra = 0) {
+    return {
+      x: x - size / 2 - extra,
+      y: y - size / 2 - extra,
+      w: size + extra * 2,
+      h: size + extra * 2,
+    };
+  }
+
+  function toyBoxesHit(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  function toyClearOfUi(x, y, size) {
+    const box = toyBox(x, y, size);
+    return toyAvoidRects.every((zone) => !toyBoxesHit(box, zone));
+  }
+
+  function measureToyUi() {
+    const pillEl = document.getElementById('explore-pill');
+    const hintEl = document.getElementById('intro-hint');
+    if (!pillEl || !hintEl) return null;
+    const p = pillEl.getBoundingClientRect();
+    const h = hintEl.getBoundingClientRect();
+    if (!p.width || !p.height) return null;
+    const zones = [
+      {
+        x: p.left - TOY_PAD,
+        y: p.top - TOY_PAD,
+        w: p.width + TOY_PAD * 2,
+        h: p.height + TOY_PAD * 2,
+      },
+    ];
+    if (h.width && h.height) {
+      zones.push({
+        x: h.left - TOY_PAD,
+        y: h.top - TOY_PAD,
+        w: h.width + TOY_PAD * 2,
+        h: h.height + TOY_PAD * 2,
+      });
+    }
+    return { zones, hintTop: h.height ? h.top : p.top - 16 };
+  }
+
+  function toySlotPoint(slot, size) {
+    if (!toyLayout) return { x: toyViewW / 2, y: toyViewH / 2 };
+    const half = size / 2;
+    const idx = ((slot % 8) + 8) % 8;
+    if (toyLayout.mode === 'periphery') {
+      const anchor = toySlotAnchors[idx] || { x: 0.5, y: 0.5 };
+      return {
+        x: clamp(anchor.x * toyViewW, half + 8, toyViewW - half - 8),
+        y: clamp(anchor.y * toyViewH, half + 8, toyViewH - half - 8),
+      };
+    }
+    const cols = toyLayout.cols;
+    const rows = toyLayout.rows;
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    let x;
+    if (cols === 2) {
+      const side = Math.max(TOY_MARGIN + half, toyViewW * 0.13);
+      x = col === 0 ? side : toyViewW - side;
+    } else {
+      const left = TOY_MARGIN + half;
+      const right = toyViewW - TOY_MARGIN - half;
+      x = left + ((col + 0.5) / cols) * (right - left);
+    }
+    const top = TOY_MARGIN + half + 4;
+    const bottom = Math.max(top + 12, toyLayout.hintTop - 12 - half);
+    const y = top + ((row + 0.5) / rows) * (bottom - top);
+    return {
+      x: clamp(x, half + 8, toyViewW - half - 8),
+      y: clamp(y, half + 8, toyViewH - half - 8),
+    };
+  }
+
+  function chooseToyLayout(sizes) {
+    const maxHalf = Math.max(...sizes) / 2;
+    let peripheryOk = true;
+    for (let i = 0; i < 8; i++) {
+      const anchor = toySlotAnchors[i];
+      if (!anchor) {
+        peripheryOk = false;
+        break;
+      }
+      const x = anchor.x * toyViewW;
+      const y = anchor.y * toyViewH;
+      if (
+        x - maxHalf < 8 ||
+        x + maxHalf > toyViewW - 8 ||
+        y - maxHalf < 8 ||
+        y + maxHalf > toyViewH - 8 ||
+        !toyClearOfUi(x, y, maxHalf * 2)
+      ) {
+        peripheryOk = false;
+        break;
+      }
+    }
+    if (peripheryOk) {
+      return { mode: 'periphery', cols: 2, rows: 4, hintTop: toyLayoutHintTop };
+    }
+    const wide = toyViewW > toyViewH * 1.15 && toyViewH < 640;
+    if (wide) {
+      return { mode: 'grid-wide', cols: 4, rows: 2, hintTop: toyLayoutHintTop };
+    }
+    return { mode: 'grid-tall', cols: 2, rows: 4, hintTop: toyLayoutHintTop };
+  }
+
   function layoutIntroToys() {
-    if (!toyLayer || !toyEls.length) return;
+    if (!toyLayer || !toyEls.length || !intro || intro.hidden) return;
+    if (!toySlotAnchors.length) {
+      toySlotAnchors = toyEls.map((el) => ({
+        x: parseFloat(el.dataset.x) || 0.5,
+        y: parseFloat(el.dataset.y) || 0.5,
+      }));
+    }
     toyViewW = window.innerWidth;
     toyViewH = window.innerHeight;
-    const narrow = toyViewW <= 640;
-    const margin = narrow ? 10 : 22;
+    const sizes = toyEls.map((el) => el.offsetWidth);
+    if (!sizes.some((size) => size > 0)) return;
+    const ui = measureToyUi();
+    if (!ui) return;
+    toyAvoidRects = ui.zones;
+    toyLayoutHintTop = ui.hintTop;
+    const layout = chooseToyLayout(sizes);
+    const sig = [
+      layout.mode,
+      toyViewW,
+      toyViewH,
+      Math.round(ui.hintTop),
+      sizes.map((size) => Math.round(size)).join(','),
+    ].join('|');
+    const changed = sig !== toyLayoutSig;
+    toyLayout = layout;
+    if (changed) {
+      toyLayoutSig = sig;
+      toyLayer.dataset.layout = layout.mode;
+    }
     toyEls.forEach((el, i) => {
-      const size = el.offsetWidth;
+      const size = sizes[i];
       const visible = size > 0;
-      const nx = parseFloat(el.dataset.x) || 0.5;
-      const ny = parseFloat(el.dataset.y) || 0.5;
       const baseRot = parseFloat(el.dataset.rot) || 0;
-      const float = parseFloat(el.dataset.float) || 14;
-      const hx = clamp(
-        nx * toyViewW,
-        size / 2 + margin,
-        toyViewW - size / 2 - margin,
-      );
-      const hy = clamp(
-        ny * toyViewH,
-        size / 2 + margin,
-        toyViewH - size / 2 - margin,
-      );
+      const narrow = toyViewW <= 640;
+      const short = toyViewH <= 520;
+      const tiny = toyViewW <= 360;
+      const ampX = narrow
+        ? size * (tiny ? 0.12 : 0.16)
+        : size * (short ? 0.2 : 0.3);
+      const ampY = narrow
+        ? size * (tiny ? 0.11 : 0.14)
+        : size * (short ? 0.15 : 0.22);
       let state = toyState[i];
       if (!state) {
         state = {
           el,
+          slot: i,
           phase: makerHash(i * 9 + 17) * Math.PI * 2,
-          speed: 0.42 + makerHash(i * 9 + 18) * 0.34,
-          rotDrift: 3.5 + makerHash(i * 9 + 19) * 3.5,
-          drift: narrow ? float * 0.62 : float,
+          speed: 0.5 + makerHash(i * 9 + 18) * 0.32,
+          rotDrift: 4.0 + makerHash(i * 9 + 19) * 4.0,
           baseRot,
-          hx,
-          hy,
+          ampX,
+          ampY,
           size,
           visible,
-          x:
-            hx +
-            (makerHash(i * 9 + 20) - 0.5) * (narrow ? 20 : 34),
-          y:
-            hy +
-            (makerHash(i * 9 + 21) - 0.5) * (narrow ? 16 : 28),
+          slotX: 0,
+          slotY: 0,
+          move: null,
+          lastMoved: -1,
+          placed: false,
           vx: (makerHash(i * 9 + 22) - 0.5) * 18,
           vy: (makerHash(i * 9 + 23) - 0.5) * 18,
           rot: baseRot + (makerHash(i * 9 + 24) - 0.5) * 12,
           vrot: 0,
         };
         toyState[i] = state;
-      } else {
-        state.hx = hx;
-        state.hy = hy;
-        state.size = size;
-        state.visible = visible;
-        state.baseRot = baseRot;
-        state.drift = narrow ? float * 0.62 : float;
-        if (!visible) {
-          state.x = hx;
-          state.y = hy;
-          state.vx = 0;
-          state.vy = 0;
-        }
+      } else if (changed) {
+        state.move = null;
+        state.vx = 0;
+        state.vy = 0;
+      }
+      const point = toySlotPoint(state.slot, size);
+      state.el = el;
+      state.baseRot = baseRot;
+      state.ampX = ampX;
+      state.ampY = ampY;
+      state.size = size;
+      state.visible = visible;
+      state.slotX = point.x;
+      state.slotY = point.y;
+      el.dataset.slot = String(state.slot);
+      if (!state.placed) {
+        state.x =
+          point.x + (makerHash(i * 9 + 20) - 0.5) * (narrow ? 18 : 30);
+        state.y =
+          point.y + (makerHash(i * 9 + 21) - 0.5) * (narrow ? 16 : 26);
+        state.placed = true;
+      }
+      if (!state.visible) {
+        state.x = point.x;
+        state.y = point.y;
+        state.vx = 0;
+        state.vy = 0;
       }
       if (state.visible) renderToy(state);
     });
+    if (changed) nextSwapAt = toyClock + TOY_FIRST_SWAP;
+  }
+
+  function getToyBase(t) {
+    if (t.move) {
+      const raw = (toyClock - t.move.start) / t.move.dur;
+      if (raw < 1) {
+        const progress = clamp(raw, 0, 1);
+        const u = easeInOutCubic(progress);
+        const k = 1 - u;
+        return {
+          x: k * k * t.move.fromX + 2 * k * u * t.move.ctrlX + u * u * t.move.toX,
+          y: k * k * t.move.fromY + 2 * k * u * t.move.ctrlY + u * u * t.move.toY,
+          travel: Math.sin(Math.PI * progress),
+        };
+      }
+      t.move = null;
+    }
+    return { x: t.slotX, y: t.slotY, travel: 0 };
+  }
+
+  function makeToyMove(t, fromX, fromY, seed, apexY) {
+    const toX = t.slotX;
+    const toY = t.slotY;
+    const half = t.size / 2;
+    const avgY = (fromY + toY) / 2;
+    let midY = apexY;
+    if (toyLayout && toyLayout.hintTop) {
+      midY = Math.min(midY, toyLayout.hintTop - 14 - half);
+    }
+    midY = clamp(midY, half + 12, toyViewH - half - 12);
+    const ctrlX = clamp(
+      (fromX + toX) / 2 + (makerHash(seed) - 0.5) * 28,
+      half + 12,
+      toyViewW - half - 12,
+    );
+    const ctrlY = Math.max(0, 2 * midY - avgY);
+    return {
+      fromX,
+      fromY,
+      toX,
+      toY,
+      ctrlX,
+      ctrlY,
+      start: toyClock,
+      dur: 3.1 + makerHash(seed + 3) * 0.6,
+    };
+  }
+
+  function startToySwap(a, b, wave) {
+    const fromA = { x: a.slotX, y: a.slotY };
+    const fromB = { x: b.slotX, y: b.slotY };
+    const slotA = a.slot;
+    const slotB = b.slot;
+    a.slot = slotB;
+    b.slot = slotA;
+    const pa = toySlotPoint(a.slot, a.size);
+    const pb = toySlotPoint(b.slot, b.size);
+    a.slotX = pa.x;
+    a.slotY = pa.y;
+    b.slotX = pb.x;
+    b.slotY = pb.y;
+    a.el.dataset.slot = String(a.slot);
+    b.el.dataset.slot = String(b.slot);
+    const half = Math.max(a.size, b.size) / 2;
+    const sep = clamp(half * 2.85, 96, 190);
+    const avgY = (fromA.y + fromB.y) / 2;
+    const clearY = Math.min(
+      (toyLayoutHintTop || toyViewH * 0.7) - 14 - half,
+      toyViewH - half - 12,
+    );
+    const lowY = Math.min(avgY + sep / 2, clearY);
+    const highY = Math.max(half + 12, lowY - sep);
+    const highFirst = wave % 2 === 0;
+    a.move = makeToyMove(
+      a,
+      fromA.x,
+      fromA.y,
+      wave * 31 + 5,
+      highFirst ? highY : lowY,
+    );
+    b.move = makeToyMove(
+      b,
+      fromB.x,
+      fromB.y,
+      wave * 31 + 11,
+      highFirst ? lowY : highY,
+    );
+    a.lastMoved = wave;
+    b.lastMoved = wave;
+  }
+
+  function toyLanes() {
+    if (!toyLayout) return [];
+    if (toyLayout.mode === 'periphery') {
+      return [
+        [0, 2],
+        [1, 3],
+        [4, 5],
+        [6, 7],
+      ];
+    }
+    if (toyLayout.mode === 'grid-tall') {
+      return [
+        [0, 1],
+        [2, 3],
+        [4, 5],
+        [6, 7],
+      ];
+    }
+    return [
+      [0, 1, 2, 3],
+      [4, 5, 6, 7],
+    ];
+  }
+
+  function scheduleToySwaps() {
+    const free = toyState.filter((t) => t.visible && !t.move);
+    const wave = swapWave++;
+    const lanes = toyLanes();
+    const laneOf = (slot) => lanes.findIndex((lane) => lane.includes(slot));
+    const pick = (list, seed) =>
+      list[Math.floor(makerHash(seed) * list.length) % list.length];
+    let a = null;
+    let b = null;
+
+    if (wave % 3 === 2) {
+      // Every third wave crosses rows, so objects can change places too.
+      const left = free
+        .filter((t) => toySlotPoint(t.slot, t.size).x < toyViewW / 2)
+        .sort((x, y) => x.lastMoved - y.lastMoved);
+      const right = free
+        .filter((t) => toySlotPoint(t.slot, t.size).x >= toyViewW / 2)
+        .sort((x, y) => x.lastMoved - y.lastMoved);
+      if (!left.length || !right.length) {
+        nextSwapAt = toyClock + 1.0;
+        return;
+      }
+      const leftPool = left.slice(0, Math.max(1, Math.ceil(left.length / 2)));
+      a = pick(leftPool, wave * 17 + 3);
+      const aLane = laneOf(a.slot);
+      const rightPool = right.slice(0, Math.max(1, Math.ceil(right.length / 2)));
+      const otherLane = rightPool.filter(
+        (t) => laneOf(t.slot) !== aLane && laneOf(t.slot) >= 0,
+      );
+      b = pick(otherLane.length ? otherLane : rightPool, wave * 17 + 11);
+    } else {
+      // Most waves swap across one row, which keeps the paths tidy.
+      const rows = lanes
+        .map((lane) => {
+          const half = Math.ceil(lane.length / 2);
+          const leftSlots = lane.slice(0, half);
+          const rightSlots = lane.slice(half);
+          const left = free
+            .filter((t) => leftSlots.includes(t.slot))
+            .sort((x, y) => x.lastMoved - y.lastMoved);
+          const right = free
+            .filter((t) => rightSlots.includes(t.slot))
+            .sort((x, y) => x.lastMoved - y.lastMoved);
+          return left.length && right.length ? { left, right } : null;
+        })
+        .filter(Boolean)
+        .sort(
+          (r1, r2) =>
+            r1.left[0].lastMoved +
+            r1.right[0].lastMoved -
+            (r2.left[0].lastMoved + r2.right[0].lastMoved),
+        );
+      if (!rows.length) {
+        nextSwapAt = toyClock + 0.5;
+        return;
+      }
+      const topRows = rows.slice(0, Math.min(2, rows.length));
+      const row = topRows[Math.floor(makerHash(wave * 19 + 5) * topRows.length) % topRows.length];
+      const leftPool = row.left.slice(0, Math.max(1, Math.ceil(row.left.length / 2)));
+      const rightPool = row.right.slice(0, Math.max(1, Math.ceil(row.right.length / 2)));
+      a = pick(leftPool, wave * 17 + 3);
+      b = pick(rightPool, wave * 17 + 11);
+    }
+
+    startToySwap(a, b, wave);
+    nextSwapAt = toyClock + Math.max(a.move.dur, b.move.dur) + TOY_SWAP_GAP;
   }
 
   function stepIntroToys(dt) {
     const pull = pullValue;
     const halfW = Math.max(1, toyViewW / 2);
     const halfH = Math.max(1, toyViewH / 2);
-    for (const t of toyState) {
+    if (!nextSwapAt) nextSwapAt = toyClock + TOY_FIRST_SWAP;
+    if (toyClock >= nextSwapAt) scheduleToySwaps();
+    const pushes = toyState.map(() => ({ x: 0, y: 0 }));
+    for (let i = 0; i < toyState.length; i++) {
+      const a = toyState[i];
+      if (!a.visible) continue;
+      for (let j = i + 1; j < toyState.length; j++) {
+        const b = toyState[j];
+        if (!b.visible) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minDist = (a.size + b.size) * 0.45;
+        const dist2 = dx * dx + dy * dy;
+        if (dist2 > 0.01 && dist2 < minDist * minDist) {
+          const dist = Math.sqrt(dist2);
+          const push = (1 - dist / minDist) * 320;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          pushes[i].x -= ux * push;
+          pushes[i].y -= uy * push;
+          pushes[j].x += ux * push;
+          pushes[j].y += uy * push;
+        }
+      }
+    }
+    for (let ti = 0; ti < toyState.length; ti++) {
+      const t = toyState[ti];
       if (!t.visible) continue;
-      const dirX = (t.hx - toyViewW / 2) / halfW;
-      const dirY = (t.hy - toyViewH / 2) / halfH;
+      const base = getToyBase(t);
+      const dirX = (base.x - toyViewW / 2) / halfW;
+      const dirY = (base.y - toyViewH / 2) / halfH;
       const phase = toyClock * t.speed + t.phase;
-      const targetX =
-        t.hx +
-        Math.sin(phase) * t.drift +
-        dirX * pull * t.drift * 1.6;
-      const targetY =
-        t.hy +
-        Math.cos(phase * 0.82 + 0.7) * t.drift * 0.72 -
-        pull * t.drift * 2.2 +
-        dirY * pull * t.drift * 0.6;
-      let ax = (targetX - t.x) * TOY_SPRING - t.vx * TOY_DAMP;
-      let ay = (targetY - t.y) * TOY_SPRING - t.vy * TOY_DAMP;
+      const wanderScale = 1 - 0.72 * base.travel;
+      const wanderX =
+        (Math.sin(phase * 0.82) + 0.42 * Math.sin(phase * 0.37 + t.phase * 1.7)) *
+        t.ampX *
+        wanderScale;
+      const wanderY =
+        (Math.cos(phase * 0.68 + 0.7) + 0.36 * Math.sin(phase * 0.41 + t.phase * 2.2)) *
+        t.ampY *
+        wanderScale;
+      let targetX =
+        base.x +
+        wanderX +
+        Math.sin(phase * 0.31 + t.phase) * t.ampX * 0.35 * wanderScale +
+        dirX * pull * 30;
+      let targetY =
+        base.y +
+        wanderY +
+        Math.cos(phase * 0.29 + t.phase * 1.4) * t.ampY * 0.35 * wanderScale -
+        pull * 42 +
+        dirY * pull * 16;
+      const half = t.size / 2;
+      targetX = clamp(targetX, half + 8, toyViewW - half - 8);
+      targetY = clamp(targetY, half + 8, toyViewH - half - 8);
+      for (const zone of toyAvoidRects) {
+        if (!toyBoxesHit(toyBox(targetX, targetY, t.size), zone)) continue;
+        const exits = [
+          { x: targetX, y: zone.y - half - 1, d: targetY + half - zone.y },
+          { x: zone.x - half - 1, y: targetY, d: targetX + half - zone.x },
+          { x: zone.x + zone.w + half + 1, y: targetY, d: zone.x + zone.w - (targetX - half) },
+          { x: targetX, y: zone.y + zone.h + half + 1, d: zone.y + zone.h - (targetY - half) },
+        ].sort((a, b) => a.d - b.d);
+        const exit = exits.find(
+          (spot) =>
+            spot.x - half >= 8 &&
+            spot.x + half <= toyViewW - 8 &&
+            spot.y - half >= 8 &&
+            spot.y + half <= toyViewH - 8 &&
+            toyClearOfUi(spot.x, spot.y, t.size),
+        );
+        if (exit) {
+          targetX = exit.x;
+          targetY = exit.y;
+          break;
+        }
+      }
+      let ax =
+        (targetX - t.x) * TOY_SPRING - t.vx * TOY_DAMP + pushes[ti].x;
+      let ay =
+        (targetY - t.y) * TOY_SPRING - t.vy * TOY_DAMP + pushes[ti].y;
+      const sway = Math.sin(toyClock * 0.55 + t.phase * 1.3) * 2.5;
       let rotTarget =
         t.baseRot +
-        Math.sin(phase * 0.9 + 0.4) * t.rotDrift -
-        dirX * pull * 9;
+        Math.sin(phase * 0.9 + 0.4) * t.rotDrift +
+        sway -
+        dirX * pull * 9 +
+        clamp(t.vx * 0.045, -10, 10);
 
       if (toyPointer.active) {
         const dx = t.x - toyPointer.x;
         const dy = t.y - toyPointer.y;
         const dist2 = dx * dx + dy * dy;
-        const radius = 150 + t.size * 0.55;
+        const radius = 165 + t.size * 0.55;
         if (dist2 < radius * radius && dist2 > 1) {
           const dist = Math.sqrt(dist2);
           const push = (1 - dist / radius) * 260;
@@ -1166,11 +1575,35 @@
 
       t.vx += ax * dt;
       t.vy += ay * dt;
-      const drag = Math.max(0, 1 - 0.6 * dt);
+      const drag = Math.max(0, 1 - 0.45 * dt);
       t.vx *= drag;
       t.vy *= drag;
       t.x += t.vx * dt;
       t.y += t.vy * dt;
+
+      for (const zone of toyAvoidRects) {
+        if (!toyBoxesHit(toyBox(t.x, t.y, t.size), zone)) continue;
+        const exits = [
+          { edge: 'top', d: t.y + half - zone.y },
+          { edge: 'left', d: t.x + half - zone.x },
+          { edge: 'right', d: zone.x + zone.w - (t.x - half) },
+          { edge: 'bottom', d: zone.y + zone.h - (t.y - half) },
+        ].sort((a, b) => a.d - b.d);
+        const pick = exits[0].edge;
+        if (pick === 'top') {
+          t.y = zone.y - half;
+          if (t.vy > 0) t.vy *= -0.25;
+        } else if (pick === 'left') {
+          t.x = zone.x - half;
+          if (t.vx > 0) t.vx *= -0.25;
+        } else if (pick === 'right') {
+          t.x = zone.x + zone.w + half;
+          if (t.vx < 0) t.vx *= -0.25;
+        } else {
+          t.y = zone.y + zone.h + half;
+          if (t.vy < 0) t.vy *= -0.25;
+        }
+      }
 
       const minX = t.size / 2 + 8;
       const maxX = toyViewW - t.size / 2 - 8;
@@ -1216,7 +1649,7 @@
   function startIntroToys() {
     if (!toyEls.length || reduceMotion.matches || document.hidden) return;
     if (!isIntroActive()) return;
-    if (!toyViewW || !toyViewH) layoutIntroToys();
+    if (!toyLayout || !toyViewW || !toyViewH) layoutIntroToys();
     if (toyRunning) return;
     toyRunning = true;
     toyLast = performance.now();
@@ -1285,7 +1718,7 @@
       paintMonogramDots();
       fitEmailText();
       measurePortrait();
-      layoutIntroToys();
+      if (intro && !intro.hidden) layoutIntroToys();
       updateScroll();
     });
   }
