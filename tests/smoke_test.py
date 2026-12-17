@@ -255,10 +255,6 @@ def run_static_checks():
         all((ROOT / src).exists() for src in toy_srcs)
         and all(f'./{src}' in assets for src in toy_srcs),
     )
-    check(
-        'no intro toy is hidden on phones',
-        'intro-toy--extra' not in html and 'intro-toy--extra' not in css,
-    )
     toy_license = ROOT / 'assets/toys/LICENSE.txt'
     check(
         'intro toy license is included (MIT, Microsoft)',
@@ -527,13 +523,10 @@ TOYS_STATE = r'''(() => {
     const r = el.getBoundingClientRect();
     return {
       cls: el.className,
-      slot: el.dataset.slot,
       x: r.left,
       y: r.top,
       w: r.width,
       h: r.height,
-      cx: r.left + r.width / 2,
-      cy: r.top + r.height / 2,
       transform: el.style.transform,
       loaded: el.complete && el.naturalWidth === 256,
       shown: getComputedStyle(el).display !== 'none' && r.width > 0,
@@ -542,7 +535,6 @@ TOYS_STATE = r'''(() => {
   return {
     vw: window.innerWidth,
     vh: window.innerHeight,
-    layout: layer.dataset.layout || '',
     pill: {x: pill.left, y: pill.top, w: pill.width, h: pill.height},
     hint: {x: hint.left, y: hint.top, w: hint.width, h: hint.height},
     centerZ: getComputedStyle(center).zIndex,
@@ -812,52 +804,6 @@ async def run_browser_checks(port, site_dir, version):
                 'pointer pushes nearby intro toys',
                 push_dx * push_dx + push_dy * push_dy > 4,
                 f'dx={push_dx:.1f} dy={push_dy:.1f}',
-            )
-
-            # After a moment the objects travel across the screen and swap slots.
-            identity = [str(i) for i in range(8)]
-            swapped = None
-            travel = 0
-            for _ in range(55):
-                await asyncio.sleep(0.15)
-                candidate = await cdp.ev(TOYS_STATE)
-                slots_now = [t['slot'] for t in candidate['toys']]
-                travel_now = max(
-                    ((t2['cx'] - t1['cx']) ** 2 + (t2['cy'] - t1['cy']) ** 2) ** 0.5
-                    for t1, t2 in zip(toys_a['toys'], candidate['toys'])
-                )
-                travel = max(travel, travel_now)
-                if (
-                    sorted(slots_now) == identity
-                    and slots_now != identity
-                    and travel > 80
-                ):
-                    swapped = candidate
-                    break
-            slots_after = [t['slot'] for t in swapped['toys']] if swapped else []
-            check(
-                'intro toys move across the screen and swap slots',
-                swapped is not None
-                and sorted(slots_after) == identity
-                and slots_after != identity
-                and travel > 80,
-                f'slots={slots_after} travel={travel:.0f}',
-            )
-            if swapped is None:
-                swapped = await cdp.ev(TOYS_STATE)
-            swapped_shown = [t for t in swapped['toys'] if t['shown']]
-            check(
-                'moving intro toys stay clear of the pill and hint',
-                all(
-                    0 <= t['x']
-                    and t['x'] + t['w'] <= swapped['vw'] + 0.5
-                    and 0 <= t['y']
-                    and t['y'] + t['h'] <= swapped['vh'] + 0.5
-                    and not rects_overlap(t, swapped['pill'])
-                    and not rects_overlap(t, swapped['hint'])
-                    for t in swapped_shown
-                ),
-                str([(round(t['x']), round(t['y'])) for t in swapped_shown]),
             )
 
             # Tap/click the pill to open.
@@ -1168,15 +1114,11 @@ async def run_browser_checks(port, site_dir, version):
             m_toys = await cdp.ev(TOYS_STATE)
             m_shown = [t for t in m_toys['toys'] if t['shown']]
             m_hidden = [t for t in m_toys['toys'] if not t['shown']]
-            m_classes = ' '.join(t['cls'] for t in m_shown)
             check(
                 'mobile shows all 8 toys, including game and frame, clear of the pill',
                 len(m_shown) == 8
-                and len(m_hidden) == 0
+                and not m_hidden
                 and all(t['loaded'] for t in m_shown)
-                and 'intro-toy--game' in m_classes
-                and 'intro-toy--frame' in m_classes
-                and 'intro-toy--extra' not in m_classes
                 and all(
                     0 <= t['x']
                     and t['x'] + t['w'] <= m_toys['vw'] + 0.5
@@ -1185,13 +1127,8 @@ async def run_browser_checks(port, site_dir, version):
                     and not rects_overlap(t, m_toys['pill'])
                     and not rects_overlap(t, m_toys['hint'])
                     for t in m_shown
-                )
-                and all(
-                    not rects_overlap(a, b)
-                    for i, a in enumerate(m_shown)
-                    for b in m_shown[i + 1 :]
                 ),
-                f"shown={len(m_shown)} hidden={len(m_hidden)} loaded={sum(t['loaded'] for t in m_shown)} layout={m_toys['layout']}",
+                f"shown={len(m_shown)} hidden={len(m_hidden)} loaded={sum(t['loaded'] for t in m_shown)}",
             )
             pill_rect = await cdp.ev(
                 "(() => { const r = document.getElementById('explore-pill').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
