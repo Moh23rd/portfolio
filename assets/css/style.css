@@ -347,6 +347,12 @@ html.intro-open body {
   backdrop-filter: blur(8px);
 }
 
+/* Slow devices drop the blur after a few slow frames, but keep the wash. */
+html.low-fx .wash-veil {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 .wash-ghost {
   position: absolute;
   inset: 0;
@@ -497,10 +503,12 @@ html.intro-open body {
 
 .work {
   margin-top: 46px;
+  scroll-margin-top: calc(104px + env(safe-area-inset-top, 0px));
 }
 
 .contact {
   margin-top: 50px;
+  scroll-margin-top: calc(104px + env(safe-area-inset-top, 0px));
 }
 
 .footer {
@@ -1178,6 +1186,69 @@ html.intro-open body {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 1.4px;
+}
+
+/* ---------- Update notice ---------- */
+
+.update-toast {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.update-toast[hidden] {
+  display: none;
+}
+
+.update-toast-text {
+  min-width: 0;
+}
+
+.update-toast-button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--marker);
+  color: #000000;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+
+.update-toast-close {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /* ---------- Press response ---------- */

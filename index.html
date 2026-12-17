@@ -53,8 +53,8 @@
 
   <section class="intro" id="intro" aria-label="Explore Moh23rd">
     <div class="intro-center">
-      <p class="intro-hint" id="intro-hint" aria-hidden="true">PULL UP</p>
-      <button class="explore-pill" id="explore-pill" type="button" aria-label="Explore Moh23rd. Pull up or press Enter to open.">
+      <p class="intro-hint" id="intro-hint" aria-hidden="true">PULL UP OR TAP</p>
+      <button class="explore-pill" id="explore-pill" type="button" aria-label="Explore Moh23rd. Pull up, tap, or press Enter to open.">
         <span class="explore-badge" aria-hidden="true">M</span>
         <span class="explore-label" id="explore-label">Explore <strong>MOH23RD</strong></span>
         <span class="explore-arrow" aria-hidden="true"><svg focusable="false"><use href="#arrow-up"/></svg></span>
@@ -143,7 +143,7 @@
       </div>
     </div>
 
-    <section class="reveal work" aria-labelledby="work-heading">
+    <section class="reveal work" id="work" aria-labelledby="work-heading">
       <div class="section-head" id="work-heading">
         <span class="section-number">02</span>
         <span class="section-label">SELECTED WORK</span>
@@ -183,7 +183,7 @@
       </div>
     </section>
 
-    <section class="reveal contact" aria-labelledby="contact-heading">
+    <section class="reveal contact" id="contact" aria-labelledby="contact-heading">
       <div class="section-head" id="contact-heading">
         <span class="section-number">03</span>
         <span class="section-label">SAY HELLO</span>
@@ -228,6 +228,12 @@
       <p class="footer-note">Portfolio · 2026</p>
     </footer>
   </main>
+
+  <div class="update-toast" id="update-toast" role="status" aria-live="polite" hidden>
+    <span class="update-toast-text">New version ready.</span>
+    <button class="update-toast-button" id="update-refresh" type="button">Refresh</button>
+    <button class="update-toast-close" id="update-dismiss" type="button" aria-label="Dismiss update notice">&times;</button>
+  </div>
 
   <script src="assets/js/main.js" defer></script>
 </body>

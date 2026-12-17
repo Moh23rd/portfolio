@@ -7,14 +7,15 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 ## What is inside
 
 - A portrait card that turns through the photos every 30 seconds, with a slow crossfade. It reads the list from `data/photos.json` when the site is served over HTTP, and falls back to the local photos in `assets/portraits/` when offline or opened from a file.
-- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back.
+- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill with a `PULL UP OR TAP` hint. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back.
 - The grain wash also plays on the way in, then fades to the page. The dot texture, moving word strip, parallax portrait and sections that rise once when they reach the screen follow it.
 - Vibration where the browser supports it: small ticks at each third of the pull, a light tap if a pull falls back, and a medium tap when the page opens. Devices and browsers without `navigator.vibrate` (such as iOS Safari) stay quiet.
 - The back arrow in the top bar returns to the intro, so the pull can play again. Without JavaScript it falls back to back-to-top.
 - Light and dark themes that follow the system setting. Both use the same black, white and marker-yellow palette.
 - A layout that fits phones in portrait and landscape, tablets and wide desktops. Landscape phones and short windows use a compact side-by-side hero; notch and home-bar safe areas are respected.
 - Keyboard focus styles, semantic headings, a skip link, and a `prefers-reduced-motion` mode.
-- Installable as an app (PWA). It has a web app manifest, app icons, an Apple touch icon and a service worker. After the first visit, the page and its local assets open offline. The optional photo list still needs a network link.
+- Installable as an app (PWA). It has a web app manifest, app icons, an Apple touch icon, screenshots and shortcuts, plus a service worker. After the first visit, the page, fonts, local photos and the photo list open offline. Remote photos are stored as they load, and the page falls back to the local photos when a remote photo is not cached. When a new version is ready, a small notice offers a Refresh button.
+- The wash drops its 8 px blur after a few slow frames on slower phones. The grain, ghost word and fade still play.
 - No blue tap flash or blue text selection on buttons and links. Keyboard focus still shows a clear outline.
 - All fonts and photos are local. Only the optional photo list uses Pexels links.
 - A README, credits, a license, a `.gitignore`, a `.nojekyll` file and a favicon. Everything a GitHub repo needs.
@@ -30,10 +31,13 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 │   ├── css/style.css           Theme, layout, animation
 │   ├── js/main.js              Photo list, wash, scroll effects, app setup
 │   ├── fonts/                  Plus Jakarta Sans, Instrument Serif, licenses
-│   ├── img/                    Favicon, app icons and README preview
+│   ├── img/                    Favicon, app icons, screenshots and README preview
 │   └── portraits/              Local fallback photos (shot-1 to shot-6)
 ├── data/
 │   └── photos.json             Optional list of photo links
+├── tests/
+│   └── smoke_test.py           Small regression check for the site
+├── .github/workflows/check.yml Runs the check on push and pull request
 ├── README.md
 ├── CREDITS.md
 ├── LICENSE
@@ -83,7 +87,30 @@ The site is a PWA (a web app that can be installed). It needs HTTPS, which GitHu
 - **Android Chrome:** open the site, then use the browser menu and choose **Install app** or **Add to Home screen**.
 - **iPhone and iPad Safari:** open the site, tap **Share**, then choose **Add to Home Screen**.
 
-After the first visit, the page, fonts, icons and local photos are stored for offline use. When you change local files, bump `CACHE_VERSION` at the top of `sw.js` so installed copies get the new files.
+After the first visit, the page, fonts, icons, local photos and the photo list are stored for offline use. Remote photos are stored as they load. When you change local files, bump `CACHE_VERSION` at the top of `sw.js`. Installed copies then get a `New version ready.` notice with a **Refresh** button. The browser checks `sw.js` without the normal HTTP cache (`updateViaCache: 'none'`), and the page checks again when it becomes visible.
+
+## Test on a phone
+
+Run these checks on a real Android phone and a real iPhone:
+
+1. Open the live site in Chrome on Android or Safari on iPhone.
+2. Install the app from the browser menu (Android) or **Share → Add to Home Screen** (iPhone). Open it from the home screen.
+3. Check the spacing at the notch, status bar and home bar.
+4. Pull up to open. Tap the pill to open. Tap back and check the peel returns to the top.
+5. On Android, check the short vibration ticks. On iPhone, check that nothing errors and there is no vibration.
+6. Turn on airplane mode and reload. Check the page, fonts, local photos and photo list still load.
+7. Tap buttons and check there is no blue flash. Select text and check it is yellow.
+
+## Run the checks
+
+The repo has a small smoke test. It checks the manifest, icons, screenshots, shortcuts, service worker, offline reload, update notice, tap-to-open, back scroll reset, mobile touch input and the slow-phone blur fallback.
+
+```sh
+pip install websockets
+python3 tests/smoke_test.py
+```
+
+It needs Chrome or Chromium. Set `CHROME_BIN` if Chrome is not in a usual place. GitHub Actions runs the same check on every push and pull request.
 
 ## Make it yours
 
@@ -131,7 +158,7 @@ Two places hold photos:
 
 Edit the `<title>`, description, and Open Graph and Twitter tags in the `<head>` of `index.html`. Shared links use the existing preview image at `https://moh23rd.github.io/portfolio/assets/img/preview.png` (1280 × 1898), which is served from `assets/img/preview.png`. Replace that file with the same name to update the README image and link preview together. If you host the site under a different address, update the absolute `og:url`, `og:image` and `twitter:image` links to match.
 
-The app name, colors and install icons live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`.
+The app name, colors, install icons, screenshots and shortcuts live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`. The install screenshots are `assets/img/screenshot-mobile.png` (390 × 844) and `assets/img/screenshot-desktop.png` (1280 × 800). The shortcuts open `#work` and `#contact` after the peel opens.
 
 ## Credits and license
 

@@ -1,11 +1,13 @@
 /* Moh23rd — Portfolio service worker.
-   Bump CACHE_VERSION when local assets change. */
+   Bump CACHE_VERSION when local assets change. The page shows a refresh
+   notice when a new worker is waiting. */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `moh23rd-portfolio-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope;
 const INDEX_URL = new URL('index.html', SCOPE).href;
 const ROOT_URL = new URL('./', SCOPE).href;
+const PHOTOS_URL = new URL('data/photos.json', SCOPE).href;
 
 const CORE_ASSETS = [
   './',
@@ -23,12 +25,15 @@ const CORE_ASSETS = [
   './assets/img/icon-maskable-192.png',
   './assets/img/icon-maskable-512.png',
   './assets/img/apple-touch-icon.png',
+  './assets/img/screenshot-mobile.png',
+  './assets/img/screenshot-desktop.png',
   './assets/portraits/shot-1.jpg',
   './assets/portraits/shot-2.jpg',
   './assets/portraits/shot-3.jpg',
   './assets/portraits/shot-4.jpg',
   './assets/portraits/shot-5.jpg',
   './assets/portraits/shot-6.jpg',
+  './data/photos.json',
 ];
 
 self.addEventListener('install', (event) => {
@@ -36,8 +41,21 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting()),
+      .then(() => caches.keys())
+      .then((keys) => {
+        // v1 had no update notice. Activate v2 right away so v1 users move
+        // to the new cache on their next reload. Later versions wait for the
+        // Refresh button instead.
+        if (keys.includes('moh23rd-portfolio-v1')) return self.skipWaiting();
+        return undefined;
+      }),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -63,11 +81,53 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
 
-  // Keep the optional photo list fresh. If it is offline, the page falls
-  // back to the bundled portraits already in the cache.
-  if (url.pathname.endsWith('/data/photos.json')) return;
+  // Remote photos are cached as they load, so the photo list can still show
+  // them offline after a visit. Opaque image responses are allowed in Cache.
+  if (url.origin !== self.location.origin) {
+    if (
+      request.destination === 'image' &&
+      /\.(jpe?g|png|webp)$/i.test(url.pathname)
+    ) {
+      event.respondWith(
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((response) => {
+            if (response && (response.ok || response.type === 'opaque')) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          });
+        }),
+      );
+    }
+    return;
+  }
+
+  // Keep the photo list fresh, but fall back to the cached copy offline.
+  if (url.pathname.endsWith('/data/photos.json')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(PHOTOS_URL, copy));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(PHOTOS_URL).then(
+            (cached) =>
+              cached ||
+              new Response('{"photos":[]}', {
+                headers: { 'Content-Type': 'application/json' },
+              }),
+          ),
+        ),
+    );
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

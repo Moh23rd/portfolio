@@ -39,5 +39,49 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/img/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Moh23rd portfolio home on a phone"
+    },
+    {
+      "src": "assets/img/screenshot-desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Moh23rd portfolio home on desktop"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Selected work",
+      "short_name": "Work",
+      "description": "See selected projects",
+      "url": "./#work",
+      "icons": [
+        {
+          "src": "assets/img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Say hello",
+      "short_name": "Contact",
+      "description": "Send an email or find social links",
+      "url": "./#contact",
+      "icons": [
+        {
+          "src": "assets/img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -112,6 +112,7 @@
   const monogramCanvas = document.getElementById('monogram-dots');
 
   let photos = BUNDLED_PHOTOS.slice();
+  let usingRemotePhotos = false;
   let photoIndex = 0;
   let photoRequest = 0;
   let rotationTimer = null;
@@ -163,6 +164,15 @@
 
     const onError = () => {
       if (token !== photoRequest) return;
+      if (usingRemotePhotos && !navigator.onLine) {
+        usingRemotePhotos = false;
+        photos = BUNDLED_PHOTOS.slice();
+        photoIndex = 0;
+        showPhoto(photos[0]);
+        preloadNextPhoto();
+        startRotation();
+        return;
+      }
       fadeOutOtherPhotos(null);
       showMonogram(true);
     };
@@ -207,8 +217,8 @@
   function preloadImage(src) {
     return new Promise((resolve) => {
       const img = new Image();
-      img.addEventListener('load', resolve, { once: true });
-      img.addEventListener('error', resolve, { once: true });
+      img.addEventListener('load', () => resolve(true), { once: true });
+      img.addEventListener('error', () => resolve(false), { once: true });
       img.src = src;
     });
   }
@@ -237,9 +247,12 @@
       if (same) return;
 
       // Load the first new photo before the switch, so the card never drops
-      // to an empty sheet while the new list takes over.
-      await preloadImage(fresh[0]);
+      // to an empty sheet while the new list takes over. If the first photo
+      // cannot load (for example offline), keep the bundled local photos.
+      const firstReady = await preloadImage(fresh[0]);
+      if (!firstReady) return;
       photos = fresh;
+      usingRemotePhotos = true;
       photoIndex = 0;
       showPhoto(photos[0]);
       preloadNextPhoto();
@@ -382,6 +395,8 @@
   let washMode = null;
   let releaseStart = 0;
   let ghostFrom = 0;
+  let lastWashFrame = 0;
+  let washFrameTimes = [];
 
   function ensureWashBuffer() {
     if (!washCanvas) return null;
@@ -535,6 +550,22 @@
       ghost.style.transform = 'translateY(26px)';
     }
     clearWashCanvas();
+    lastWashFrame = 0;
+    washFrameTimes = [];
+  }
+
+  function noteWashFrame(now) {
+    if (lastWashFrame) {
+      washFrameTimes.push(now - lastWashFrame);
+      if (washFrameTimes.length > 6) washFrameTimes.shift();
+      if (washFrameTimes.length >= 4) {
+        const recent = washFrameTimes.slice(-4);
+        const avg =
+          recent.reduce((sum, value) => sum + value, 0) / recent.length;
+        if (avg > 45) root.classList.add('low-fx');
+      }
+    }
+    lastWashFrame = now;
   }
 
   function stopReleaseWash() {
@@ -565,6 +596,7 @@
     const intensity = left * left;
     const fade = easeInOutCubic(clamp(elapsed / GHOST_MS, 0, 1));
     const ghostValue = ghostFrom * (1 - fade);
+    noteWashFrame(now);
     drawWash(intensity, ghostValue, ((now - releaseStart) / 1000) * 2.4);
     if (elapsed < WASH_MS) {
       releaseRaf = requestAnimationFrame(releaseFrame);
@@ -589,6 +621,7 @@
   let opening = false;
   let introHideTimer = 0;
   let topResetTimer = 0;
+  let pendingHash = window.location.hash;
   let lastNotch = 0;
   let pullValue = 0;
   let springFrom = 0;
@@ -609,7 +642,7 @@
       } else if (pullValue > 0.04) {
         hint.textContent = 'KEEP PULLING';
       } else {
-        hint.textContent = 'PULL UP';
+        hint.textContent = 'PULL UP OR TAP';
       }
     }
     if (intro) intro.classList.toggle('is-ready', pullValue >= READY_AT);
@@ -652,6 +685,7 @@
       showWash();
       pullClockStart = now;
     }
+    noteWashFrame(now);
     drawWash(
       pullValue,
       pullValue,
@@ -702,6 +736,33 @@
       window.scrollTo(0, 0);
     }
     root.style.scrollBehavior = previous;
+  }
+
+  function scrollToHashTarget() {
+    if (!pendingHash || pendingHash.length < 2) return;
+    let id = pendingHash.slice(1);
+    pendingHash = '';
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      return;
+    }
+    const target = document.getElementById(id);
+    if (!target || target === intro || target === mainEl) return;
+    const offset = topBar ? topBar.getBoundingClientRect().height + 12 : 0;
+    const top = Math.max(
+      0,
+      target.getBoundingClientRect().top + window.scrollY - offset,
+    );
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    try {
+      window.scrollTo({ top, left: 0, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, top);
+    }
+    root.style.scrollBehavior = previous;
+    updateScroll();
   }
 
   function keepIntroAtTop() {
@@ -755,6 +816,7 @@
         intro.classList.remove('is-leaving');
       }
       opening = false;
+      scrollToHashTarget();
     } else {
       if (intro) intro.classList.add('is-leaving');
       startReleaseWash(1);
@@ -765,6 +827,7 @@
           intro.classList.remove('is-leaving');
         }
         opening = false;
+        scrollToHashTarget();
       }, 710);
     }
 
@@ -800,8 +863,20 @@
 
     lastNotch = 0;
     pullClockStart = 0;
+    pendingHash = '';
+    if (window.location.hash) {
+      try {
+        window.history.replaceState(
+          null,
+          '',
+          window.location.pathname + window.location.search,
+        );
+      } catch {
+        // History updates are optional.
+      }
+    }
     setPull(0);
-    if (hint) hint.textContent = 'PULL UP';
+    if (hint) hint.textContent = 'PULL UP OR TAP';
 
     resetReveals();
 
@@ -971,6 +1046,88 @@
     washBuffer = null;
   }
 
+  /* ---------- Service worker and updates ---------- */
+
+  function setupServiceWorker() {
+    if (!('serviceWorker' in navigator) || window.location.protocol === 'file:') {
+      return;
+    }
+    const toast = document.getElementById('update-toast');
+    const refreshButton = document.getElementById('update-refresh');
+    const dismissButton = document.getElementById('update-dismiss');
+    let waitingWorker = null;
+    let reloading = false;
+    let lastUpdateCheck = 0;
+
+    const hideToast = () => {
+      if (toast) toast.hidden = true;
+    };
+    const showToast = (worker) => {
+      waitingWorker = worker;
+      if (toast) toast.hidden = false;
+    };
+    const reloadPage = () => {
+      if (reloading) return;
+      reloading = true;
+      window.location.reload();
+    };
+
+    if (dismissButton) {
+      dismissButton.addEventListener('click', hideToast);
+    }
+    if (refreshButton) {
+      refreshButton.addEventListener('click', () => {
+        if (!waitingWorker) {
+          reloadPage();
+          return;
+        }
+        navigator.serviceWorker.addEventListener('controllerchange', reloadPage, {
+          once: true,
+        });
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        window.setTimeout(reloadPage, 2000);
+      });
+    }
+
+    const register = () => {
+      navigator.serviceWorker
+        .register('sw.js', { updateViaCache: 'none' })
+        .then((registration) => {
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            showToast(registration.waiting);
+          }
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (
+                worker.state === 'installed' &&
+                navigator.serviceWorker.controller
+              ) {
+                showToast(worker);
+              }
+            });
+          });
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            const now = Date.now();
+            if (now - lastUpdateCheck < 60000) return;
+            lastUpdateCheck = now;
+            registration.update().catch(() => {});
+          });
+        })
+        .catch(() => {
+          // The site still works when service workers are blocked.
+        });
+    };
+
+    if (document.readyState === 'complete') {
+      register();
+    } else {
+      window.addEventListener('load', register, { once: true });
+    }
+  }
+
   /* ---------- Start ---------- */
 
   paintPageDots();
@@ -986,24 +1143,13 @@
   root.classList.add('intro-open');
   lastNotch = 0;
   setPull(0);
-  if (hint) hint.textContent = 'PULL UP';
+  if (hint) hint.textContent = 'PULL UP OR TAP';
   setPageInert(true);
   jumpToTop();
   updateScroll();
   loadPhotoList();
-
-  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    const registerServiceWorker = () => {
-      navigator.serviceWorker.register('sw.js').catch(() => {
-        // The site still works when service workers are blocked.
-      });
-    };
-    if (document.readyState === 'complete') {
-      registerServiceWorker();
-    } else {
-      window.addEventListener('load', registerServiceWorker, { once: true });
-    }
-  }
+  window.addEventListener('online', loadPhotoList);
+  setupServiceWorker();
 
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
