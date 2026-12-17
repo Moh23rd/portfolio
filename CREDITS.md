@@ -3,7 +3,6 @@
 ## Design and content
 
 - Design, words, photos and project links: **Moh23rd**.
-- This site is a standalone HTML copy of the maker page from the EXIFolio project. EXIFolio is not needed to run it.
 - Icons (back arrow and north-east arrow) are simple inline SVG symbols drawn for this site.
 
 ## Typefaces
@@ -26,4 +25,3 @@ The floating objects on the intro screen come from **Microsoft Fluent Emoji** (3
 ## Code
 
 - Plain HTML, CSS and JavaScript. No frameworks, no libraries, no build step.
-- The site is based on the maker page design from EXIFolio, which is licensed under the GNU General Public License v3.0. See `LICENSE`.
