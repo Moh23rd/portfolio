@@ -8,10 +8,11 @@
 
 ## Typefaces
 
-Both fonts are included in `assets/fonts/` and are licensed under the SIL Open Font License, Version 1.1.
+All fonts are included in `assets/fonts/` and are licensed under the SIL Open Font License, Version 1.1.
 
 - **Plus Jakarta Sans** — Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans). License: `assets/fonts/PLUSJAKARTA-LICENSE.txt`.
 - **Instrument Serif** — Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif). License: `assets/fonts/INSTRUMENTSERIF-LICENSE.txt`.
+- **Caveat** — Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat). License: `assets/fonts/CAVEAT-LICENSE.txt`. Used for the intro message bubbles.
 
 ## Intro objects
 

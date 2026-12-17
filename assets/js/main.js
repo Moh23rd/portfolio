@@ -1106,6 +1106,7 @@
     const reserve = portrait ? 44 : 8;
     const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
+    const shortLandscape = !portrait && toyViewH <= 360;
     const points = toyEls.map((el, i) => {
       let anchor = [0.5, 0.5];
       for (const key of Object.keys(table)) {
@@ -1114,9 +1115,15 @@
           break;
         }
       }
+      // Lift the game controller in very short landscape windows so its
+      // two-line bubble stays clear of the hint while it floats.
+      const yAnchor =
+        shortLandscape && el.classList.contains('intro-toy--game')
+          ? 0.08
+          : anchor[1];
       return {
         x: xMin + anchor[0] * (xMax - xMin),
-        y: yMin + anchor[1] * (yMax - yMin),
+        y: yMin + yAnchor * (yMax - yMin),
         half: halves[i],
       };
     });

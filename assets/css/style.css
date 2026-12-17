@@ -26,6 +26,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Caveat';
+  src: url('../fonts/Caveat-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 :root {
   --paper: #ffffff;
   --surface: #f7f7f7;
@@ -40,6 +48,7 @@
   --wash-ghost: #9a7a00;
   --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
   color-scheme: light dark;
 }
 
@@ -432,15 +441,15 @@ html.intro-open body {
   left: 0;
   z-index: 2;
   max-width: min(240px, calc(100vw - 24px));
-  padding: 9px 14px;
+  padding: 7px 14px 9px;
   border: 1px solid var(--hairline);
   border-radius: 16px;
   background: var(--soft);
   color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: clamp(11px, 3vw, 13px);
+  font-family: var(--font-hand);
+  font-size: clamp(16px, 4.6vw, 20px);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.18;
   letter-spacing: 0;
   text-align: center;
   overflow-wrap: anywhere;
@@ -1529,9 +1538,10 @@ html.low-fx .wash-veil {
 
   .intro-toy-bubble {
     max-width: min(208px, calc(100vw - 24px));
-    padding: 7px 11px;
+    padding: 4px 11px 5px;
     border-radius: 14px;
-    font-size: 11px;
+    font-size: 15px;
+    line-height: 1.14;
   }
 }
 
@@ -1570,8 +1580,9 @@ html.low-fx .wash-veil {
   }
 
   .intro-toy-bubble {
-    padding: 6px 10px;
-    font-size: 10.5px;
+    padding: 4px 10px 5px;
+    font-size: 14px;
+    line-height: 1.14;
   }
 }
 

@@ -7,7 +7,7 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 ## What is inside
 
 - A portrait card that turns through the photos every 30 seconds, with a slow crossfade. It reads the list from `data/photos.json` when the site is served over HTTP, and falls back to the local photos in `assets/portraits/` when offline or opened from a file.
-- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill with a `PULL UP OR TAP` hint. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back. Around the pill, eight small 3D objects from Moh23rd's interests (soccer ball, goal net, camera, books, laptop, headphones, game controller and framed picture) float with spring physics. They sit behind the pill, never move it, react to the pointer and the pull gesture, and stop when the tab is hidden. On phones, all eight are scattered across the top and middle of the intro. Tap or click any object to show a small message bubble under it: soccer, goal net, camera, headphones, books (The Mortal Instruments series by Cassandra Clare), laptop, game controller (Wuthering Waves, WUWA) and framed picture. The bubble follows the object while it floats, and it hides on a tap outside, a pull, or opening the page. Reduced-motion hides the objects and the bubble.
+- A peel intro on every fresh load. The page starts on a big `Explore MOH23RD` pill with a `PULL UP OR TAP` hint. Pull up anywhere on the intro to drive live grain, blur and a ghost word, with the same falloff as EXIFolio. Let go past the last notch, tap the pill, or press Enter, Space or ArrowUp to open. A short pull springs back. Around the pill, eight small 3D objects from Moh23rd's interests (soccer ball, goal net, camera, books, laptop, headphones, game controller and framed picture) float with spring physics. They sit behind the pill, never move it, react to the pointer and the pull gesture, and stop when the tab is hidden. On phones, all eight are scattered across the top and middle of the intro. Tap or click any object to show a small message bubble under it in the handwritten Caveat font: soccer, goal net, camera, headphones, books (The Mortal Instruments series by Cassandra Clare), laptop, game controller (Wuthering Waves, WUWA) and framed picture. The bubble follows the object while it floats, and it hides on a tap outside, a pull, or opening the page. Reduced-motion hides the objects and the bubble.
 - The grain wash also plays on the way in, then fades to the page. The dot texture, moving word strip, parallax portrait and sections that rise once when they reach the screen follow it.
 - Vibration where the browser supports it: small ticks at each third of the pull, a light tap if a pull falls back, and a medium tap when the page opens. Devices and browsers without `navigator.vibrate` (such as iOS Safari) stay quiet.
 - The back arrow in the top bar returns to the intro, so the pull can play again. Without JavaScript it falls back to back-to-top.
@@ -31,7 +31,7 @@ A standalone one-page portfolio, copied from the maker page inside EXIFolio and 
 ├── assets/
 │   ├── css/style.css           Theme, layout, animation
 │   ├── js/main.js              Photo list, wash, scroll effects, app setup
-│   ├── fonts/                  Plus Jakarta Sans, Instrument Serif, licenses
+│   ├── fonts/                  Plus Jakarta Sans, Instrument Serif, Caveat, licenses
 │   ├── img/                    Favicon, app icons, screenshots and README preview
 │   ├── toys/                   Microsoft Fluent Emoji 3D intro objects + license
 │   └── portraits/              Local fallback photos (shot-1 to shot-6)
@@ -153,14 +153,14 @@ Two places hold photos:
 ### Change the colors or fonts
 
 - Colors live in the `:root` variables at the top of `assets/css/style.css`. Dark values are in the `@media (prefers-color-scheme: dark)` block.
-- Fonts are loaded with `@font-face` in the same file from `assets/fonts/`. Their licenses are next to them.
+- Fonts are loaded with `@font-face` in the same file from `assets/fonts/`. Their licenses are next to them. The intro message bubbles use Caveat through the `--font-hand` variable.
 - The page name and footer note can be edited in `index.html`.
 
 ### Change metadata
 
 Edit the `<title>`, description, and Open Graph and Twitter tags in the `<head>` of `index.html`. Shared links use the existing preview image at `https://moh23rd.github.io/portfolio/assets/img/preview.png` (1280 × 1898), which is served from `assets/img/preview.png`. Replace that file with the same name to update the README image and link preview together. If you host the site under a different address, update the absolute `og:url`, `og:image` and `twitter:image` links to match.
 
-The app name, colors, install icons, screenshots and shortcuts live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`; all use the yellow background and slanted `M` from the intro pill badge. The intro objects are the PNG files in `assets/toys/` and their positions, rotations and float amounts are set with `data-x`, `data-y`, `data-rot` and `data-float` on each `.intro-toy` button in `index.html`. `data-message` holds the text shown in the bubble when an object is tapped or clicked. The install screenshots are `assets/img/screenshot-mobile.png` (390 × 844) and `assets/img/screenshot-desktop.png` (1280 × 800). The shortcuts open `#work` and `#contact` after the peel opens.
+The app name, colors, install icons, screenshots and shortcuts live in `manifest.webmanifest`. The icons are `assets/img/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` and `apple-touch-icon.png`; all use the yellow background and slanted `M` from the intro pill badge. The intro objects are the PNG files in `assets/toys/` and their positions, rotations and float amounts are set with `data-x`, `data-y`, `data-rot` and `data-float` on each `.intro-toy` button in `index.html`. `data-message` holds the text shown in the bubble when an object is tapped or clicked. The bubble text uses Caveat, a local handwriting font. The install screenshots are `assets/img/screenshot-mobile.png` (390 × 844) and `assets/img/screenshot-desktop.png` (1280 × 800). The shortcuts open `#work` and `#contact` after the peel opens.
 
 ## Credits and license
 

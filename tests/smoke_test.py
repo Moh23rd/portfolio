@@ -303,6 +303,30 @@ def run_static_checks():
         all((ROOT / src).exists() for src in toy_srcs)
         and all(f'./{src}' in assets for src in toy_srcs),
     )
+    bubble_css = re.search(r'\.intro-toy-bubble \{(.*?)\n\}', css, re.S)
+    caveat_face = re.search(r"@font-face \{\s*font-family: 'Caveat';.*?\}", css, re.S)
+    caveat_path = ROOT / 'assets/fonts/Caveat-latin.woff2'
+    caveat_license = ROOT / 'assets/fonts/CAVEAT-LICENSE.txt'
+    check(
+        'bubble text uses the Caveat handwriting font',
+        bool(bubble_css)
+        and 'font-family: var(--font-hand)' in bubble_css.group(1)
+        and '--font-hand: \'Caveat\'' in css
+        and bool(caveat_face)
+        and "format('woff2')" in caveat_face.group(0)
+        and 'font-weight: 400 700' in caveat_face.group(0),
+        bubble_css.group(1)[:200] if bubble_css else '',
+    )
+    check(
+        'Caveat font is local, preloaded and precached',
+        caveat_path.exists()
+        and caveat_path.stat().st_size > 10000
+        and caveat_license.exists()
+        and 'SIL Open Font License' in caveat_license.read_text()
+        and 'Copyright 2014 The Caveat Project Authors' in caveat_license.read_text()
+        and './assets/fonts/Caveat-latin.woff2' in assets
+        and 'rel="preload" href="assets/fonts/Caveat-latin.woff2" as="font" type="font/woff2"' in html,
+    )
     toy_license = ROOT / 'assets/toys/LICENSE.txt'
     check(
         'intro toy license is included (MIT, Microsoft)',
@@ -603,6 +627,8 @@ TOYS_STATE = r'''(() => {
           h: bubbleRect.height,
           text: bubbleEl.textContent,
           pe: getComputedStyle(bubbleEl).pointerEvents,
+          font: getComputedStyle(bubbleEl).fontFamily,
+          fontReady: document.fonts.check('600 20px "Caveat"'),
           anim: getComputedStyle(bubbleEl).animationName,
           cls: bubbleEl.className,
         }
@@ -648,6 +674,8 @@ async def check_toy_taps(cdp, label, touch=False):
             and bubble['text'] == expected
             and active['speaking']
             and bubble['pe'] == 'none'
+            and 'Caveat' in (bubble['font'] or '')
+            and bubble['fontReady']
             and 'intro-toy-bubble-in' in (bubble['anim'] or '')
             and 3 <= gap <= 16
             and bubble['x'] >= -0.5
@@ -978,8 +1006,12 @@ async def run_browser_checks(port, site_dir, version):
 
             # Back during a smooth scroll returns the peel to the top.
             await cdp.ev('window.scrollTo(0, 700); true')
-            await asyncio.sleep(0.12)
-            before = await cdp.ev('window.scrollY')
+            before = 0
+            for _ in range(40):
+                await asyncio.sleep(0.02)
+                before = await cdp.ev('window.scrollY')
+                if before > 0:
+                    break
             back_rect = await cdp.ev(
                 "(() => { const r = document.getElementById('back-button').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()"
             )
@@ -1089,7 +1121,8 @@ async def run_browser_checks(port, site_dir, version):
                 )
                 and sum('/assets/toys/' in p for p in core) == 8
                 and sum(p.endswith('.jpg') for p in core) >= 6
-                and sum(p.endswith('.ttf') for p in core) == 3,
+                and sum(p.endswith('.ttf') for p in core) == 3
+                and any(p.endswith('/assets/fonts/Caveat-latin.woff2') for p in core),
                 f'{len(core)} entries',
             )
 
@@ -1130,6 +1163,7 @@ async def run_browser_checks(port, site_dir, version):
                     cssLoaded: getComputedStyle(pill).borderRadius === '999px',
                     jsRan: document.documentElement.classList.contains('js') && document.getElementById('main').hasAttribute('inert'),
                     fontLoaded: document.fonts.check('16px "Plus Jakarta Sans"'),
+                    handFontLoaded: await document.fonts.load('600 20px "Caveat"').then(() => document.fonts.check('600 20px "Caveat"')),
                     photoLoaded: !!img && img.complete && img.naturalWidth > 0,
                     toysLoaded: [...document.querySelectorAll('.intro-toy img')].filter(el => el.complete && el.naturalWidth === 256).length,
                     photos,
@@ -1151,8 +1185,8 @@ async def run_browser_checks(port, site_dir, version):
             )
             check(
                 'offline fonts, local photo and cached photo list load',
-                off['fontLoaded'] and off['photoLoaded'] and off['photos'] > 0,
-                f"font={off['fontLoaded']} photo={off['photoLoaded']} photos={off['photos']}",
+                off['fontLoaded'] and off['handFontLoaded'] and off['photoLoaded'] and off['photos'] > 0,
+                f"font={off['fontLoaded']} hand={off['handFontLoaded']} photo={off['photoLoaded']} photos={off['photos']}",
             )
             check(
                 'offline intro toys load from the cache',
