@@ -160,6 +160,7 @@ def run_static_checks():
 
     for needle in [
         'low-fx',
+        'lowPowerDevice',
         'SKIP_WAITING',
         'updateViaCache',
         'PULL UP OR TAP',
@@ -898,12 +899,12 @@ async def run_browser_checks(port, site_dir, version):
                 },
             )
             await cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': False})
-            await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 8})
+            await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 20})
             await cdp.send('Page.navigate', {'url': f'{base}/?test=slow'})
             check('slow-phone page ready', await cdp.wait_ready(30))
             await asyncio.sleep(0.5)
             await cdp.ev("document.getElementById('explore-pill').click(); true")
-            await asyncio.sleep(1.5)
+            await asyncio.sleep(1.6)
             slow = await cdp.ev(
                 '''(() => {
                   const root = document.documentElement;

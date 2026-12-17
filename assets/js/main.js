@@ -8,6 +8,14 @@
   const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const darkMode = window.matchMedia('(prefers-color-scheme: dark)');
+  const lowPowerDevice =
+    (typeof navigator.hardwareConcurrency === 'number' &&
+      navigator.hardwareConcurrency > 0 &&
+      navigator.hardwareConcurrency <= 2) ||
+    (typeof navigator.deviceMemory === 'number' &&
+      navigator.deviceMemory > 0 &&
+      navigator.deviceMemory <= 2);
+  if (lowPowerDevice) root.classList.add('low-fx');
 
   const HOLD_MS = 30000;
   const FADE_MS = 1400;
