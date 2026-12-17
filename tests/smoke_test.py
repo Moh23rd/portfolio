@@ -1373,7 +1373,7 @@ async def run_browser_checks(port, site_dir, version):
                 len(m_shown) == 6 and not layout_errors,
                 '; '.join(layout_errors) if layout_errors else 'all 6 near reference centers',
             )
-            await check_toy_taps(cdp, 'mobile', touch=True, expected_count=6)
+            await check_toy_taps(cdp, 'mobile', touch=True, expected_count=6, max_gap=14)
             await cdp.touch_tap(m_toys['vw'] / 2, m_toys['vh'] - 10)
             await asyncio.sleep(0.2)
             empty_toys = await cdp.ev(TOYS_STATE)
@@ -1420,6 +1420,128 @@ async def run_browser_checks(port, site_dir, version):
             await cdp.send(
                 'Page.removeScriptToEvaluateOnNewDocument', {'identifier': script_id['identifier']}
             )
+
+            # Short portrait phones: all six icons keep the three-row
+            # layout, and every message bubble stays close to its icon.
+            for width, height, label, max_gap in [
+                (360, 600, 'short portrait phone', 15),
+                (360, 560, 'compact portrait phone', 15),
+                (360, 480, 'very short portrait phone', 15),
+                (375, 667, 'portrait phone', 15),
+            ]:
+                await cdp.send(
+                    'Emulation.setDeviceMetricsOverride',
+                    {
+                        'width': width,
+                        'height': height,
+                        'deviceScaleFactor': 1,
+                        'mobile': True,
+                        'screenWidth': width,
+                        'screenHeight': height,
+                    },
+                )
+                await cdp.send(
+                    'Emulation.setTouchEmulationEnabled',
+                    {'enabled': True, 'maxTouchPoints': 1},
+                )
+                await cdp.send(
+                    'Page.navigate',
+                    {'url': f'{base}/?test={label.replace(" ", "-")}'},
+                )
+                check(f'{label} page ready', await cdp.wait_ready())
+                await asyncio.sleep(0.6)
+                p_toys = await cdp.ev(TOYS_STATE)
+                p_shown, p_centers, p_same_x, p_same_y, p_pairs_ok = toy_scatter_stats(p_toys)
+                p_xs = [c[0] for c in p_centers]
+                p_ys = [c[1] for c in p_centers]
+                check(
+                    f'{label} shows 6 toys in three rows clear of the pill',
+                    len(p_shown) == 6
+                    and all(t['loaded'] for t in p_shown)
+                    and all(
+                        0 <= t['x']
+                        and t['x'] + t['w'] <= p_toys['vw'] + 0.5
+                        and 0 <= t['y']
+                        and t['y'] + t['h'] <= p_toys['vh'] + 0.5
+                        and not rects_overlap(t, p_toys['pill'])
+                        and not rects_overlap(t, p_toys['hint'])
+                        for t in p_shown
+                    )
+                    and p_pairs_ok
+                    and p_same_x <= 2
+                    and p_same_y <= 3
+                    and min(p_ys) < height * 0.3
+                    and max(p_ys) > height * 0.5
+                    and max(p_xs) - min(p_xs) > width * 0.4,
+                    f'shown={len(p_shown)} same=({p_same_x},{p_same_y}) pairs={p_pairs_ok}',
+                )
+                await check_toy_taps(
+                    cdp,
+                    label,
+                    touch=True,
+                    expected_count=6,
+                    max_gap=max_gap,
+                )
+
+            # The camera bubble (and the other wide phone bubbles) must stay
+            # directly under its icon at the short viewport from the report,
+            # with no jump below the middle or bottom rows.
+            await cdp.send(
+                'Emulation.setDeviceMetricsOverride',
+                {
+                    'width': 360,
+                    'height': 600,
+                    'deviceScaleFactor': 1,
+                    'mobile': True,
+                    'screenWidth': 360,
+                    'screenHeight': 600,
+                },
+            )
+            await cdp.send(
+                'Emulation.setTouchEmulationEnabled',
+                {'enabled': True, 'maxTouchPoints': 1},
+            )
+            await cdp.send('Page.navigate', {'url': f'{base}/?test=steady-portrait-bubbles'})
+            check('short portrait steady page ready', await cdp.wait_ready())
+            await asyncio.sleep(0.6)
+            for toy_key, toy_label in [
+                ('intro-toy--camera', 'camera'),
+                ('intro-toy--headphone', 'headphone'),
+            ]:
+                p_toys = await cdp.ev(TOYS_STATE)
+                p_idx = next(
+                    i for i, t in enumerate(p_toys['toys'])
+                    if toy_key in t['cls']
+                )
+                p_toy = p_toys['toys'][p_idx]
+                await cdp.touch_tap(
+                    p_toy['x'] + p_toy['w'] / 2,
+                    p_toy['y'] + p_toy['h'] / 2,
+                )
+                await asyncio.sleep(0.35)
+                prev_bubble = (await cdp.ev(TOYS_STATE))['bubble']
+                p_jump = 0.0
+                p_gap = 0.0
+                for _ in range(24):
+                    await asyncio.sleep(0.05)
+                    held = await cdp.ev(TOYS_STATE)
+                    bubble = held['bubble']
+                    active = held['toys'][p_idx]
+                    p_jump = max(
+                        p_jump,
+                        abs(bubble['x'] - prev_bubble['x'])
+                        + abs(bubble['y'] - prev_bubble['y']),
+                    )
+                    p_gap = max(
+                        p_gap,
+                        bubble['y'] - (active['y'] + active['h']),
+                    )
+                    prev_bubble = bubble
+                check(
+                    f'short portrait {toy_label} bubble stays close and steady',
+                    p_jump < 4 and p_gap <= 14,
+                    f'jump={p_jump:.1f} gap={p_gap:.1f}',
+                )
 
             # Landscape phones, small phones and a short desktop: scatter,
             # touch/mouse bubbles, and no overlaps.
@@ -1518,9 +1640,9 @@ async def run_browser_checks(port, site_dir, version):
                     touch=mobile,
                     expected_count=expected_toys,
                     max_gap={
-                        'small phone': 40,
-                        'landscape phone': 32,
-                        'short landscape phone': 32,
+                        'small phone': 24,
+                        'landscape phone': 24,
+                        'short landscape phone': 24,
                         'small desktop': 25,
                     }.get(label),
                 )

@@ -1092,7 +1092,7 @@
      anchor here. The second table spreads all seven toys across the wider
      landscape band. */
   const TOY_MOBILE_SCATTER = {
-    'intro-toy--soccer': [0.02, 0.28],
+    'intro-toy--soccer': [0.02, 0.24],
     'intro-toy--camera': [0.93, 0.26],
     'intro-toy--goal': [0.26, 0.65],
     'intro-toy--headphone': [0.77, 0.60],
@@ -1137,20 +1137,30 @@
     // Very small portrait phones and short landscape phones need tighter
     // rows and less drift so bubbles can sit close to their icons.
     const tinyPortrait = portrait && toyViewW <= 340;
+    const shortPortrait = portrait && toyViewH < toyViewW * 2.08;
     const shortLandscape = !portrait && toyViewH <= 480;
-    const driftFactor = tinyPortrait ? 0.35 : shortLandscape ? 0.12 : 0.62;
+    const driftFactor = tinyPortrait
+      ? 0.35
+      : shortPortrait
+        ? 0.3
+        : shortLandscape
+          ? 0.12
+          : 0.62;
     const maxDrift = 18 * driftFactor;
     const xMin = 8 + maxHalf;
     const xMax = Math.max(xMin, toyViewW - 8 - maxHalf);
     const yMin = padTop + 8 + maxHalf + maxDrift;
     // Portrait reserve leaves room for the open books bubble when that
     // icon sits at the bottom edge of its range, close to the hint.
-    const reserve = portrait ? portraitBubbleReserve(tinyPortrait) : 8;
+    // Short portrait phones use the compact bubble style too, so use the
+    // smaller reserve there and keep the three rows spread enough for the
+    // camera message to stay directly under the camera icon.
+    const tinyBubble =
+      tinyPortrait ||
+      (portrait && toyViewW <= 640 && toyViewH <= 590);
+    const reserve = portrait ? portraitBubbleReserve(tinyBubble) : 8;
     const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
-    // On short portrait screens, lift the top row so the camera bubble can
-    // fit between the top and middle rows without covering an icon.
-    const shortPortrait = portrait && toyViewH < toyViewW * 2.08;
     const points = toyEls.map((el, i) => {
       const active = el.offsetWidth > 0;
       let anchor = [0.5, 0.5];
@@ -1189,9 +1199,14 @@
         if (veryShort) anchor = [anchor[0], 0];
       }
       let yAnchor = anchor[1];
-      if (shortPortrait) {
-        if (el.classList.contains('intro-toy--soccer')) yAnchor = 0.14;
-        else if (el.classList.contains('intro-toy--camera')) yAnchor = 0.12;
+      if (shortPortrait && !tinyPortrait) {
+        if (el.classList.contains('intro-toy--soccer')) anchor = [anchor[0], 0.0];
+        else if (el.classList.contains('intro-toy--camera')) anchor = [anchor[0], 0.0];
+        else if (el.classList.contains('intro-toy--goal')) anchor = [anchor[0], 0.55];
+        else if (el.classList.contains('intro-toy--headphone')) anchor = [anchor[0], 0.52];
+        else if (el.classList.contains('intro-toy--books')) anchor = [anchor[0], 1.0];
+        else if (el.classList.contains('intro-toy--laptop')) anchor = [anchor[0], 0.98];
+        yAnchor = anchor[1];
       }
       if (tinyPortrait) {
         if (el.classList.contains('intro-toy--soccer')) anchor = [0.02, 0.0];
@@ -1533,17 +1548,21 @@
       const float = parseFloat(el.dataset.float) || 14;
       const tinyPortrait =
         narrow && toyViewW <= 340 && toyViewH >= toyViewW;
+      const shortPortraitScatter =
+        portraitScatter && toyViewH < toyViewW * 2.08;
       const shortLandscapeScatter =
         scatter && !portraitScatter && toyViewH <= 480;
       const drift =
         float *
         (tinyPortrait
           ? 0.35
-          : shortLandscapeScatter
-            ? 0.12
-            : narrow || scatter
-              ? 0.62
-              : 1);
+          : shortPortraitScatter
+            ? 0.3
+            : shortLandscapeScatter
+              ? 0.12
+              : narrow || scatter
+                ? 0.62
+                : 1);
       const hx = scatterCenters
         ? scatterCenters[i].x
         : clamp(
