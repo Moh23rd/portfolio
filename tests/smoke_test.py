@@ -1525,10 +1525,121 @@ async def run_browser_checks(port, site_dir, version):
                     }.get(label),
                 )
 
+            # Very short landscape screens: one top row keeps every bubble
+            # close to its icon and clear of the hint, pill and other icons.
+            for width, height, label, max_gap in [
+                (640, 320, 'edge landscape phone', 16),
+                (653, 280, 'very short landscape phone', 16),
+                (960, 480, 'short landscape tablet', 16),
+                (1000, 480, 'landscape tablet', 16),
+            ]:
+                await cdp.send(
+                    'Emulation.setDeviceMetricsOverride',
+                    {
+                        'width': width,
+                        'height': height,
+                        'deviceScaleFactor': 1,
+                        'mobile': True,
+                        'screenWidth': width,
+                        'screenHeight': height,
+                    },
+                )
+                await cdp.send(
+                    'Emulation.setTouchEmulationEnabled',
+                    {'enabled': True, 'maxTouchPoints': 1},
+                )
+                await cdp.send(
+                    'Page.navigate',
+                    {'url': f'{base}/?test={label.replace(" ", "-")}'},
+                )
+                check(f'{label} page ready', await cdp.wait_ready())
+                await asyncio.sleep(0.6)
+                s_toys = await cdp.ev(TOYS_STATE)
+                s_shown, _, _, _, s_pairs_ok = toy_scatter_stats(s_toys)
+                check(
+                    f'{label} shows 7 toys clear of the pill and each other',
+                    len(s_shown) == 7
+                    and all(t['loaded'] for t in s_shown)
+                    and all(
+                        0 <= t['x']
+                        and t['x'] + t['w'] <= s_toys['vw'] + 0.5
+                        and 0 <= t['y']
+                        and t['y'] + t['h'] <= s_toys['vh'] + 0.5
+                        and not rects_overlap(t, s_toys['pill'])
+                        and not rects_overlap(t, s_toys['hint'])
+                        for t in s_shown
+                    )
+                    and s_pairs_ok,
+                    f'shown={len(s_shown)} pairs={s_pairs_ok}',
+                )
+                await check_toy_taps(
+                    cdp,
+                    label,
+                    touch=True,
+                    expected_count=7,
+                    max_gap=max_gap,
+                )
+
+            # An open bubble must stay close and move smoothly while nearby
+            # icons drift, with no sudden placement jumps.
+            await cdp.send(
+                'Emulation.setDeviceMetricsOverride',
+                {
+                    'width': 667,
+                    'height': 375,
+                    'deviceScaleFactor': 1,
+                    'mobile': True,
+                    'screenWidth': 667,
+                    'screenHeight': 375,
+                },
+            )
+            await cdp.send(
+                'Emulation.setTouchEmulationEnabled',
+                {'enabled': True, 'maxTouchPoints': 1},
+            )
+            await cdp.send('Page.navigate', {'url': f'{base}/?test=steady-bubble'})
+            check('steady bubble page ready', await cdp.wait_ready())
+            await asyncio.sleep(0.6)
+            steady_toys = await cdp.ev(TOYS_STATE)
+            steady_idx = next(
+                i for i, t in enumerate(steady_toys['toys'])
+                if 'intro-toy--books' in t['cls']
+            )
+            steady = steady_toys['toys'][steady_idx]
+            await cdp.touch_tap(
+                steady['x'] + steady['w'] / 2,
+                steady['y'] + steady['h'] / 2,
+            )
+            await asyncio.sleep(0.35)
+            prev_bubble = (await cdp.ev(TOYS_STATE))['bubble']
+            steady_jump = 0.0
+            steady_gap = 0.0
+            for _ in range(24):
+                await asyncio.sleep(0.05)
+                held = await cdp.ev(TOYS_STATE)
+                bubble = held['bubble']
+                active = held['toys'][steady_idx]
+                steady_jump = max(
+                    steady_jump,
+                    abs(bubble['x'] - prev_bubble['x'])
+                    + abs(bubble['y'] - prev_bubble['y']),
+                )
+                steady_gap = max(
+                    steady_gap,
+                    bubble['y'] - (active['y'] + active['h']),
+                )
+                prev_bubble = bubble
+            check(
+                'open toy bubble stays close and moves without sudden jumps',
+                steady_jump < 4 and steady_gap <= 22,
+                f'jump={steady_jump:.1f} gap={steady_gap:.1f}',
+            )
+
             # Tablets: icons and bubbles stay clear and close on both screens.
-            for twidth, theight, label in [
-                (768, 1024, 'portrait tablet'),
-                (1180, 820, 'landscape tablet'),
+            for twidth, theight, label, tablet_max_gap in [
+                (768, 1024, 'portrait tablet', 22),
+                (1024, 1366, 'large portrait tablet', 22),
+                (1180, 820, 'landscape tablet', 22),
             ]:
                 await cdp.send(
                     'Emulation.setDeviceMetricsOverride',
@@ -1574,7 +1685,7 @@ async def run_browser_checks(port, site_dir, version):
                     label,
                     touch=True,
                     expected_count=7,
-                    max_gap=30,
+                    max_gap=tablet_max_gap,
                 )
 
             # Slow phone: CPU throttle should turn off blur during the wash.

@@ -1137,8 +1137,8 @@
     // Very small portrait phones and short landscape phones need tighter
     // rows and less drift so bubbles can sit close to their icons.
     const tinyPortrait = portrait && toyViewW <= 340;
-    const shortLandscape = !portrait && toyViewH <= 390;
-    const driftFactor = tinyPortrait ? 0.35 : shortLandscape ? 0.2 : 0.62;
+    const shortLandscape = !portrait && toyViewH <= 480;
+    const driftFactor = tinyPortrait ? 0.35 : shortLandscape ? 0.12 : 0.62;
     const maxDrift = 18 * driftFactor;
     const xMin = 8 + maxHalf;
     const xMax = Math.max(xMin, toyViewW - 8 - maxHalf);
@@ -1166,9 +1166,13 @@
       // below its neighbours.
       if (shortLandscape) {
         const roomy = toyViewW >= 640;
+        const veryShort = toyViewH <= 340;
+        const lowerTop = roomy && toyViewH <= 390;
         if (el.classList.contains('intro-toy--soccer')) anchor = [0.04, 0.33];
         else if (el.classList.contains('intro-toy--headphone')) {
-          anchor = [0.18, roomy ? 0.2 : 0.38];
+          // On roomy short screens, shift the headphones right so the
+          // wide message bubble clears the soccer icon without a big gap.
+          anchor = [roomy && !veryShort ? 0.26 : 0.18, roomy ? 0.2 : 0.38];
         } else if (el.classList.contains('intro-toy--goal')) {
           anchor = [0.29, roomy ? 0.98 : 0];
         } else if (el.classList.contains('intro-toy--books')) {
@@ -1176,10 +1180,13 @@
         } else if (el.classList.contains('intro-toy--laptop')) {
           anchor = [0.76, 0];
         } else if (el.classList.contains('intro-toy--camera')) {
-          anchor = [0.94, roomy ? 0.1 : 0];
+          anchor = [0.94, lowerTop ? 0.1 : 0];
         } else if (el.classList.contains('intro-toy--game')) {
-          anchor = [0.44, roomy ? 0.1 : 0];
+          anchor = [0.44, lowerTop ? 0.1 : 0];
         }
+        // On very short landscape screens, keep all icons in one top
+        // row so every bubble can open right below its icon.
+        if (veryShort) anchor = [anchor[0], 0];
       }
       let yAnchor = anchor[1];
       if (shortPortrait) {
@@ -1338,7 +1345,7 @@
     const addTop = (t) => {
       if (t < minTop - 0.001 || t > maxTop + 0.001) return;
       const v = clamp(t, minTop, Math.max(minTop, maxTop));
-      if (!tops.some((x) => Math.abs(x - v) < 0.001)) tops.push(v);
+      if (!tops.some((x) => Math.abs(x - v) < 1e-6)) tops.push(v);
     };
     if (maxTop >= minTop) {
       addTop(rect.bottom + prefGap);
@@ -1354,7 +1361,7 @@
       for (const o of obstacles) {
         const eTop = o.top - o.padY;
         const eBottom = o.bottom + o.padY;
-        if (top < eBottom && top + bh > eTop) {
+        if (top < eBottom - 1e-5 && top + bh > eTop + 1e-5) {
           blocked.push([o.left - o.padX - bw, o.right + o.padX]);
         }
       }
@@ -1363,10 +1370,14 @@
       const gap = top - rect.bottom;
       let cost = Math.abs(left - ideal) + Math.abs(gap - prefGap) * 1.1;
       if (toyBubbleLast) {
+        // Keep small movements steady, but cap the bonus so the bubble is
+        // not trapped in a far placement after icons drift.
         cost +=
-          (Math.abs(left - toyBubbleLast.left) +
-            Math.abs(top - toyBubbleLast.top)) *
-          2.5;
+          Math.min(
+            4,
+            Math.abs(left - toyBubbleLast.left) +
+              Math.abs(top - toyBubbleLast.top),
+          ) * 2.5;
       }
       return { left, top, cost, gap };
     };
@@ -1488,7 +1499,7 @@
       const wideDesktop = !scatter && toyViewW >= 1000;
       const tabletPortrait =
         !scatter &&
-        toyViewW <= 999 &&
+        toyViewW <= 1120 &&
         toyViewH > toyViewW &&
         toyViewW > 640;
       if (el.classList.contains('intro-toy--game')) {
@@ -1523,13 +1534,13 @@
       const tinyPortrait =
         narrow && toyViewW <= 340 && toyViewH >= toyViewW;
       const shortLandscapeScatter =
-        scatter && !portraitScatter && toyViewH <= 390;
+        scatter && !portraitScatter && toyViewH <= 480;
       const drift =
         float *
         (tinyPortrait
           ? 0.35
           : shortLandscapeScatter
-            ? 0.2
+            ? 0.12
             : narrow || scatter
               ? 0.62
               : 1);
