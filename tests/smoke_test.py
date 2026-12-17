@@ -132,6 +132,10 @@ def run_static_checks():
         and 'self.skipWaiting()' in sw
         and 'moh23rd-portfolio-v1' in sw,
     )
+    check(
+        'sw.js precache bypasses HTTP cache',
+        "cache: 'reload'" in sw and 'PRECACHE_REQUESTS' in sw,
+    )
 
     for needle in [
         'rel="manifest"',
@@ -187,6 +191,11 @@ def run_static_checks():
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def end_headers(self):
+        # Match GitHub Pages cache headers so the precache freshness check is real.
+        self.send_header('Cache-Control', 'max-age=600')
+        super().end_headers()
 
 
 def free_port():
@@ -948,6 +957,8 @@ async def run_browser_checks(port, site_dir, version):
                     count=1,
                 )
             )
+            js_path = Path(site_dir) / 'assets/js/main.js'
+            js_path.write_text(js_path.read_text() + '\n/* update-test-marker */\n')
             await cdp.ev(
                 'navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)',
                 True,
@@ -993,6 +1004,15 @@ async def run_browser_checks(port, site_dir, version):
                 updated,
                 str(keys if 'keys' in locals() else ''),
             )
+            fresh_js = False
+            try:
+                fresh_js = await cdp.ev(
+                    f"caches.open('moh23rd-portfolio-{new_version}').then(c => c.match('assets/js/main.js')).then(r => r.text()).then(t => t.includes('update-test-marker'))",
+                    True,
+                )
+            except Exception:
+                pass
+            check('new worker precaches fresh files past HTTP cache', fresh_js)
             toast_hidden = await cdp.ev("document.getElementById('update-toast').hidden")
             check('update notice hides after refresh', toast_hidden)
 

@@ -87,7 +87,7 @@ The site is a PWA (a web app that can be installed). It needs HTTPS, which GitHu
 - **Android Chrome:** open the site, then use the browser menu and choose **Install app** or **Add to Home screen**.
 - **iPhone and iPad Safari:** open the site, tap **Share**, then choose **Add to Home Screen**.
 
-After the first visit, the page, fonts, icons, local photos and the photo list are stored for offline use. Remote photos are stored as they load. When you change local files, bump `CACHE_VERSION` at the top of `sw.js`. Installed copies then get a `New version ready.` notice with a **Refresh** button. The browser checks `sw.js` without the normal HTTP cache (`updateViaCache: 'none'`), and the page checks again when it becomes visible.
+After the first visit, the page, fonts, icons, local photos and the photo list are stored for offline use. Remote photos are stored as they load. When you change local files, bump `CACHE_VERSION` at the top of `sw.js`. Installed copies then get a `New version ready.` notice with a **Refresh** button. The browser checks `sw.js` without the normal HTTP cache (`updateViaCache: 'none'`), and the page checks again when it becomes visible. The new worker also fetches its precache files with `cache: 'reload'`, so a version bump does not pick up stale browser cache.
 
 ## Test on a phone
 

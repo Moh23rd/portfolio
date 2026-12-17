@@ -2,7 +2,7 @@
    Bump CACHE_VERSION when local assets change. The page shows a refresh
    notice when a new worker is waiting. */
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `moh23rd-portfolio-${CACHE_VERSION}`;
 const SCOPE = self.registration.scope;
 const INDEX_URL = new URL('index.html', SCOPE).href;
@@ -36,11 +36,15 @@ const CORE_ASSETS = [
   './data/photos.json',
 ];
 
+const PRECACHE_REQUESTS = CORE_ASSETS.map(
+  (url) => new Request(url, { cache: 'reload' }),
+);
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then((cache) => cache.addAll(PRECACHE_REQUESTS))
       .then(() => caches.keys())
       .then((keys) => {
         // v1 had no update notice. Activate v2 right away so v1 users move
