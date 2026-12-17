@@ -1067,16 +1067,18 @@
   const TOY_ROT_SPRING = 5.2;
   const TOY_ROT_DAMP = 2.6;
 
-  /* Irregular mobile scatter spots. The first table is for portrait phones;
-     the second spreads long messages to the upper band in landscape. */
+  /* Phone scatter spots. The first table follows the requested portrait
+     layout: three loose rows of two icons (soccer and camera, goal and
+     headphones, books and laptop). The game controller is hidden on
+     portrait phones in CSS, so it has no anchor here. The second table
+     spreads all seven toys across the wider landscape band. */
   const TOY_MOBILE_SCATTER = {
-    'intro-toy--soccer': [0.04, 0.09],
-    'intro-toy--camera': [0.93, 0.17],
-    'intro-toy--goal': [0.72, 0.91],
-    'intro-toy--headphone': [0.08, 0.56],
-    'intro-toy--books': [0.48, 0.27],
-    'intro-toy--laptop': [0.83, 0.46],
-    'intro-toy--game': [0.36, 0.74],
+    'intro-toy--soccer': [0.02, 0.27],
+    'intro-toy--camera': [0.93, 0.25],
+    'intro-toy--goal': [0.26, 0.56],
+    'intro-toy--headphone': [0.77, 0.51],
+    'intro-toy--books': [0.0, 0.85],
+    'intro-toy--laptop': [1.0, 0.82],
   };
   const TOY_LANDSCAPE_SCATTER = {
     'intro-toy--soccer': [0.04, 0.33],
@@ -1106,6 +1108,7 @@
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
     const shortLandscape = !portrait && toyViewH <= 360;
     const points = toyEls.map((el, i) => {
+      const active = el.offsetWidth > 0;
       let anchor = [0.5, 0.5];
       for (const key of Object.keys(table)) {
         if (el.classList.contains(key)) {
@@ -1124,6 +1127,7 @@
         x: xMin + anchor[0] * (xMax - xMin),
         y: yMin + yAnchor * (yMax - yMin),
         half: halves[i],
+        active,
       };
     });
     for (let pass = 0; pass < 60; pass++) {
@@ -1132,6 +1136,7 @@
         for (let j = i + 1; j < points.length; j++) {
           const a = points[i];
           const b = points[j];
+          if (!a.active || !b.active) continue;
           const gap = a.half + b.half + 8;
           const dx = b.x - a.x;
           const dy = b.y - a.y;
@@ -1152,6 +1157,7 @@
         }
       }
       for (const p of points) {
+        if (!p.active) continue;
         p.x = clamp(p.x, xMin, xMax);
         p.y = clamp(p.y, yMin, yMax);
       }

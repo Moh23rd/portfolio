@@ -645,7 +645,7 @@ TOYS_STATE = r'''(() => {
 })()'''
 
 
-async def check_toy_taps(cdp, label, touch=False):
+async def check_toy_taps(cdp, label, touch=False, expected_count=7):
     initial = await cdp.ev(TOYS_STATE)
     shown = [t for t in initial['toys'] if t['shown']]
     failures = []
@@ -666,11 +666,11 @@ async def check_toy_taps(cdp, label, touch=False):
         bubble = after['bubble']
         active = after['toys'][idx]
         key = next((k for k in TOY_MESSAGES if k in toy['cls']), '')
-        expected = TOY_MESSAGES.get(key, '')
+        message = TOY_MESSAGES.get(key, '')
         gap = bubble['y'] - (active['y'] + active['h']) if bubble else None
         ok = (
             bubble is not None
-            and bubble['text'] == expected
+            and bubble['text'] == message
             and active['speaking']
             and bubble['pe'] == 'none'
             and 'Caveat' in (bubble['font'] or '')
@@ -691,8 +691,8 @@ async def check_toy_taps(cdp, label, touch=False):
         if gap is not None:
             gaps.append(round(gap, 1))
     check(
-        f'{label} tapping all 7 toys shows each message bubble under its icon',
-        not failures and len(shown) == 7,
+        f'{label} tapping all {expected_count} toys shows each message bubble under its icon',
+        not failures and len(shown) == expected_count,
         '; '.join(failures) if failures else f'gaps={gaps}',
     )
 
@@ -1312,8 +1312,9 @@ async def run_browser_checks(port, site_dir, version):
             m_xs = [c[0] for c in m_centers]
             m_ys = [c[1] for c in m_centers]
             check(
-                'mobile shows all 7 toys in a scattered layout clear of the pill',
-                len(m_shown) == 7
+                'mobile shows all 6 toys in the requested layout clear of the pill',
+                len(m_shown) == 6
+                and not any('intro-toy--game' in t['cls'] for t in m_shown)
                 and all(t['loaded'] for t in m_shown)
                 and all(
                     0 <= t['x']
@@ -1332,7 +1333,36 @@ async def run_browser_checks(port, site_dir, version):
                 and max(m_xs) - min(m_xs) > m_toys['vw'] * 0.45,
                 f"shown={len(m_shown)} loaded={sum(t['loaded'] for t in m_shown)} same=({m_same_x},{m_same_y}) pairs={m_pairs_ok}",
             )
-            await check_toy_taps(cdp, 'mobile', touch=True)
+            # The attached reference image (746x1600) places six icons in
+            # three loose rows. Check each visible icon sits near its normalized
+            # center, allowing for the float drift.
+            layout_ref = {
+                'intro-toy--soccer': (0.1307, 0.2381),
+                'intro-toy--camera': (0.8318, 0.2278),
+                'intro-toy--goal': (0.3130, 0.3919),
+                'intro-toy--headphone': (0.7078, 0.3659),
+                'intro-toy--books': (0.1092, 0.5484),
+                'intro-toy--laptop': (0.8841, 0.5334),
+            }
+            layout_errors = []
+            for t in m_shown:
+                key = next((k for k in layout_ref if k in t['cls']), None)
+                if not key:
+                    layout_errors.append(f"unexpected {t['cls']}")
+                    continue
+                tx = (t['x'] + t['w'] / 2) / m_toys['vw']
+                ty = (t['y'] + t['h'] / 2) / m_toys['vh']
+                ex, ey = layout_ref[key]
+                if abs(tx - ex) > 0.045 or abs(ty - ey) > 0.035:
+                    layout_errors.append(
+                        f"{key.split('--')[-1]} at ({tx:.3f},{ty:.3f}) want ({ex:.3f},{ey:.3f})"
+                    )
+            check(
+                'mobile icons match the attached six-icon layout',
+                len(m_shown) == 6 and not layout_errors,
+                '; '.join(layout_errors) if layout_errors else 'all 6 near reference centers',
+            )
+            await check_toy_taps(cdp, 'mobile', touch=True, expected_count=6)
             await cdp.touch_tap(m_toys['vw'] / 2, m_toys['vh'] - 10)
             await asyncio.sleep(0.2)
             empty_toys = await cdp.ev(TOYS_STATE)
@@ -1410,9 +1440,10 @@ async def run_browser_checks(port, site_dir, version):
                 s_shown, s_centers, s_same_x, s_same_y, s_pairs_ok = toy_scatter_stats(s_toys)
                 s_xs = [c[0] for c in s_centers]
                 s_ys = [c[1] for c in s_centers]
+                expected_toys = 6 if label == 'small phone' else 7
                 check(
-                    f'{label} shows 7 scattered toys clear of the pill',
-                    len(s_shown) == 7
+                    f'{label} shows {expected_toys} scattered toys clear of the pill',
+                    len(s_shown) == expected_toys
                     and all(t['loaded'] for t in s_shown)
                     and all(
                         0 <= t['x']
@@ -1425,14 +1456,14 @@ async def run_browser_checks(port, site_dir, version):
                     )
                     and s_pairs_ok
                     and s_same_x <= 2
-                    and s_same_y <= 2
+                    and s_same_y <= (3 if expected_toys == 6 else 2)
                     and len({round(y / 20) for y in s_ys}) >= 4
                     and len({round(x / 20) for x in s_xs}) >= 5
                     and max(s_xs) - min(s_xs) > width * 0.4
                     and max(s_ys) - min(s_ys) > height * 0.12,
                     f"shown={len(s_shown)} same=({s_same_x},{s_same_y}) pairs={s_pairs_ok} bands=({len({round(y / 20) for y in s_ys})},{len({round(x / 20) for x in s_xs})})",
                 )
-                await check_toy_taps(cdp, label, touch=True)
+                await check_toy_taps(cdp, label, touch=True, expected_count=expected_toys)
 
             # Slow phone: CPU throttle should turn off blur during the wash.
             await cdp.send('Emulation.setUserAgentOverride', {'userAgent': ''})

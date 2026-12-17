@@ -327,35 +327,36 @@ html.intro-open body {
   width: clamp(56px, 7vw, 96px);
 }
 
-/* Very narrow portrait phones: slightly smaller objects leave more air
-   between them. */
-@media (max-width: 359px) and (orientation: portrait) {
+/* Portrait phones: six slightly smaller objects in the requested loose
+   three-row layout. The game controller stays off portrait phones so the
+   composition matches the reference; it remains on landscape and desktop. */
+@media (max-width: 640px) and (orientation: portrait) {
   .intro-toy--soccer {
-    width: 56px;
+    width: clamp(47px, 14.5vw, 58px);
   }
 
   .intro-toy--goal {
-    width: 60px;
+    width: clamp(52px, 15.7vw, 63px);
   }
 
   .intro-toy--camera {
-    width: 52px;
+    width: clamp(47px, 13.7vw, 55px);
   }
 
   .intro-toy--headphone {
-    width: 50px;
+    width: clamp(47px, 13.2vw, 53px);
   }
 
   .intro-toy--books {
-    width: 52px;
+    width: clamp(47px, 13.7vw, 55px);
   }
 
   .intro-toy--laptop {
-    width: 56px;
+    width: clamp(50px, 15.1vw, 61px);
   }
 
   .intro-toy--game {
-    width: 50px;
+    display: none;
   }
 }
 
