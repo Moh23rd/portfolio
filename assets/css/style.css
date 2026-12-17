@@ -327,9 +327,38 @@ html.intro-open body {
   width: clamp(56px, 7vw, 96px);
 }
 
-.intro-toy--frame {
-  width: clamp(58px, 7.4vw, 102px);
+/* Very narrow portrait phones: slightly smaller objects leave more air
+   between them. */
+@media (max-width: 359px) and (orientation: portrait) {
+  .intro-toy--soccer {
+    width: 56px;
+  }
+
+  .intro-toy--goal {
+    width: 60px;
+  }
+
+  .intro-toy--camera {
+    width: 52px;
+  }
+
+  .intro-toy--headphone {
+    width: 50px;
+  }
+
+  .intro-toy--books {
+    width: 52px;
+  }
+
+  .intro-toy--laptop {
+    width: 56px;
+  }
+
+  .intro-toy--game {
+    width: 50px;
+  }
 }
+
 
 .intro-center {
   position: relative;
@@ -1532,9 +1561,6 @@ html.low-fx .wash-veil {
     width: clamp(40px, 9.2vh, 60px);
   }
 
-  .intro-toy--frame {
-    width: clamp(42px, 9.2vh, 64px);
-  }
 
   .intro-toy-bubble {
     max-width: min(208px, calc(100vw - 24px));
@@ -1575,9 +1601,6 @@ html.low-fx .wash-veil {
     width: clamp(32px, 9.2vh, 48px);
   }
 
-  .intro-toy--frame {
-    width: clamp(34px, 9.2vh, 50px);
-  }
 
   .intro-toy-bubble {
     padding: 4px 10px 5px;

@@ -1070,24 +1070,22 @@
   /* Irregular mobile scatter spots. The first table is for portrait phones;
      the second spreads long messages to the upper band in landscape. */
   const TOY_MOBILE_SCATTER = {
-    'intro-toy--soccer': [0.1, 0.13],
-    'intro-toy--camera': [0.92, 0.02],
-    'intro-toy--goal': [0.18, 0.8],
-    'intro-toy--headphone': [0.04, 0.34],
-    'intro-toy--books': [0.55, 0.23],
-    'intro-toy--laptop': [0.82, 0.53],
-    'intro-toy--game': [0.38, 0.45],
-    'intro-toy--frame': [0.7, 0.93],
+    'intro-toy--soccer': [0.04, 0.09],
+    'intro-toy--camera': [0.93, 0.17],
+    'intro-toy--goal': [0.72, 0.91],
+    'intro-toy--headphone': [0.08, 0.56],
+    'intro-toy--books': [0.48, 0.27],
+    'intro-toy--laptop': [0.83, 0.46],
+    'intro-toy--game': [0.36, 0.74],
   };
   const TOY_LANDSCAPE_SCATTER = {
-    'intro-toy--soccer': [0.06, 0.62],
-    'intro-toy--camera': [0.9, 0.05],
-    'intro-toy--goal': [0.21, 0.82],
-    'intro-toy--headphone': [0.16, 0.28],
-    'intro-toy--books': [0.62, 0.16],
-    'intro-toy--laptop': [0.78, 0.7],
-    'intro-toy--game': [0.38, 0.42],
-    'intro-toy--frame': [0.94, 0.95],
+    'intro-toy--soccer': [0.04, 0.33],
+    'intro-toy--camera': [0.94, 0.52],
+    'intro-toy--goal': [0.29, 0.95],
+    'intro-toy--headphone': [0.18, 0.2],
+    'intro-toy--books': [0.58, 0.025],
+    'intro-toy--laptop': [0.76, 0.7],
+    'intro-toy--game': [0.44, 0],
   };
 
   function mobileScatterCenters(portrait) {
@@ -1115,12 +1113,13 @@
           break;
         }
       }
-      // Lift the game controller in very short landscape windows so its
-      // two-line bubble stays clear of the hint while it floats.
-      const yAnchor =
-        shortLandscape && el.classList.contains('intro-toy--game')
-          ? 0.08
-          : anchor[1];
+      // Lift the game controller and goal net in very short landscape
+      // windows so their bubbles stay clear of the hint while they float.
+      let yAnchor = anchor[1];
+      if (shortLandscape) {
+        if (el.classList.contains('intro-toy--game')) yAnchor = 0.08;
+        else if (el.classList.contains('intro-toy--goal')) yAnchor = 0.42;
+      }
       return {
         x: xMin + anchor[0] * (xMax - xMin),
         y: yMin + yAnchor * (yMax - yMin),

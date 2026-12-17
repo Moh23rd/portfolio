@@ -128,7 +128,6 @@ TOY_MESSAGES = {
     'intro-toy--books': 'I love The Mortal Instruments series by Cassandra Clare.',
     'intro-toy--laptop': 'I love coding.',
     'intro-toy--game': 'I love this game: Wuthering Waves (WUWA).',
-    'intro-toy--frame': 'I love art.',
 }
 
 
@@ -282,12 +281,12 @@ def run_static_checks():
         toy_block.group(1) if toy_block else '',
     )
     check(
-        'intro has 8 tappable toys with their messages',
+        'intro has 7 tappable toys with their messages',
         bool(toy_block)
         and 'aria-hidden' not in toy_tag
-        and len(toy_srcs) == 8
-        and len(set(toy_srcs)) == 8
-        and len(toy_buttons) == 8
+        and len(toy_srcs) == 7
+        and len(set(toy_srcs)) == 7
+        and len(toy_buttons) == 7
         and dict((cls.split()[-1], msg) for cls, msg in toy_buttons) == TOY_MESSAGES,
         str(toy_buttons),
     )
@@ -692,8 +691,8 @@ async def check_toy_taps(cdp, label, touch=False):
         if gap is not None:
             gaps.append(round(gap, 1))
     check(
-        f'{label} tapping all 8 toys shows each message bubble under its icon',
-        not failures and len(shown) == 8,
+        f'{label} tapping all 7 toys shows each message bubble under its icon',
+        not failures and len(shown) == 7,
         '; '.join(failures) if failures else f'gaps={gaps}',
     )
 
@@ -913,8 +912,8 @@ async def run_browser_checks(port, site_dir, version):
                 for t1, t2 in zip(toys_a['toys'], toys_b['toys'])
             )
             check(
-                'intro loads all 8 3D toys',
-                len(shown) == 8 and all(t['loaded'] for t in shown),
+                'intro loads all 7 3D toys',
+                len(shown) == 7 and all(t['loaded'] for t in shown),
                 f"shown={len(shown)} loaded={sum(t['loaded'] for t in shown)}",
             )
             check(
@@ -1119,7 +1118,7 @@ async def run_browser_checks(port, site_dir, version):
                         '/assets/portraits/shot-1.jpg',
                     ]
                 )
-                and sum('/assets/toys/' in p for p in core) == 8
+                and sum('/assets/toys/' in p for p in core) == 7
                 and sum(p.endswith('.jpg') for p in core) >= 6
                 and sum(p.endswith('.ttf') for p in core) == 3
                 and any(p.endswith('/assets/fonts/Caveat-latin.woff2') for p in core),
@@ -1190,7 +1189,7 @@ async def run_browser_checks(port, site_dir, version):
             )
             check(
                 'offline intro toys load from the cache',
-                off['toysLoaded'] == 8,
+                off['toysLoaded'] == 7,
                 f"toys={off['toysLoaded']}",
             )
             await cdp.ev("document.getElementById('explore-pill').click(); true")
@@ -1313,8 +1312,8 @@ async def run_browser_checks(port, site_dir, version):
             m_xs = [c[0] for c in m_centers]
             m_ys = [c[1] for c in m_centers]
             check(
-                'mobile shows all 8 toys in a scattered layout clear of the pill',
-                len(m_shown) == 8
+                'mobile shows all 7 toys in a scattered layout clear of the pill',
+                len(m_shown) == 7
                 and all(t['loaded'] for t in m_shown)
                 and all(
                     0 <= t['x']
@@ -1412,8 +1411,8 @@ async def run_browser_checks(port, site_dir, version):
                 s_xs = [c[0] for c in s_centers]
                 s_ys = [c[1] for c in s_centers]
                 check(
-                    f'{label} shows 8 scattered toys clear of the pill',
-                    len(s_shown) == 8
+                    f'{label} shows 7 scattered toys clear of the pill',
+                    len(s_shown) == 7
                     and all(t['loaded'] for t in s_shown)
                     and all(
                         0 <= t['x']
