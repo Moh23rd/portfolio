@@ -303,7 +303,8 @@
       button.clientWidth -
       parseFloat(style.paddingLeft) -
       parseFloat(style.paddingRight);
-    const lane = (inner - arrow.offsetWidth) / 2;
+    // Leave a small gap before the arrow so the text can use the full row.
+    const lane = inner - arrow.offsetWidth - 12;
     if (lane > 0 && natural > lane) {
       text.style.transform = `scale(${(lane / natural).toFixed(5)})`;
     }
@@ -757,6 +758,16 @@
     }
     const target = document.getElementById(id);
     if (!target || target === intro || target === mainEl) return;
+    // A reveal starts 26px lower until it becomes visible. Show it first
+    // with no transition, so the hash lands at its final position and not
+    // under the fixed top bar.
+    const wasReveal = target.classList.contains('reveal');
+    const previousTransition = target.style.transition;
+    if (wasReveal && !target.classList.contains('is-visible')) {
+      target.style.transition = 'none';
+      target.classList.add('is-visible');
+      void target.offsetWidth;
+    }
     const offset = topBar ? topBar.getBoundingClientRect().height + 12 : 0;
     const top = Math.max(
       0,
@@ -770,6 +781,11 @@
       window.scrollTo(0, top);
     }
     root.style.scrollBehavior = previous;
+    if (wasReveal) {
+      requestAnimationFrame(() => {
+        target.style.transition = previousTransition;
+      });
+    }
     updateScroll();
   }
 
@@ -1089,11 +1105,11 @@
     'intro-toy--goal': [0.29, 0.95],
     'intro-toy--headphone': [0.18, 0.2],
     'intro-toy--books': [0.58, 0.025],
-    'intro-toy--laptop': [0.76, 0.7],
+    'intro-toy--laptop': [0.76, 0.55],
     'intro-toy--game': [0.44, 0],
   };
 
-  function portraitBubbleReserve() {
+  function portraitBubbleReserve(tiny) {
     // Measure the longest toy message with the live bubble style so the
     // bottom row stays low without its bubble touching the hint.
     const probe = document.createElement('div');
@@ -1106,7 +1122,7 @@
     document.body.appendChild(probe);
     const height = probe.offsetHeight;
     probe.remove();
-    return Math.max(72, height + 17);
+    return tiny ? Math.max(42, height + 11) : Math.max(72, height + 17);
   }
 
   function mobileScatterCenters(portrait) {
@@ -1118,16 +1134,19 @@
       hintRect && hintRect.height > 0 ? hintRect.top : toyViewH * 0.72;
     const halves = toyEls.map((el) => el.offsetWidth * 0.64);
     const maxHalf = Math.max(1, ...halves);
-    const maxDrift = 18 * 0.62;
+    // Very small portrait phones need tighter rows so the camera and
+    // headphone bubbles can sit close to their icons.
+    const tinyPortrait = portrait && toyViewW <= 340;
+    const maxDrift = 18 * (tinyPortrait ? 0.35 : 0.62);
     const xMin = 8 + maxHalf;
     const xMax = Math.max(xMin, toyViewW - 8 - maxHalf);
     const yMin = padTop + 8 + maxHalf + maxDrift;
     // Portrait reserve leaves room for the open books bubble when that
     // icon sits at the bottom edge of its range, close to the hint.
-    const reserve = portrait ? portraitBubbleReserve() : 8;
+    const reserve = portrait ? portraitBubbleReserve(tinyPortrait) : 8;
     const yMax = Math.max(yMin, hintTop - maxHalf - maxDrift - reserve);
     const table = portrait ? TOY_MOBILE_SCATTER : TOY_LANDSCAPE_SCATTER;
-    const shortLandscape = !portrait && toyViewH <= 360;
+    const shortLandscape = !portrait && toyViewH <= 380;
     // On short portrait screens, lift the top row so the camera bubble can
     // fit between the top and middle rows without covering an icon.
     const shortPortrait = portrait && toyViewH < toyViewW * 2.08;
@@ -1140,16 +1159,24 @@
           break;
         }
       }
-      // Lift the game controller and goal net in very short landscape
-      // windows so their bubbles stay clear of the hint while they float.
+      // Lift the goal net in very short landscape windows so its bubble
+      // stays clear of the hint while it floats.
       let yAnchor = anchor[1];
       if (shortLandscape) {
-        if (el.classList.contains('intro-toy--game')) yAnchor = 0.08;
-        else if (el.classList.contains('intro-toy--goal')) yAnchor = 0.42;
+        if (el.classList.contains('intro-toy--goal')) yAnchor = 0.42;
       }
       if (shortPortrait) {
         if (el.classList.contains('intro-toy--soccer')) yAnchor = 0.14;
         else if (el.classList.contains('intro-toy--camera')) yAnchor = 0.12;
+      }
+      if (tinyPortrait) {
+        if (el.classList.contains('intro-toy--soccer')) anchor = [0.02, 0.0];
+        else if (el.classList.contains('intro-toy--camera')) anchor = [0.93, 0.0];
+        else if (el.classList.contains('intro-toy--goal')) anchor = [0.21, 0.56];
+        else if (el.classList.contains('intro-toy--headphone')) anchor = [0.77, 0.51];
+        else if (el.classList.contains('intro-toy--books')) anchor = [0.0, 1.0];
+        else if (el.classList.contains('intro-toy--laptop')) anchor = [1.0, 0.98];
+        yAnchor = anchor[1];
       }
       return {
         x: xMin + anchor[0] * (xMax - xMin),
@@ -1199,7 +1226,7 @@
     activeToy = null;
     toyBubbleLast = null;
     toyBubble.hidden = true;
-    toyBubble.classList.remove('is-visible', 'is-above');
+    toyBubble.classList.remove('is-visible');
     toyBubble.textContent = '';
     toyBubble.style.removeProperty('--tail-x');
     toyEls.forEach((el) => el.classList.remove('is-speaking'));
@@ -1305,8 +1332,7 @@
         addTop(o.top - o.padY - bh);
       }
     }
-    let best = null;
-    for (const top of tops) {
+    const evaluateTop = (top, lo, hi, ideal) => {
       const blocked = [];
       for (const o of obstacles) {
         const eTop = o.top - o.padY;
@@ -1315,33 +1341,80 @@
           blocked.push([o.left - o.padX - bw, o.right + o.padX]);
         }
       }
-      const left = nearestFreeLeft(leftLo, leftHi, blocked, idealLeft);
-      if (left === null) continue;
+      const left = nearestFreeLeft(lo, hi, blocked, ideal);
+      if (left === null) return null;
       const gap = top - rect.bottom;
-      let cost = Math.abs(left - idealLeft) + Math.abs(gap - prefGap) * 1.1;
+      let cost = Math.abs(left - ideal) + Math.abs(gap - prefGap) * 1.1;
       if (toyBubbleLast) {
         cost +=
           (Math.abs(left - toyBubbleLast.left) +
             Math.abs(top - toyBubbleLast.top)) *
           2.5;
       }
+      return { left, top, cost, gap };
+    };
+    let best = null;
+    const pick = (cand) => {
+      if (!cand) return;
       if (
         !best ||
-        cost < best.cost - 0.001 ||
-        (Math.abs(cost - best.cost) <= 0.001 &&
-          Math.abs(gap - prefGap) < Math.abs(best.gap - prefGap))
+        cand.cost < best.cost - 0.001 ||
+        (Math.abs(cand.cost - best.cost) <= 0.001 &&
+          Math.abs(cand.gap - prefGap) < Math.abs(best.gap - prefGap))
       ) {
-        best = { left, top, cost, gap };
+        best = cand;
+      }
+    };
+    for (const top of tops) pick(evaluateTop(top, leftLo, leftHi, idealLeft));
+    // If the edge candidates miss a narrow slot, scan the full under-icon
+    // range before giving up.
+    if (!best && maxTop >= minTop) {
+      for (let top = minTop; top <= maxTop + 0.001; top += 2) {
+        pick(evaluateTop(top, leftLo, leftHi, idealLeft));
+      }
+    }
+    // Last resort: allow the bubble to slide anywhere in the viewport so it
+    // never covers another icon, the hint, or the pill.
+    if (!best && maxTop >= minTop) {
+      const fullIdeal = clamp(center - bw / 2, margin, maxLeftViewport);
+      for (let top = minTop; top <= maxTop + 0.001; top += 2) {
+        pick(evaluateTop(top, margin, maxLeftViewport, fullIdeal));
       }
     }
     if (!best) {
-      const top = maxTop >= minTop
-        ? clamp(rect.bottom + prefGap, minTop, maxTop)
-        : Math.max(margin, maxTop);
-      best = { left: idealLeft, top };
+      // No free spot exists below the icon. Pick the placement with the
+      // smallest overlap instead of an arbitrary fixed position.
+      let fallback = null;
+      const startTop = Math.max(margin, Math.min(minTop, maxTop));
+      for (let top = startTop; top <= maxTop + 0.001; top += 4) {
+        for (let left = margin; left <= maxLeftViewport + 0.001; left += 4) {
+          let overlap = 0;
+          for (const o of obstacles) {
+            const ox =
+              Math.min(left + bw, o.right + o.padX) -
+              Math.max(left, o.left - o.padX);
+            const oy =
+              Math.min(top + bh, o.bottom + o.padY) -
+              Math.max(top, o.top - o.padY);
+            if (ox > 0 && oy > 0) overlap += ox * oy;
+          }
+          const cost =
+            overlap * 100 +
+            Math.abs(left - idealLeft) +
+            Math.abs(top - rect.bottom - prefGap) * 1.1;
+          if (!fallback || cost < fallback.cost) {
+            fallback = { left, top, cost, gap: top - rect.bottom };
+          }
+        }
+      }
+      best = fallback || {
+        left: idealLeft,
+        top: maxTop >= minTop
+          ? clamp(rect.bottom + prefGap, minTop, maxTop)
+          : Math.max(margin, maxTop),
+      };
     }
     toyBubbleLast = { left: best.left, top: best.top };
-    toyBubble.classList.remove('is-above');
     toyBubble.style.left = `${best.left.toFixed(2)}px`;
     toyBubble.style.top = `${best.top.toFixed(2)}px`;
     const tail = clamp(center - best.left, 16, Math.max(16, bw - 16));
@@ -1387,11 +1460,44 @@
     toyEls.forEach((el, i) => {
       const size = el.offsetWidth;
       const visible = size > 0;
-      const nx = parseFloat(el.dataset.x) || 0.5;
-      const ny = parseFloat(el.dataset.y) || 0.5;
+      let nx = parseFloat(el.dataset.x) || 0.5;
+      let ny = parseFloat(el.dataset.y) || 0.5;
+      // Keep the desktop game bubble clear of the books bubble, and keep
+      // tablet portrait icons clear of the pill and hint.
+      const wideDesktop = !scatter && toyViewW >= 1000;
+      const tabletPortrait =
+        !scatter &&
+        toyViewW <= 999 &&
+        toyViewH > toyViewW &&
+        toyViewW > 640;
+      if (el.classList.contains('intro-toy--game')) {
+        if (tabletPortrait) {
+          nx = 0.1;
+        } else if (wideDesktop) {
+          ny = 0.8;
+        }
+      }
+      if (
+        !scatter &&
+        toyViewH < toyViewW &&
+        toyViewW <= 1100 &&
+        el.classList.contains('intro-toy--headphone')
+      ) {
+        nx = 0.66;
+      }
+      // On shorter desktops, lift the books so their bubble keeps a steady
+      // gap above the game controller while both icons float.
+      if (
+        wideDesktop &&
+        toyViewH <= 820 &&
+        el.classList.contains('intro-toy--books')
+      ) {
+        ny = 0.45;
+      }
       const baseRot = parseFloat(el.dataset.rot) || 0;
       const float = parseFloat(el.dataset.float) || 14;
-      const drift = float * (narrow || scatter ? 0.62 : 1);
+      const tinyPortrait = narrow && toyViewW <= 340 && toyViewH >= toyViewW;
+      const drift = float * (tinyPortrait ? 0.35 : narrow || scatter ? 0.62 : 1);
       const hx = scatterCenters
         ? scatterCenters[i].x
         : clamp(

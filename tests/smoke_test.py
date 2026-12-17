@@ -645,7 +645,7 @@ TOYS_STATE = r'''(() => {
 })()'''
 
 
-async def check_toy_taps(cdp, label, touch=False, expected_count=7):
+async def check_toy_taps(cdp, label, touch=False, expected_count=7, max_gap=None):
     initial = await cdp.ev(TOYS_STATE)
     shown = [t for t in initial['toys'] if t['shown']]
     failures = []
@@ -684,6 +684,7 @@ async def check_toy_taps(cdp, label, touch=False, expected_count=7):
             and 'intro-toy-bubble-in' in (bubble['anim'] or '')
             and 'is-above' not in (bubble['cls'] or '')
             and gap >= 3
+            and (max_gap is None or gap <= max_gap)
             and active_cx >= bubble['x'] + 15
             and active_cx <= bubble['x'] + bubble['w'] - 15
             and bubble['x'] >= -0.5
@@ -1061,15 +1062,15 @@ async def run_browser_checks(port, site_dir, version):
                 if (
                     shortcut.get('open')
                     and shortcut.get('y', 0) > 100
-                    and -20 <= shortcut.get('top', 9999) <= 220
+                    and 104 <= shortcut.get('top', 9999) <= 132
                 ):
                     break
             check(
-                'shortcut #work scrolls to selected work after opening',
+                'shortcut #work scrolls to selected work below the top bar',
                 shortcut['open']
                 and shortcut['hash'] == '#work'
                 and shortcut['y'] > 100
-                and -20 <= shortcut['top'] <= 220,
+                and 104 <= shortcut['top'] <= 132,
                 str(shortcut),
             )
             await cdp.ev("document.getElementById('back-button').click(); true")
@@ -1420,10 +1421,13 @@ async def run_browser_checks(port, site_dir, version):
                 'Page.removeScriptToEvaluateOnNewDocument', {'identifier': script_id['identifier']}
             )
 
-            # Landscape phone and small portrait phone: scatter and touch bubbles.
-            for width, height, label in [
-                (844, 390, 'landscape phone'),
-                (320, 568, 'small phone'),
+            # Landscape phones, small phones and a short desktop: scatter,
+            # touch/mouse bubbles, and no overlaps.
+            for width, height, label, mobile in [
+                (844, 390, 'landscape phone', True),
+                (667, 375, 'short landscape phone', True),
+                (320, 568, 'small phone', True),
+                (1024, 600, 'small desktop', False),
             ]:
                 await cdp.send(
                     'Emulation.setDeviceMetricsOverride',
@@ -1431,14 +1435,16 @@ async def run_browser_checks(port, site_dir, version):
                         'width': width,
                         'height': height,
                         'deviceScaleFactor': 1,
-                        'mobile': True,
+                        'mobile': mobile,
                         'screenWidth': width,
                         'screenHeight': height,
                     },
                 )
                 await cdp.send(
                     'Emulation.setTouchEmulationEnabled',
-                    {'enabled': True, 'maxTouchPoints': 1},
+                    {'enabled': True, 'maxTouchPoints': 1}
+                    if mobile
+                    else {'enabled': False},
                 )
                 await cdp.send(
                     'Page.navigate',
@@ -1479,10 +1485,40 @@ async def run_browser_checks(port, site_dir, version):
                         for t in s_shown
                     )
                     and s_pairs_ok
-                    and (six_layout if expected_toys == 6 else (s_same_x <= 2 and s_same_y <= 2 and scatter_layout)),
+                    and (
+                        six_layout
+                        if expected_toys == 6
+                        else (
+                            s_same_x <= 2
+                            and s_same_y <= (2 if mobile else 3)
+                            and scatter_layout
+                        )
+                    ),
                     f"shown={len(s_shown)} same=({s_same_x},{s_same_y}) pairs={s_pairs_ok} bands=({len({round(y / 20) for y in s_ys})},{len({round(x / 20) for x in s_xs})})",
                 )
-                await check_toy_taps(cdp, label, touch=True, expected_count=expected_toys)
+                if label == 'small phone':
+                    email = await cdp.ev(
+                        '''(() => {
+                          const t = document.querySelector('.email-text');
+                          if (!t) return null;
+                          const tr = getComputedStyle(t).transform;
+                          let scale = 1;
+                          if (tr && tr.startsWith('matrix(')) scale = parseFloat(tr.slice(7).split(',')[0]);
+                          return { scale, transform: tr };
+                        })()'''
+                    )
+                    check(
+                        'small phone email text stays readable',
+                        email is not None and email['scale'] >= 0.9,
+                        str(email),
+                    )
+                await check_toy_taps(
+                    cdp,
+                    label,
+                    touch=mobile,
+                    expected_count=expected_toys,
+                    max_gap=40 if label == 'small phone' else None,
+                )
 
             # Slow phone: CPU throttle should turn off blur during the wash.
             await cdp.send('Emulation.setUserAgentOverride', {'userAgent': ''})
