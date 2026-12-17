@@ -581,6 +581,8 @@ async def run_browser_checks(port, site_dir, version):
     base = f'http://127.0.0.1:{port}'
     chrome = find_chrome()
     profile = tempfile.mkdtemp(prefix='portfolio-chrome-')
+    chrome_log = Path(profile) / 'chrome.log'
+    log_handle = open(chrome_log, 'wb')
     debug_port = free_port()
     proc = subprocess.Popen(
         [
@@ -588,6 +590,13 @@ async def run_browser_checks(port, site_dir, version):
             '--headless=new',
             '--no-sandbox',
             '--disable-gpu',
+            '--disable-dev-shm-usage',
+            '--disable-background-networking',
+            '--disable-component-update',
+            '--disable-sync',
+            '--metrics-recording-only',
+            '--mute-audio',
+            '--no-default-browser-check',
             f'--remote-debugging-port={debug_port}',
             f'--user-data-dir={profile}',
             '--noerrdialogs',
@@ -596,12 +605,13 @@ async def run_browser_checks(port, site_dir, version):
             '--ozone-override-screen-size=800,600',
             'about:blank',
         ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=log_handle,
+        stderr=subprocess.STDOUT,
     )
     try:
         page = None
-        for _ in range(100):
+        deadline = time.time() + 30
+        while time.time() < deadline and proc.poll() is None:
             try:
                 targets = json.load(
                     urllib.request.urlopen(f'http://127.0.0.1:{debug_port}/json/list')
@@ -614,7 +624,11 @@ async def run_browser_checks(port, site_dir, version):
                 pass
             await asyncio.sleep(0.1)
         if not page:
-            raise RuntimeError('Chrome did not start')
+            log_handle.flush()
+            log_tail = chrome_log.read_text(errors='replace')[-2000:]
+            raise RuntimeError(
+                f'Chrome did not start (exit={proc.poll()}): {log_tail}'
+            )
 
         async with CDP(page['webSocketDebuggerUrl']) as cdp:
             await cdp.send('Network.setCacheDisabled', {'cacheDisabled': False})
@@ -1379,6 +1393,7 @@ async def run_browser_checks(port, site_dir, version):
             proc.wait(timeout=5)
         except Exception:
             proc.kill()
+        log_handle.close()
         shutil.rmtree(profile, ignore_errors=True)
 
 
