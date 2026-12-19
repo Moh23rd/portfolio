@@ -29,6 +29,8 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  /* No blue tap highlight on links and buttons in mobile Chrome */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -55,6 +57,29 @@ ul {
 a {
   color: inherit;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Controls keep their own pressed motion, so block text selection on click */
+.btn,
+.brand,
+.round-btn,
+.dock a,
+.fav-card,
+.project-card,
+.email-pill,
+.social,
+.to-top,
+.chip,
+.icon-circle,
+.status-pill {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 svg {
