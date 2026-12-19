@@ -1,0 +1,27 @@
+name: Apply site update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply patches and commit
+        run: |
+          set -euo pipefail
+          git apply --check App.jsx.patch
+          git apply --check styles.css.patch
+          git apply App.jsx.patch
+          git apply styles.css.patch
+          git rm -q App.jsx.patch styles.css.patch .github/workflows/apply-site-update.yml
+          git add src/App.jsx src/styles.css
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add project demos, update About and SEO, fix accessibility"
+          git push origin HEAD:main
