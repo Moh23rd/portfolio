@@ -891,8 +891,8 @@ svg {
   position: relative;
   display: grid;
   place-items: center;
-  height: clamp(340px, 34vw, 460px);
-  padding: clamp(16px, 2.4vw, 30px);
+  height: clamp(420px, 92vw, 480px);
+  padding: clamp(16px, 2.4vw, 28px);
   border-radius: clamp(20px, 2.4vw, 32px);
   background-color: var(--ink);
   background-image: radial-gradient(rgba(245, 240, 223, 0.2) 1.2px, transparent 1.3px);
@@ -904,7 +904,7 @@ svg {
 .project-card__shot::before {
   content: '';
   position: absolute;
-  width: clamp(190px, 23vw, 330px);
+  width: clamp(240px, 58vw, 340px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--shot-accent, var(--yellow));
@@ -920,16 +920,14 @@ svg {
   display: block;
   width: auto;
   height: auto;
-  max-width: 86%;
-  max-height: 92%;
+  max-width: 88%;
+  max-height: 90%;
   object-fit: contain;
-  border-radius: clamp(12px, 1.5vw, 20px);
-  border: 2px solid rgba(245, 240, 223, 0.4);
-  box-shadow: clamp(6px, 0.9vw, 11px) clamp(6px, 0.9vw, 11px) 0 var(--shot-accent, var(--yellow));
-  background: var(--ink);
-}
-.project-card--yellow .project-card__shot img {
-  max-height: 95%;
+  border-radius: clamp(16px, 2vw, 24px);
+  background: #fff;
+  box-shadow:
+    clamp(7px, 0.9vw, 11px) clamp(7px, 0.9vw, 11px) 0 var(--shot-accent, var(--yellow)),
+    0 18px 36px rgba(0, 0, 0, 0.22);
 }
 
 .project-card__bottom {
@@ -1189,6 +1187,64 @@ svg {
 /* ============================================================
    Responsive
    ============================================================ */
+
+/* Wide screens: project cards split into a text column and a portrait screenshot panel. */
+@media (min-width: 940px) {
+  .project-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 440px);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'top shot'
+      'name shot'
+      'bottom shot';
+    column-gap: clamp(24px, 2.8vw, 64px);
+    row-gap: 0;
+  }
+
+  .project-card__top {
+    grid-area: top;
+    align-self: start;
+  }
+
+  .project-card__name {
+    grid-area: name;
+    align-self: center;
+    padding: clamp(16px, 2vw, 28px) 0;
+    font-size: clamp(3.8rem, 8.8vw, 11rem);
+  }
+
+  .project-card__shot {
+    grid-area: shot;
+    height: clamp(500px, 40vw, 660px);
+    padding: clamp(18px, 1.8vw, 28px);
+  }
+
+  .project-card__shot::before {
+    width: clamp(250px, 27vw, 400px);
+  }
+
+  .project-card__shot img {
+    max-width: 88%;
+    max-height: 92%;
+  }
+
+  .project-card__bottom {
+    grid-area: bottom;
+    align-self: end;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: clamp(18px, 1.8vw, 26px);
+  }
+
+  .project-card__desc {
+    max-width: 32ch;
+    font-size: clamp(1.08rem, 1.5vw, 1.42rem);
+    line-height: 1.32;
+  }
+}
 
 @media (max-width: 899px) {
   .hero {
