@@ -228,6 +228,10 @@ const PROJECTS = [
     desc: 'Six offline puzzle games in one pocket arcade.',
     href: 'https://github.com/Moh23rd/Sixfold',
     live: 'https://moh23rd.github.io/Sixfold/',
+    shot: `${import.meta.env.BASE_URL}projects/sixfold.png`,
+    shotAlt: 'Sixfold home screen with the title “Six games. No filler.” and six game cards.',
+    shotWidth: 500,
+    shotHeight: 693,
     theme: 'green',
   },
   {
@@ -236,6 +240,10 @@ const PROJECTS = [
     desc: 'A local-first music player for files on your own device.',
     href: 'https://github.com/Moh23rd/Melo',
     live: 'https://moh23rd.github.io/Melo/',
+    shot: `${import.meta.env.BASE_URL}projects/melo.png`,
+    shotAlt: 'Melo now playing screen for Neon Skyline by Lumen, with album art and playback controls.',
+    shotWidth: 500,
+    shotHeight: 693,
     theme: 'red',
   },
   {
@@ -244,6 +252,10 @@ const PROJECTS = [
     desc: 'An Android app that turns photos into paper frames and removes photo data from copies.',
     href: 'https://github.com/Moh23rd/EXIFolio',
     download: 'https://github.com/Moh23rd/EXIFolio/releases/latest',
+    shot: `${import.meta.env.BASE_URL}projects/exifolio.webp`,
+    shotAlt: 'EXIFolio editor with a photo in an Instax paper frame and template choices.',
+    shotWidth: 500,
+    shotHeight: 1122,
     theme: 'yellow',
     status: 'In progress',
   },
@@ -521,6 +533,16 @@ function Work() {
 
             <h3 className="project-card__name">{p.name}</h3>
 
+            <figure className="project-card__shot">
+              <img
+                src={p.shot}
+                alt={p.shotAlt}
+                width={p.shotWidth}
+                height={p.shotHeight}
+                decoding="async"
+              />
+            </figure>
+
             <div className="project-card__bottom">
               <p className="project-card__desc">{p.desc}</p>
               <div className="project-card__actions">
@@ -640,13 +662,13 @@ function Contact() {
 /* ---------- App ---------- */
 
 export default function App() {
-  // Scroll reveal
+  // Scroll reveal: all content stays visible until the visitor scrolls.
+  // This keeps full-page captures and no-JS views complete.
   useEffect(() => {
     const items = Array.from(document.querySelectorAll('.reveal'));
-    if (!('IntersectionObserver' in window)) {
-      items.forEach((el) => el.classList.add('is-in'));
-      return;
-    }
+    if (!items.length || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -658,8 +680,34 @@ export default function App() {
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
     );
-    items.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+
+    let armed = false;
+    const arm = () => {
+      if (armed) return;
+      armed = true;
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      items.forEach((el) => {
+        if (el.getBoundingClientRect().top >= vh) {
+          el.classList.add('reveal--armed');
+          io.observe(el);
+        }
+      });
+    };
+    const onKey = (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'End' || e.key === ' ') {
+        arm();
+      }
+    };
+
+    window.addEventListener('wheel', arm, { passive: true, once: true });
+    window.addEventListener('touchmove', arm, { passive: true, once: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      io.disconnect();
+      window.removeEventListener('wheel', arm);
+      window.removeEventListener('touchmove', arm);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   return (

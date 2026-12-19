@@ -238,13 +238,17 @@ svg {
 
 /* ---------- Reveal on scroll ---------- */
 
+/* Content is visible by default. Items below the fold arm only when the
+   visitor scrolls, so full-page captures show every section. */
 .reveal {
-  opacity: 0;
-  transform: translateY(26px);
   transition:
     opacity 0.7s ease,
     transform 0.85s var(--ease);
   transition-delay: calc(var(--i, 0) * 80ms);
+}
+.reveal--armed {
+  opacity: 0;
+  transform: translateY(26px);
 }
 .reveal.is-in {
   opacity: 1;
@@ -819,14 +823,17 @@ svg {
 }
 
 .project-card--green {
+  --shot-accent: var(--green);
   background: var(--green);
   color: var(--ink);
 }
 .project-card--red {
+  --shot-accent: var(--red);
   background: var(--red);
   color: var(--paper);
 }
 .project-card--yellow {
+  --shot-accent: var(--yellow);
   background: var(--yellow);
   color: var(--ink);
 }
@@ -878,6 +885,46 @@ svg {
   font-size: clamp(3rem, 8.8vw, 8.8rem);
   line-height: 0.84;
   letter-spacing: -0.005em;
+}
+
+.project-card__shot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(300px, 32vw, 410px);
+  padding: clamp(16px, 2.4vw, 30px);
+  border-radius: clamp(20px, 2.4vw, 32px);
+  background-color: var(--ink);
+  background-image: radial-gradient(rgba(245, 240, 223, 0.2) 1.2px, transparent 1.3px);
+  background-size: 20px 20px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.project-card__shot::before {
+  content: '';
+  position: absolute;
+  width: clamp(190px, 23vw, 330px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--shot-accent, var(--yellow));
+  opacity: 0.28;
+  z-index: -1;
+}
+
+.project-card__shot img {
+  display: block;
+  width: auto;
+  max-width: 86%;
+  height: 88%;
+  object-fit: contain;
+  border-radius: clamp(12px, 1.5vw, 20px);
+  border: 2px solid rgba(245, 240, 223, 0.4);
+  box-shadow: clamp(6px, 0.9vw, 11px) clamp(6px, 0.9vw, 11px) 0 var(--shot-accent, var(--yellow));
+  background: var(--ink);
+}
+.project-card--yellow .project-card__shot img {
+  height: 93%;
 }
 
 .project-card__bottom {
