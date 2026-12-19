@@ -68,7 +68,6 @@ button {
 .btn,
 .brand,
 .round-btn,
-.dock a,
 .fav-card,
 .project-card,
 .email-pill,
@@ -356,47 +355,6 @@ svg {
   height: 100%;
   overflow: visible;
   will-change: transform;
-}
-
-/* ---------- Floating pill dock ---------- */
-
-.dock {
-  position: fixed;
-  z-index: 60;
-  top: 50%;
-  right: 16px;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 999px;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px rgba(245, 240, 223, 0.16);
-}
-
-.dock a {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  color: var(--paper);
-  transition:
-    background-color 0.22s ease,
-    color 0.22s ease,
-    transform 0.45s var(--spring);
-}
-.dock a:hover {
-  background: var(--red);
-  color: var(--paper);
-}
-.dock a.is-active {
-  background: var(--yellow);
-  color: var(--ink);
-}
-.dock a:active {
-  transform: scale(0.88);
 }
 
 /* ============================================================
@@ -1132,34 +1090,7 @@ svg {
    Responsive
    ============================================================ */
 
-@media (min-width: 1100px) {
-  .section,
-  .hero {
-    padding-right: calc(var(--pad) + 58px);
-  }
-  .contact .tear {
-    margin-right: calc((var(--pad) + 58px) * -1);
-  }
-}
-
 @media (max-width: 899px) {
-  .dock {
-    top: auto;
-    right: auto;
-    bottom: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    flex-direction: row;
-    gap: 4px;
-    padding: 7px;
-  }
-  .dock a {
-    width: 44px;
-    height: 44px;
-  }
-  .site-footer {
-    margin-bottom: 64px;
-  }
   .hero {
     padding-bottom: clamp(60px, 12vw, 88px);
     min-height: 100svh;

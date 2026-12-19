@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /* ---------- Icons (thin outline, 1.7 stroke) ---------- */
 
@@ -20,32 +20,6 @@ const Svg = ({ children, size = 20, ...rest }) => (
   </svg>
 );
 
-const IconHome = (p) => (
-  <Svg {...p}>
-    <path d="M3.5 10.8 12 3.5l8.5 7.3" />
-    <path d="M5.5 9.4V20.5h13V9.4" />
-    <path d="M9.8 20.5v-5.6h4.4v5.6" />
-  </Svg>
-);
-const IconUser = (p) => (
-  <Svg {...p}>
-    <circle cx="12" cy="8" r="4" />
-    <path d="M4.2 20.6c1.4-3.8 4.6-5.8 7.8-5.8s6.4 2 7.8 5.8" />
-  </Svg>
-);
-const IconStar = (p) => (
-  <Svg {...p}>
-    <path d="M12 3.2c.6 5.2 3.7 8.3 8.9 8.9-5.2.6-8.3 3.7-8.9 8.9-.6-5.2-3.7-8.3-8.9-8.9 5.2-.6 8.3-3.7 8.9-8.9Z" />
-  </Svg>
-);
-const IconGrid = (p) => (
-  <Svg {...p}>
-    <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
-    <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
-    <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
-    <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
-  </Svg>
-);
 const IconMail = (p) => (
   <Svg {...p}>
     <rect x="3" y="5" width="18" height="14" rx="3" />
@@ -279,14 +253,6 @@ const SOCIALS = [
     handle: '@MOH23rd-2154063191',
     href: 'https://www.pexels.com/@moh23rd-2154063191/',
   },
-];
-
-const DOCK = [
-  { id: 'top', label: 'Home', Icon: IconHome },
-  { id: 'about', label: 'About', Icon: IconUser },
-  { id: 'favourites', label: 'Favourites', Icon: IconStar },
-  { id: 'work', label: 'Projects', Icon: IconGrid },
-  { id: 'contact', label: 'Contact', Icon: IconMail },
 ];
 
 /* ---------- Sections ---------- */
@@ -614,8 +580,6 @@ function Contact() {
 /* ---------- App ---------- */
 
 export default function App() {
-  const [active, setActive] = useState('top');
-
   // Scroll reveal
   useEffect(() => {
     const items = Array.from(document.querySelectorAll('.reveal'));
@@ -638,56 +602,11 @@ export default function App() {
     return () => io.disconnect();
   }, []);
 
-  // Active dock button
-  useEffect(() => {
-    const ids = DOCK.map((d) => d.id);
-    const sections = ids
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
-    if (!('IntersectionObserver' in window) || sections.length === 0) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        });
-      },
-      { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
-  }, []);
-
-  const handleDock = useCallback((e, id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    e.preventDefault();
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    setActive(id);
-    if (history.replaceState) history.replaceState(null, '', `#${id}`);
-  }, []);
-
   return (
     <>
       <a className="skip-link" href="#about">
         Skip to content
       </a>
-
-      <nav className="dock" aria-label="Section shortcuts">
-        {DOCK.map(({ id, label, Icon }) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            className={active === id ? 'is-active' : ''}
-            aria-label={label}
-            aria-current={active === id ? 'true' : undefined}
-            title={label}
-            onClick={(e) => handleDock(e, id)}
-          >
-            <Icon size={19} />
-          </a>
-        ))}
-      </nav>
 
       <main>
         <Hero />

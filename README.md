@@ -7,7 +7,7 @@ A fully static site with no backend. Built with Vite and React, and deployed to 
 
 ## Style
 
-Acid-pop liquid brutalism: flat racing red, neon green, acid yellow, deep black and sage cream blocks; a fat liquid display face (Bagel Fat One) for poster words; torn-paper edges; a floating pill dock; no glass effects.
+Acid-pop liquid brutalism: flat racing red, neon green, acid yellow, deep black and sage cream blocks; a fat liquid display face (Bagel Fat One) for poster words; torn-paper edges; no glass effects.
 
 ## Run locally
 
