@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>404 — Page not found · MOH23RD</title>
+    <meta name="theme-color" content="#f43a1c" />
+    <link rel="icon" type="image/svg+xml" href="/portfolio/favicon.svg" />
+    <link rel="apple-touch-icon" href="/portfolio/icons/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      href="/portfolio/fonts/bagel-fat-one-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/portfolio/fonts/dm-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style>
+      @font-face {
+        font-family: 'Bagel Fat One';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('/portfolio/fonts/bagel-fat-one-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'DM Sans';
+        font-style: normal;
+        font-weight: 300 700;
+        font-display: swap;
+        src: url('/portfolio/fonts/dm-sans-latin.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'MOH Sans JP';
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url('/portfolio/fonts/moh-sans-jp-subset.woff2') format('woff2');
+      }
+      :root {
+        --red: #f43a1c;
+        --yellow: #ffe01a;
+        --ink: #0f0f0d;
+        --cream: #dde5cf;
+        --paper: #f5f0df;
+        --display: 'Bagel Fat One', 'Arial Black', 'Helvetica Neue', sans-serif;
+        --sans: 'DM Sans', 'MOH Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --pad: clamp(20px, 4.6vw, 72px);
+        --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--red);
+        color: var(--ink);
+        font-family: var(--sans);
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      svg {
+        display: block;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+        border-radius: 8px;
+      }
+      .lost {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: clamp(18px, 2.4vw, 28px) var(--pad) 0;
+      }
+      .lost__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .brand {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .brand__dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--ink);
+        transition: background-color 0.2s ease;
+      }
+      .brand:hover .brand__dot {
+        background: var(--yellow);
+      }
+      /* Larger tap area without moving the header. */
+      .brand::after {
+        content: '';
+        position: absolute;
+        inset: -13px -6px;
+      }
+      .lost__code {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.62em;
+        font-weight: 700;
+        font-size: 0.82rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .lost__code i {
+        width: 0.4em;
+        height: 0.4em;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .lost__body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: clamp(22px, 5vh, 56px) 0 clamp(18px, 4vh, 40px);
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.62em;
+        margin: 0;
+        font-size: clamp(0.75rem, 0.86vw, 0.84rem);
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        line-height: 1.2;
+      }
+      .kicker i {
+        width: 0.38em;
+        height: 0.38em;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .lost__word {
+        margin: clamp(8px, 1.4vw, 20px) 0 0;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(5rem, min(34vw, 42vh), 28rem);
+        line-height: 0.84;
+        letter-spacing: -0.005em;
+        color: var(--paper);
+        text-shadow: 0.045em 0.05em 0 var(--ink);
+        padding-bottom: 0.105em;
+        white-space: nowrap;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      html[lang='fr'] .lost__word {
+        font-size: clamp(4rem, min(27vw, 42vh), 28rem);
+      }
+      .lost__line {
+        margin: clamp(12px, 2vw, 24px) 0 0;
+        max-width: 27em;
+        font-size: clamp(1.05rem, 1.8vw, 1.45rem);
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+      .lost__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 26px;
+        margin-top: clamp(18px, 2.6vw, 32px);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 7px 8px 7px 26px;
+        border-radius: 999px;
+        border: 2px solid var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+        font-weight: 600;
+        font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+        line-height: 1;
+        -webkit-user-select: none;
+        user-select: none;
+        transition:
+          transform 0.45s var(--spring),
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+      .btn__icon {
+        display: inline-grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--yellow);
+        color: var(--ink);
+        transition:
+          transform 0.45s var(--spring),
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+      .btn:hover {
+        background: var(--paper);
+        color: var(--ink);
+      }
+      .btn:hover .btn__icon {
+        background: var(--red);
+        color: var(--paper);
+        transform: translateX(2px);
+      }
+      .btn:active {
+        transform: scale(0.93);
+      }
+      .lost__link {
+        position: relative;
+        padding-bottom: 3px;
+        border-bottom: 2px solid currentColor;
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        line-height: 1;
+        transition: border-color 0.2s ease;
+      }
+      .lost__link:hover {
+        border-color: transparent;
+      }
+      .lost__link::after {
+        content: '';
+        position: absolute;
+        inset: -13px -6px;
+      }
+      .torn {
+        height: clamp(44px, 6vw, 84px);
+        margin: 0 calc(var(--pad) * -1);
+        overflow: hidden;
+      }
+      .torn svg {
+        width: 100%;
+        height: 100%;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="lost">
+      <header class="lost__top">
+        <a class="brand" href="/portfolio/"><span class="brand__dot" aria-hidden="true"></span>MOH23RD</a>
+        <span class="lost__code"><span data-i18n="code">Error</span> <i aria-hidden="true"></i> 404</span>
+      </header>
+
+      <div class="lost__body">
+        <p class="kicker">
+          <span data-i18n="notFound">Page not found</span> <i aria-hidden="true"></i>
+          <span data-i18n="wrongTurn">Wrong turn</span>
+        </p>
+        <h1 class="lost__word" id="lost-word" aria-label="Lost">LOST</h1>
+        <p class="lost__line" data-i18n="line">
+          This page took a wrong turn. The fun is still back home.
+        </p>
+        <div class="lost__actions">
+          <a class="btn" data-home href="/portfolio/">
+            <span data-i18n="back">Back to the site</span>
+            <span class="btn__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12h15" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </span>
+          </a>
+          <a class="lost__link" data-work href="/portfolio/#work" data-i18n="projects">See projects</a>
+        </div>
+      </div>
+
+      <div class="torn" aria-hidden="true">
+        <svg viewBox="0 0 1440 60" preserveAspectRatio="none">
+          <path
+            d="M0,42 L20,28 L38,40 L60,24 L78,38 L98,30 L120,42 L142,26 L160,39 L182,31 L200,44 L224,28 L242,40 L262,32 L282,45 L304,26 L324,39 L342,31 L362,43 L384,27 L404,41 L424,33 L444,46 L466,29 L486,40 L506,31 L526,44 L548,27 L568,40 L588,32 L608,45 L630,28 L650,41 L670,33 L690,46 L712,27 L732,39 L752,31 L772,44 L794,28 L814,41 L834,32 L854,45 L876,27 L896,40 L916,31 L936,44 L958,28 L978,41 L998,33 L1018,46 L1040,27 L1060,40 L1080,32 L1100,45 L1122,28 L1142,41 L1162,33 L1182,46 L1204,27 L1224,40 L1244,31 L1264,44 L1286,28 L1306,41 L1326,32 L1346,45 L1368,27 L1388,40 L1408,32 L1424,44 L1440,30 L1440,60 L0,60 Z"
+            fill="#dde5cf"
+          />
+        </svg>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var copy = {
+          fr: {
+            title: '404 — Page introuvable · MOH23RD',
+            code: 'Erreur',
+            notFound: 'Page introuvable',
+            wrongTurn: 'Mauvais virage',
+            lost: 'PERDU',
+            lostLabel: 'Perdu',
+            line: "Cette page a pris un mauvais virage. Le fun est resté à la maison.",
+            back: 'Retour au site',
+            projects: 'Voir les projets',
+          },
+          ja: {
+            title: '404 — ページが見つかりません · MOH23RD',
+            code: 'エラー',
+            notFound: 'ページが見つかりません',
+            wrongTurn: '道に迷いました',
+            lost: '404',
+            lostLabel: '404',
+            line: 'このページは道に迷ってしまいました。楽しいコンテンツはトップページにあります。',
+            back: 'サイトに戻る',
+            projects: 'プロジェクトを見る',
+          },
+        };
+        var lang = '';
+        try {
+          var q = new URLSearchParams(location.search).get('lang');
+          if (q === 'en' || copy[q]) lang = q;
+        } catch (e) {}
+        if (!lang) {
+          try {
+            var saved = localStorage.getItem('moh23rd-lang');
+            if (saved === 'en' || copy[saved]) lang = saved;
+          } catch (e) {}
+        }
+        if (!lang) lang = 'en';
+        if (lang === 'en') return;
+        var t = copy[lang];
+        document.documentElement.lang = lang;
+        document.title = t.title;
+        var word = document.getElementById('lost-word');
+        if (word) {
+          word.textContent = t.lost;
+          word.setAttribute('aria-label', t.lostLabel);
+        }
+        var nodes = document.querySelectorAll('[data-i18n]');
+        for (var j = 0; j < nodes.length; j++) {
+          var key = nodes[j].getAttribute('data-i18n');
+          if (t[key]) nodes[j].textContent = t[key];
+        }
+        var homes = document.querySelectorAll('a[data-home]');
+        for (var k = 0; k < homes.length; k++) homes[k].href = '/portfolio/?lang=' + lang;
+        var works = document.querySelectorAll('a[data-work]');
+        for (var n = 0; n < works.length; n++) works[n].href = '/portfolio/?lang=' + lang + '#work';
+      })();
+    </script>
+  </body>
+</html>
