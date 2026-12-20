@@ -40,7 +40,6 @@ jobs:
       - name: Build the static site
         env:
           VITE_EXIFOLIO_VERSION: ${{ steps.exifolio.outputs.version }}
-          VITE_GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: npm run build
 
       - name: Update the sitemap date
