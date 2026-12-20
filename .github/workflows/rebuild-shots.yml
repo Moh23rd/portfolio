@@ -19,19 +19,7 @@ jobs:
           from pathlib import Path
           p = Path('README.md')
           text = p.read_text(encoding='utf-8')
-          section = """## Project screenshots
-
-Each project card shows a small preview image from `public/projects/` (`melo-sm.webp`, `sixfold-sm.webp`, `exifolio-sm.webp`) and opens the full image (`melo.webp`, `sixfold.webp`, `exifolio.webp`) in the large view. Do not crop the small images by hand. The script makes them from the full images, keeps the whole frame and the same proportions, and puts them on a white background.
-
-Rebuild all three small images after you change a full image:
-
-```bash
-npm run shots:rebuild
-```
-
-`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, checks the saved size, and writes the `-sm.webp` file in `public/projects/`.
-
-"""
+          section = """## Project screenshots\n\nEach project card shows a small preview image from `public/projects/` (`melo-sm.webp`, `sixfold-sm.webp`, `exifolio-sm.webp`) and opens the full image (`melo.webp`, `sixfold.webp`, `exifolio.webp`) in the large view. Do not crop the small images by hand. The script makes them from the full images, keeps the whole frame and the same proportions, and puts them on a white background.\n\nRebuild all three small images after you change a full image:\n\n```bash\nnpm run shots:rebuild\n```\n\n`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, checks the saved size, and writes the `-sm.webp` file in `public/projects/`.\n\n"""
           marker = "## Demo videos\n"
           if marker not in text:
               raise SystemExit("README marker not found")
