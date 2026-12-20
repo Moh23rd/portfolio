@@ -8,6 +8,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright-core');
+const { PROJECTS, renderShot, compareShot } = require('./project-shots.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -379,6 +380,33 @@ async function readLanguageState(page) {
         JSON.stringify(state)
       );
       await context.close();
+    }
+
+    // 7. Each small project card shot matches a fresh render of its full image.
+    {
+      const page = await browser.newPage();
+      for (const name of PROJECTS) {
+        const label = `${name} small shot matches the full image`;
+        try {
+          const fullPath = path.join(DIST, 'projects', `${name}.webp`);
+          const smallPath = path.join(DIST, 'projects', `${name}-sm.webp`);
+          if (!fs.existsSync(smallPath)) {
+            throw new Error(`Missing small image: projects/${name}-sm.webp`);
+          }
+          const expected = await renderShot(page, fullPath);
+          const result = await compareShot(page, expected, fs.readFileSync(smallPath));
+          check(
+            label,
+            result.ok,
+            result.ok
+              ? `${expected.width}x${expected.height}, mean diff ${result.meanDiff.toFixed(2)}`
+              : result.reason
+          );
+        } catch (error) {
+          check(label, false, error.message);
+        }
+      }
+      await page.close();
     }
   } catch (error) {
     fail++;

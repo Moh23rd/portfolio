@@ -36,7 +36,7 @@ The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so t
 npm run check
 ```
 
-`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the English default for first-time visitors, the French and Japanese pages, the language picker, the Share link, the app install file and contact card per language, the custom 404 page, the no-JavaScript fallback, and the search tags and sitemap. The deploy workflow runs it after the build and stops before upload if a check fails.
+`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the English default for first-time visitors, the French and Japanese pages, the language picker, the Share link, the app install file and contact card per language, the custom 404 page, the no-JavaScript fallback, the search tags and sitemap, and that each small project card shot matches its full image. The deploy workflow runs it after the build and stops before upload if a check fails.
 
 Run `npm run build` first. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary.
 
@@ -51,6 +51,8 @@ npm run shots:rebuild
 ```
 
 `scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, writes the `-sm.webp` file in `public/projects/`, and checks the saved width and height.
+
+`npm run check` rebuilds each small image in memory from its full image and compares the pixels with the built small image. A missing small image, wrong size or changed image fails the check, so the deploy stops before upload.
 
 ## Demo videos
 
