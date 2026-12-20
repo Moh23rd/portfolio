@@ -1,0 +1,39 @@
+name: Fix project thumbnails
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Rebuild small project shots from the full shots
+        run: |
+          python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          from PIL import Image
+          for name in ('melo', 'sixfold', 'exifolio'):
+              src = Image.open(f'public/projects/{name}.webp').convert('RGBA')
+              bg = Image.new('RGB', src.size, (255, 255, 255))
+              bg.paste(src, mask=src.split()[-1])
+              width = 400
+              height = round(src.height * width / src.width)
+              bg.resize((width, height), Image.LANCZOS).save(
+                  f'public/projects/{name}-sm.webp', 'WEBP', quality=82, method=6)
+              print(name, (width, height))
+          PY
+
+      - name: Commit the fixed shots and remove this workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/fix-shots.yml
+          git add public/projects/*-sm.webp
+          git commit -m "Fix cropped small project screenshots"
+          git push
