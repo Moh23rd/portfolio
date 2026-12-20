@@ -40,6 +40,18 @@ npm run check
 
 Run `npm run build` first. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary.
 
+## Project screenshots
+
+Each project card shows a small preview image from `public/projects/` (`melo-sm.webp`, `sixfold-sm.webp`, `exifolio-sm.webp`) and opens the full image (`melo.webp`, `sixfold.webp`, `exifolio.webp`) in the large view. Do not crop the small images by hand. The script makes them from the full images, keeps the whole frame and the same proportions, and puts them on a white background.
+
+Rebuild all three small images after you change a full image:
+
+```bash
+npm run shots:rebuild
+```
+
+`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, checks the saved size, and writes the `-sm.webp` file in `public/projects/`.
+
 ## Demo videos
 
 `video/` holds the tools for the 30-second demo films. The finished films are in `video/out/`: `moh23rd-demo-16x9.mp4` (landscape) and `moh23rd-demo-9x16.mp4` (portrait). Both are real captures of the site at 60 fps, with the "Pop Track 03" soundtrack (credits and licence are in `video/audio/README.md`).
