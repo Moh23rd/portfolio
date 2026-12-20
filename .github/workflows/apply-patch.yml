@@ -1,0 +1,52 @@
+name: Apply screenshot check patch
+
+on:
+  push:
+    branches: [patch-check]
+    paths:
+      - .github/workflows/apply-patch.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the patch branch
+        uses: actions/checkout@v4
+        with:
+          ref: patch-check
+          fetch-depth: 0
+
+      - name: Apply the patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .patch-tmp/chunk-0.txt .patch-tmp/chunk-1.txt .patch-tmp/chunk-2.txt .patch-tmp/chunk-3.txt .patch-tmp/chunk-4.txt .patch-tmp/chunk-5.txt | base64 -d > /tmp/scripts.tar.gz
+          echo "1477d0f65f831ef0308083119a35291c9064915c83bbe1ec6557372dadf49bd7  /tmp/scripts.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/scripts.tar.gz -C .
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("README.md")
+          s = p.read_text()
+          nl = chr(10)
+          old1 = "the no-JavaScript fallback, and the search tags and sitemap. The deploy workflow"
+          new1 = "the no-JavaScript fallback, the search tags and sitemap, and that each small project card shot matches its full image. The deploy workflow"
+          old2 = "writes the `-sm.webp` file in `public/projects/`, and checks the saved width and height." + nl + nl + "## Demo videos"
+          new2 = "writes the `-sm.webp` file in `public/projects/`, and checks the saved width and height." + nl + nl + "`npm run check` rebuilds each small image in memory from its full image and compares the pixels with the built small image. A missing small image, wrong size or changed image fails the check, so the deploy stops before upload." + nl + nl + "## Demo videos"
+          assert s.count(old1) == 1, "old1 not found"
+          assert s.count(old2) == 1, "old2 not found"
+          p.write_text(s.replace(old1, new1).replace(old2, new2))
+          PY
+          rm -rf .patch-tmp .github/workflows/apply-patch.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Check small project shots against full images"
+          git push origin HEAD:main
+
+      - name: Remove the patch branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE repos/${{ github.repository }}/git/refs/heads/patch-check
