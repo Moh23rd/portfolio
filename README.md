@@ -50,7 +50,7 @@ Rebuild all three small images after you change a full image:
 npm run shots:rebuild
 ```
 
-`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, checks the saved size, and writes the `-sm.webp` file in `public/projects/`.
+`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, writes the `-sm.webp` file in `public/projects/`, and checks the saved width and height.
 
 ## Demo videos
 
