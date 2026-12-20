@@ -85,7 +85,7 @@ Icons live in `public/icons/`. Manifest and service worker settings are in `vite
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds the site and deploys `dist/` with GitHub Pages (`actions/deploy-pages`). Pages is set to build with **GitHub Actions**.
 
-The workflow reads the latest release tag of `Moh23rd/EXIFolio` and passes it to the build as `VITE_EXIFOLIO_VERSION`, so the EXIFolio card shows the current version. Local builds fall back to `1.0.4`. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload, and passes the optional `GOATCOUNTER_CODE` repository variable to the build as `VITE_GOATCOUNTER_CODE`.
+The workflow reads the latest release tag of `Moh23rd/EXIFolio` and passes it to the build as `VITE_EXIFOLIO_VERSION`, so the EXIFolio card shows the current version. Local builds fall back to `1.0.4`. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload.
 
 ## Edit content
 
@@ -126,18 +126,6 @@ The first subset holds every Japanese character on the site and loads with the b
 `index.html` holds the page data for search engines: a `Person` block and an `ItemList` of the three projects. It also has `hreflang` links for the English, French and Japanese pages. When the visitor picks a language, the page updates the canonical URL and `og:url` to match: `?lang=fr` or `?lang=ja`, and the base URL for English. `public/sitemap.xml` lists all three language URLs with the same alternate links, and the deploy workflow sets every `<lastmod>` date to the deploy day.
 
 `public/google1806c06f5ed10d73.html` is the Google Search Console verification file. Keep it in the site, or Google may lose ownership verification. The sitemap `https://moh23rd.github.io/portfolio/sitemap.xml` is submitted in Google Search Console. After big changes, use **URL Inspection → Request indexing** there.
-
-## Visit counts
-
-Visit counts use [GoatCounter](https://www.goatcounter.com/) (open source, no cookies, no personal data). The script stays off by default and turns on only when a GoatCounter site code is present at build time.
-
-To turn it on:
-
-1. Create a free GoatCounter site at https://www.goatcounter.com/signup and pick a site code (for example `moh23rd`). Your dashboard is then `https://<code>.goatcounter.com`.
-2. In the GitHub repo, open **Settings → Secrets and variables → Actions → Variables**, and add a repository variable named `GOATCOUNTER_CODE` with your site code.
-3. Run the deploy workflow (push to `main` or use **Run workflow**).
-
-`src/main.jsx` loads `https://gc.zgo.at/count.js` with the GoatCounter URL for your code when `VITE_GOATCOUNTER_CODE` is set. Without the variable, the page makes no request to GoatCounter. The dashboard shows page views, referrers, browsers and countries. GoatCounter's hosted service is free for reasonable public use, including a personal site.
 
 ## Credits and licences
 
