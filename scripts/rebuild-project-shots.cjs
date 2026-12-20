@@ -16,7 +16,7 @@ const QUALITY = 0.82;
 const PREFIX = 'data:image/webp;base64,';
 const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
 
-async function rebuild(page, name) {
+async function render(page, name) {
   const srcPath = path.join(DIR, `${name}.webp`);
   if (!fs.existsSync(srcPath)) throw new Error(`Missing full image: ${srcPath}`);
   const source = fs.readFileSync(srcPath).toString('base64');
@@ -38,43 +38,26 @@ async function rebuild(page, name) {
       ctx.imageSmoothingQuality = 'high';
       // Draw the whole frame and keep the aspect ratio, so nothing is cropped.
       ctx.drawImage(img, 0, 0, width, height);
-      return {
-        dataUrl: canvas.toDataURL('image/webp', quality),
-        width,
-        height,
-        srcWidth: img.naturalWidth,
-        srcHeight: img.naturalHeight,
-      };
+      const dataUrl = canvas.toDataURL('image/webp', quality);
+      if (!dataUrl.startsWith('data:image/webp;base64,')) {
+        throw new Error('This browser cannot write WebP images');
+      }
+      // Decode the new image to confirm it kept the intended size.
+      const check = new Image();
+      check.src = dataUrl;
+      await check.decode();
+      if (check.naturalWidth !== width || check.naturalHeight !== height) {
+        throw new Error(`New image is ${check.naturalWidth}x${check.naturalHeight}, expected ${width}x${height}`);
+      }
+      return { dataUrl, width, height, srcWidth: img.naturalWidth, srcHeight: img.naturalHeight };
     },
     { source, width: WIDTH, quality: QUALITY }
   );
-  if (!shot.dataUrl.startsWith(PREFIX)) {
-    throw new Error('This browser cannot write WebP images');
-  }
-
-  const data = Buffer.from(shot.dataUrl.slice(PREFIX.length), 'base64');
-  const outPath = path.join(DIR, `${name}-sm.webp`);
-  fs.writeFileSync(outPath, data);
-
-  // Read the saved file back and confirm the size and frame are as expected.
-  const check = await page.evaluate(
-    async ({ base64, width, height }) => {
-      const img = new Image();
-      img.src = `data:image/webp;base64,${base64}`;
-      await img.decode();
-      return { width: img.naturalWidth, height: img.naturalHeight, wantedWidth: width, wantedHeight: height };
-    },
-    { base64: data.toString('base64'), width: shot.width, height: shot.height }
-  );
-  if (check.width !== check.wantedWidth || check.height !== check.wantedHeight) {
-    throw new Error(
-      `${path.basename(outPath)} is ${check.width}x${check.height}, expected ${check.wantedWidth}x${check.wantedHeight}`
-    );
-  }
-
   return {
     name: `${name}-sm.webp`,
-    bytes: data.length,
+    source: name,
+    path: path.join(DIR, `${name}-sm.webp`),
+    data: Buffer.from(shot.dataUrl.slice(PREFIX.length), 'base64'),
     width: shot.width,
     height: shot.height,
     srcWidth: shot.srcWidth,
@@ -94,10 +77,13 @@ async function rebuild(page, name) {
     browser = await chromium.launch(launchOptions);
     const page = await browser.newPage();
 
-    for (const name of PROJECTS) {
-      const result = await rebuild(page, name);
+    // Render every image first, so a failure does not leave a mixed set.
+    const shots = [];
+    for (const name of PROJECTS) shots.push(await render(page, name));
+    for (const shot of shots) {
+      fs.writeFileSync(shot.path, shot.data);
       console.log(
-        `${result.name}  ${result.width}x${result.height}  ${kb(result.bytes)}  (from ${name}.webp ${result.srcWidth}x${result.srcHeight})`
+        `${shot.name}  ${shot.width}x${shot.height}  ${kb(shot.data.length)}  (from ${shot.source}.webp ${shot.srcWidth}x${shot.srcHeight})`
       );
     }
   } catch (error) {
