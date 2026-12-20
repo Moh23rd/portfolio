@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "node scripts/check-site.cjs",
+    "shots:rebuild": "node scripts/rebuild-project-shots.cjs",
     "demo:rebuild": "node video/rebuild.cjs"
   },
   "dependencies": {
