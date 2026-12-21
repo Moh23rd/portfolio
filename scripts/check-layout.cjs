@@ -3,7 +3,10 @@
 //   npm run build && npm run layout:check
 // Checks the Latest Updates cards at phone, landscape, tablet and desktop
 // widths, checks that the fixed section pill never covers Contact controls,
-// and checks that each project page shows its outcome line without overflow.
+// checks that each project page shows its outcome line without overflow, and
+// checks that project hero, lead text, details rows, buttons, highlights,
+// next-project cards and footer controls stay inside the page without overlap
+// at phone, tablet, landscape and desktop widths.
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -213,6 +216,393 @@ function readHighlights() {
   };
 }
 
+function readProjectLayout() {
+  const issues = [];
+  const rect = (el) => el.getBoundingClientRect();
+  const visible = (el) => {
+    if (!el) return false;
+    const r = rect(el);
+    return r.width > 0 && r.height > 0;
+  };
+  const overlaps = (a, b, tol = 0.5) =>
+    a.left < b.right - tol &&
+    a.right > b.left + tol &&
+    a.top < b.bottom - tol &&
+    a.bottom > b.top + tol;
+  const inside = (a, b, tol = 0.5) =>
+    a.left >= b.left - tol &&
+    a.right <= b.right + tol &&
+    a.top >= b.top - tol &&
+    a.bottom <= b.bottom + tol;
+  const label = (el) => {
+    const text = el.getAttribute('aria-label') || el.innerText || el.className || el.tagName;
+    return (
+      String(text).replace(/\s+/g, ' ').trim().slice(0, 28) || el.tagName.toLowerCase()
+    );
+  };
+  const one = (selector, root = document) => root.querySelector(selector);
+  const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const inView = (el, area) => {
+    if (!visible(el)) return;
+    const r = rect(el);
+    if (r.left < -0.5 || r.right > window.innerWidth + 0.5) {
+      issues.push(
+        `${area}: "${label(el)}" leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(
+          1
+        )})`
+      );
+    }
+  };
+  const fits = (el, area) => {
+    if (el && el.scrollWidth > el.clientWidth + 1) {
+      issues.push(
+        `${area}: "${label(el)}" overflows its box (${el.scrollWidth} > ${el.clientWidth})`
+      );
+    }
+  };
+  const staysIn = (child, parent, area) => {
+    if (!visible(child) || !visible(parent)) return;
+    if (!inside(rect(child), rect(parent))) {
+      issues.push(`${area}: "${label(child)}" sticks out of "${label(parent)}"`);
+    }
+  };
+  const noOverlap = (els, area) => {
+    const list = els.filter(visible);
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        if (overlaps(rect(list[i]), rect(list[j]))) {
+          issues.push(`${area}: "${label(list[i])}" overlaps "${label(list[j])}"`);
+        }
+      }
+    }
+  };
+
+  if (document.documentElement.scrollWidth > window.innerWidth + 0.5) {
+    issues.push(
+      `page: horizontal overflow of ${(
+        document.documentElement.scrollWidth - window.innerWidth
+      ).toFixed(1)}px`
+    );
+  }
+
+  const blocks = [
+    ['.hero-top', 'header'],
+    ['.project-crumbs', 'breadcrumbs'],
+    ['.project-crumbs ol', 'breadcrumbs'],
+    ['.project-hero__grid', 'hero'],
+    ['.project-hero__text', 'hero'],
+    ['.project-hero__shot', 'hero'],
+    ['.project-hero__actions', 'buttons'],
+    ['.project-details', 'lead'],
+    ['.project-details .poster-top', 'lead'],
+    ['.project-details__title', 'lead'],
+    ['.project-details__lead', 'lead'],
+    ['.project-details__grid', 'details'],
+    ['.project-highlights', 'details'],
+    ['.project-facts', 'details'],
+    ['.project-facts__list', 'details'],
+    ['.project-more', 'cards'],
+    ['.project-more .poster-top', 'cards'],
+    ['.project-more__title', 'cards'],
+    ['.project-more__grid', 'cards'],
+    ['.project-more__actions', 'buttons'],
+    ['.site-footer', 'footer'],
+    ['.site-footer__actions', 'footer'],
+  ];
+  for (const [selector, area] of blocks) {
+    const el = one(selector);
+    if (!el) issues.push(`${area}: missing ${selector}`);
+    else inView(el, `${area} ${selector}`);
+  }
+
+  // Header: brand, label and language picker stay apart and in the page.
+  const heroTop = one('.hero-top');
+  if (heroTop) {
+    const kids = all(':scope > *', heroTop);
+    noOverlap(kids, 'header');
+    for (const kid of kids) inView(kid, 'header');
+  }
+  for (const selector of ['.brand', '.hero-top__label']) {
+    const el = one(selector);
+    if (!el) issues.push(`header: missing ${selector}`);
+    else {
+      inView(el, 'header');
+      fits(el, 'header');
+    }
+  }
+  const heroTopActions = one('.hero-top__actions');
+  if (heroTopActions) {
+    const kids = all(':scope > *', heroTopActions);
+    if (!kids.length) issues.push('header: missing language picker');
+    noOverlap(kids, 'header');
+    for (const kid of kids) {
+      staysIn(kid, heroTopActions, 'header');
+      inView(kid, 'header');
+    }
+    for (const pill of all('.lang-pill', heroTopActions)) {
+      staysIn(pill, heroTopActions, 'header');
+      inView(pill, 'header');
+      fits(pill, 'header');
+    }
+  }
+
+  const crumbs = one('.project-crumbs');
+  if (crumbs) {
+    const items = all('li', crumbs);
+    if (!items.length) issues.push('breadcrumbs: missing links');
+    noOverlap(items, 'breadcrumbs');
+    for (const item of items) {
+      staysIn(item, crumbs, 'breadcrumbs');
+      inView(item, 'breadcrumbs');
+      fits(item, 'breadcrumbs');
+    }
+  }
+
+  // Hero: text column and screenshot panel stay apart; every text block and
+  // action inside the column fits without touching a neighbour.
+  const heroText = one('.project-hero__text');
+  const heroShot = one('.project-hero__shot');
+  if (heroText && heroShot && overlaps(rect(heroText), rect(heroShot))) {
+    issues.push('hero: text column overlaps the screenshot panel');
+  }
+  if (heroText) {
+    const kids = all(':scope > *', heroText);
+    noOverlap(kids, 'hero');
+    for (const kid of kids) {
+      staysIn(kid, heroText, 'hero');
+      inView(kid, 'hero');
+    }
+    for (const selector of ['.project-hero__tagline', '.project-hero__outcome', '.project-hero__meta']) {
+      const el = one(selector, heroText);
+      if (!el) {
+        issues.push(`hero: missing ${selector}`);
+        continue;
+      }
+      fits(el, 'hero');
+      staysIn(el, heroText, 'hero');
+    }
+    for (const kicker of all('.kicker', heroText)) {
+      fits(kicker, 'hero');
+      inView(kicker, 'hero');
+    }
+  }
+  if (heroShot) {
+    for (const selector of ['img', '.shot-expand']) {
+      const el = one(selector, heroShot);
+      if (!el) {
+        issues.push(`hero: missing screenshot ${selector}`);
+        continue;
+      }
+      staysIn(el, heroShot, 'hero');
+      inView(el, 'hero');
+    }
+  }
+
+  let buttons = 0;
+  const heroActions = one('.project-hero__actions');
+  if (heroActions) {
+    const items = all(':scope > *', heroActions);
+    buttons += items.length;
+    if (items.length < 3) {
+      issues.push(`buttons: hero has ${items.length} actions, expected at least 3`);
+    }
+    noOverlap(items, 'buttons');
+    for (const btn of items) {
+      staysIn(btn, heroActions, 'buttons');
+      inView(btn, 'buttons');
+      fits(btn, 'buttons');
+      for (const inner of all(':scope > *', btn)) staysIn(inner, btn, 'buttons');
+    }
+  }
+
+  // Lead text and detail rows: title, lead and grid do not overlap; fact
+  // labels and values stay inside their row and each row follows the last.
+  const detailsSection = one('.project-details');
+  const detailsTitle = one('.project-details__title');
+  const lead = one('.project-details__lead');
+  const detailsGrid = one('.project-details__grid');
+  if (detailsTitle && lead && overlaps(rect(detailsTitle), rect(lead))) {
+    issues.push('lead: title overlaps the lead text');
+  }
+  if (lead && detailsGrid && overlaps(rect(lead), rect(detailsGrid))) {
+    issues.push('lead: lead text overlaps the details grid');
+  }
+  for (const [selector, el] of [
+    ['.project-details__title', detailsTitle],
+    ['.project-details__lead', lead],
+  ]) {
+    if (!el) {
+      issues.push(`lead: missing ${selector}`);
+      continue;
+    }
+    fits(el, 'lead');
+    inView(el, 'lead');
+    staysIn(el, detailsSection, 'lead');
+  }
+  const detailsTop = one('.project-details .poster-top');
+  if (detailsTop) {
+    const kids = all(':scope > *', detailsTop);
+    noOverlap(kids, 'lead');
+    for (const kid of kids) {
+      fits(kid, 'lead');
+      inView(kid, 'lead');
+      staysIn(kid, detailsTop, 'lead');
+    }
+  }
+  const highlights = one('.project-highlights');
+  const facts = one('.project-facts');
+  if (highlights && facts && overlaps(rect(highlights), rect(facts))) {
+    issues.push('details: highlights overlap the facts table');
+  }
+  for (const column of [highlights, facts]) {
+    if (!column) continue;
+    const columnLabel = one('.project-details__label', column);
+    if (!columnLabel) {
+      issues.push(`details: missing column label in ${label(column)}`);
+      continue;
+    }
+    fits(columnLabel, 'details');
+    inView(columnLabel, 'details');
+    staysIn(columnLabel, column, 'details');
+  }
+  const factsList = one('.project-facts__list');
+  if (factsList) fits(factsList, 'details');
+  const factRows = all('.project-facts__list > div');
+  if (factRows.length !== 4) {
+    issues.push(`details: expected 4 detail rows, found ${factRows.length}`);
+  }
+  for (let i = 0; i < factRows.length; i++) {
+    const row = factRows[i];
+    const dt = one('dt', row);
+    const dd = one('dd', row);
+    if (!dt || !dd) {
+      issues.push(`details: row ${i + 1} is missing its label or value`);
+      continue;
+    }
+    if (overlaps(rect(dt), rect(dd))) {
+      issues.push(`details: row ${i + 1} "${label(dt)}" overlaps "${label(dd)}"`);
+    }
+    for (const cell of [dt, dd]) {
+      staysIn(cell, row, 'details');
+      inView(cell, 'details');
+      fits(cell, 'details');
+    }
+    staysIn(row, factsList, 'details');
+    if (i > 0 && overlaps(rect(factRows[i - 1]), rect(row))) {
+      issues.push(`details: rows ${i} and ${i + 1} overlap`);
+    }
+  }
+
+  // Next-project cards: title, cards and action buttons do not collide; each
+  // card keeps its number, arrow, name and description inside its border.
+  const moreTitle = one('.project-more__title');
+  const moreGrid = one('.project-more__grid');
+  const moreActions = one('.project-more__actions');
+  const moreFooter = one('.project-more .site-footer');
+  if (moreTitle && moreGrid && overlaps(rect(moreTitle), rect(moreGrid))) {
+    issues.push('cards: title overlaps the card grid');
+  }
+  if (moreGrid && moreActions && overlaps(rect(moreGrid), rect(moreActions))) {
+    issues.push('cards: card grid overlaps the action buttons');
+  }
+  if (moreActions && moreFooter && overlaps(rect(moreActions), rect(moreFooter))) {
+    issues.push('cards: action buttons overlap the footer');
+  }
+  if (moreTitle) fits(moreTitle, 'cards');
+  const moreTop = one('.project-more .poster-top');
+  if (moreTop) {
+    const kids = all(':scope > *', moreTop);
+    noOverlap(kids, 'cards');
+    for (const kid of kids) {
+      fits(kid, 'cards');
+      inView(kid, 'cards');
+      staysIn(kid, moreTop, 'cards');
+    }
+  }
+  if (moreGrid) fits(moreGrid, 'cards');
+  const cards = all('.project-more__card');
+  if (cards.length !== 2) {
+    issues.push(`cards: expected 2 next-project cards, found ${cards.length}`);
+  }
+  for (let i = 0; i < cards.length; i++) {
+    const card = cards[i];
+    staysIn(card, moreGrid, 'cards');
+    inView(card, 'cards');
+    fits(card, 'cards');
+    const parts = [
+      ['.project-more__num', one('.project-more__num', card)],
+      ['.project-more__arrow', one('.project-more__arrow', card)],
+      ['.project-more__name', one('.project-more__name', card)],
+      ['.project-more__desc', one('.project-more__desc', card)],
+    ];
+    for (const [selector, part] of parts) {
+      if (!part) {
+        issues.push(`cards: card ${i + 1} is missing ${selector}`);
+        continue;
+      }
+      staysIn(part, card, 'cards');
+      inView(part, 'cards');
+      fits(part, 'cards');
+    }
+    noOverlap(
+      parts.map(([, part]) => part).filter(Boolean),
+      `cards: card ${i + 1}`
+    );
+    if (i > 0 && overlaps(rect(cards[i - 1]), rect(card))) {
+      issues.push(`cards: next-project cards ${i} and ${i + 1} overlap`);
+    }
+  }
+  if (moreActions) {
+    const items = all(':scope > *', moreActions);
+    buttons += items.length;
+    if (items.length !== 2) {
+      issues.push(`buttons: expected 2 next-project actions, found ${items.length}`);
+    }
+    noOverlap(items, 'buttons');
+    for (const btn of items) {
+      staysIn(btn, moreActions, 'buttons');
+      inView(btn, 'buttons');
+      fits(btn, 'buttons');
+      for (const inner of all(':scope > *', btn)) staysIn(inner, btn, 'buttons');
+    }
+  }
+
+  // Footer: text chunks, motion toggle and back-to-top control stay in the
+  // footer without touching each other or leaving the page.
+  const footer = one('.site-footer');
+  if (footer) {
+    const kids = all(':scope > *', footer);
+    noOverlap(kids, 'footer');
+    for (const kid of kids) {
+      staysIn(kid, footer, 'footer');
+      inView(kid, 'footer');
+    }
+    for (const chunk of all('.site-footer__chunk', footer)) {
+      staysIn(chunk, footer, 'footer');
+      inView(chunk, 'footer');
+    }
+    const footerActions = one('.site-footer__actions', footer);
+    if (footerActions) {
+      const items = all(':scope > *', footerActions);
+      buttons += items.length;
+      if (items.length !== 2) {
+        issues.push(`footer: expected 2 footer controls, found ${items.length}`);
+      }
+      noOverlap(items, 'footer');
+      for (const control of items) {
+        staysIn(control, footerActions, 'footer');
+        inView(control, 'footer');
+        fits(control, 'footer');
+        for (const inner of all(':scope > *', control)) {
+          staysIn(inner, control, 'footer');
+        }
+      }
+    }
+  }
+
+  return { issues, facts: factRows.length, cards: cards.length, buttons };
+}
+
 (async () => {
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
   let browser;
@@ -349,9 +739,10 @@ function readHighlights() {
     }
     await pageContext.close();
 
-    // Project highlights: every row keeps its text centered with the number
-    // badge and stays inside the page at phone, tablet, landscape and desktop
-    // widths.
+    // Project pages: every highlight row keeps its text centered with the
+    // number badge, and the rest of the page (hero, lead text, detail rows,
+    // buttons, next-project cards and footer controls) stays inside the page
+    // without overlap at phone, tablet, landscape and desktop widths.
     for (const vp of VIEWPORTS) {
       const context = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
@@ -360,6 +751,7 @@ function readHighlights() {
         deviceScaleFactor: 1,
         locale: 'en-US',
         serviceWorkers: 'block',
+        reducedMotion: 'reduce',
       });
       const page = await context.newPage();
       for (const lang of LANGS) {
@@ -374,7 +766,15 @@ function readHighlights() {
           });
           await page.waitForSelector('.project-highlights__list li', { timeout: 15000 });
           await page.evaluate(() => document.fonts && document.fonts.ready);
+          // Wait for the entrance animations to settle so boxes are measured
+          // in their final positions.
+          await page.evaluate(() =>
+            Promise.all(
+              document.getAnimations().map((animation) => animation.finished.catch(() => {}))
+            )
+          );
           const info = await page.evaluate(readHighlights);
+          const layout = await page.evaluate(readProjectLayout);
           page.off('pageerror', onError);
           const items = info.items || [];
           const centered =
@@ -421,6 +821,19 @@ function readHighlights() {
                 : `overflow: page ${info.pageOverflow}, list ${info.listOverflow}, block in view ${info.blockInView}${
                     rowIssues.length ? `, rows ${rowIssues.join('; ')}` : ''
                   }`
+            }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
+          );
+          const layoutIssues = (layout && layout.issues) || [];
+          const shownIssues = layoutIssues.slice(0, 5).join('; ');
+          check(
+            `Project page content fits without overlap on ${lang}/${id} at ${vp.name}`,
+            layoutIssues.length === 0 && layout.facts === 4 && layout.cards === 2 && errors.length === 0,
+            `${
+              layoutIssues.length
+                ? `${layoutIssues.length} issue(s): ${shownIssues}${
+                    layoutIssues.length > 5 ? '; ...' : ''
+                  }`
+                : `${layout.facts} detail rows, ${layout.cards} next-project cards and ${layout.buttons} buttons fit`
             }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
           );
         }
