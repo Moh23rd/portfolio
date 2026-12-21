@@ -2679,7 +2679,7 @@ html[lang='ja'] .project-hero__outcome {
 }
 .project-highlights__list li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: clamp(12px, 1.4vw, 18px);
   padding: clamp(12px, 1.6vw, 18px) 0;
   border-bottom: 2px dashed rgba(15, 15, 13, 0.22);
