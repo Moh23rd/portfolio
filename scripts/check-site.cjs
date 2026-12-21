@@ -882,7 +882,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           : null;
       });
       check(
-        'Sixfold home card has Get the app and Play in browser links',
+        'Sixfold home card has Get the app and no Play in browser link',
         Boolean(
           sixfold?.download &&
             sixfold?.live &&
@@ -891,11 +891,12 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
                 action.href === sixfold.download &&
                 action.text.toLowerCase().includes(STRINGS.en.work.getApp.toLowerCase())
             ) &&
-            sixfoldCard?.some(
+            !sixfoldCard?.some(
               (action) =>
                 action.href === sixfold.live &&
                 action.text.toLowerCase().includes(STRINGS.en.work.play.toLowerCase())
-            )
+            ) &&
+            sixfoldCard?.some((action) => action.href === sixfold.href)
         ),
         JSON.stringify(sixfoldCard)
       );

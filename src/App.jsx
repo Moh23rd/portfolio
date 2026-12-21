@@ -129,6 +129,14 @@ const IconGame = (p) => (
     </g>
   </Svg>
 );
+// Lucide tv-minimal-play (ISC licence).
+const IconAnime = (p) => (
+  <Svg {...p}>
+    <rect width="20" height="14" x="2" y="3" rx="2" />
+    <path d="M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z" />
+    <path d="M7 21h10" />
+  </Svg>
+);
 
 // Section icons from Lucide (ISC licence): user-round, heart, briefcase.
 const IconUser = (p) => (
@@ -454,7 +462,6 @@ function formatUpdated(lang) {
 }
 
 const HOBBIES = [
-  { key: 'photography', tone: 'red' },
   { key: 'soccer', tone: 'green' },
   { key: 'reading', tone: 'yellow' },
   { key: 'coding', tone: 'ink' },
@@ -1011,29 +1018,54 @@ function Favourites({ copy }) {
 
       <div className="fav-grid">
         {FAVOURITES.map((fav, i) => {
-          const book = fav.id === 'book';
+          const meta =
+            {
+              book: {
+                card: 'fav-card--red',
+                Icon: IconBook,
+                kicker: copy.favourites.bookKicker,
+                tag: copy.favourites.bookTag,
+                by: copy.favourites.bookBy,
+              },
+              game: {
+                card: 'fav-card--ink',
+                Icon: IconGame,
+                kicker: copy.favourites.gameKicker,
+                tag: copy.favourites.gameTag,
+              },
+              anime: {
+                card: 'fav-card--green',
+                Icon: IconAnime,
+                kicker: copy.favourites.animeKicker,
+                tag: copy.favourites.animeTag,
+              },
+            }[fav.id] || {
+              card: 'fav-card--ink',
+              Icon: IconGame,
+              kicker: copy.favourites.gameKicker,
+              tag: copy.favourites.gameTag,
+            };
+          const FavIcon = meta.Icon;
           return (
             <div className="fav-cell reveal" style={{ '--i': i }} key={fav.id}>
               <a
-                className={`fav-card ${book ? 'fav-card--red' : 'fav-card--ink'}`}
+                className={`fav-card ${meta.card}`}
                 href={fav.href}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <div className="fav-card__top">
                   <Kicker>
-                    0{i + 1} <Dot /> {book ? copy.favourites.bookKicker : copy.favourites.gameKicker}
+                    0{i + 1} <Dot /> {meta.kicker}
                   </Kicker>
                   <ArrowButton className="fav-card__icon">
-                    {book ? <IconBook size={22} /> : <IconGame size={22} />}
+                    <FavIcon size={22} />
                   </ArrowButton>
                 </div>
                 <h3 className="fav-card__title">{fav.name}</h3>
                 <p className="fav-card__foot">
-                  <span className="fav-card__tag">
-                    {book ? copy.favourites.bookTag : copy.favourites.gameTag}
-                  </span>
-                  {book && <span className="fav-card__by">{copy.favourites.bookBy}</span>}
+                  <span className="fav-card__tag">{meta.tag}</span>
+                  {meta.by && <span className="fav-card__by">{meta.by}</span>}
                 </p>
                 <span className="sr-only">{copy.favourites.external}</span>
               </a>
@@ -1240,7 +1272,9 @@ function Work({ copy, lang }) {
                       </ArrowButton>
                     </a>
                   )}
-                  {p.live && (
+                  {/* The home card stays short: Play in browser lives on the
+                      project page only. */}
+                  {p.live && p.liveKind !== 'play' && (
                     <a
                       className={`project-card__cta ${
                         p.download ? 'project-card__cta--ghost' : 'project-card__cta--primary'

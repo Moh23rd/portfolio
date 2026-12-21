@@ -1159,9 +1159,19 @@ html[lang='ja'] .hero-top__label {
 
 .fav-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(16px, 2.2vw, 28px);
   margin-top: clamp(32px, 4.4vw, 56px);
+}
+
+/* Two columns on medium screens. A third card sits across the full width. */
+@media (max-width: 1079px) {
+  .fav-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fav-cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The wrapper takes the reveal fade and rise; the card keeps its own
@@ -1206,6 +1216,17 @@ html[lang='ja'] .hero-top__label {
 .fav-card--ink .fav-card__title {
   color: var(--green);
 }
+.fav-card--green {
+  background: var(--green);
+  color: var(--ink);
+}
+.fav-card--green .fav-card__title {
+  color: var(--ink);
+}
+.fav-card--green .fav-card__icon {
+  background: var(--ink);
+  color: var(--green);
+}
 
 .fav-card__top {
   display: flex;
@@ -1228,10 +1249,11 @@ html[lang='ja'] .hero-top__label {
 .fav-card__title {
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(2.2rem, 4.3vw, 4.4rem);
+  font-size: clamp(1.85rem, 3.15vw, 3.3rem);
   line-height: 0.92;
   letter-spacing: -0.005em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .fav-card__foot {
@@ -2646,6 +2668,9 @@ html[lang='ja'] .project-more__num {
   }
   .fav-grid {
     grid-template-columns: 1fr;
+  }
+  .fav-cell:last-child:nth-child(odd) {
+    grid-column: auto;
   }
   .hero-top__label {
     display: none;

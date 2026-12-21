@@ -51,7 +51,6 @@ export const STRINGS = {
       buildWithLabel: 'I build with',
       hobbiesLabel: 'Hobbies',
       hobbies: {
-        photography: 'Photography',
         soccer: 'Soccer',
         reading: 'Reading',
         coding: 'Coding',
@@ -64,14 +63,16 @@ export const STRINGS = {
     },
     favourites: {
       kicker: 'Favourites',
-      muted: 'Books & games',
+      muted: 'Books, games & anime',
       poster: 'FAVS',
       posterLabel: 'Favourites',
       bookKicker: 'Book series',
       gameKicker: 'Game',
+      animeKicker: 'Anime',
       bookTag: 'Favourite book series',
       bookBy: 'by Cassandra Clare',
       gameTag: 'Favourite game',
+      animeTag: 'Favourite anime',
       external: ' (official website, opens in a new tab)',
     },
     work: {
@@ -276,7 +277,6 @@ export const STRINGS = {
       buildWithLabel: 'Je crée avec',
       hobbiesLabel: 'Loisirs',
       hobbies: {
-        photography: 'Photographie',
         soccer: 'Football',
         reading: 'Lecture',
         coding: 'Code',
@@ -289,14 +289,16 @@ export const STRINGS = {
     },
     favourites: {
       kicker: 'Favoris',
-      muted: 'Livres et jeux',
+      muted: 'Livres, jeux et animés',
       poster: 'FAVORIS',
       posterLabel: 'Favoris',
       bookKicker: 'Série de livres',
       gameKicker: 'Jeu',
+      animeKicker: 'Animé',
       bookTag: 'Série de livres préférée',
       bookBy: 'de Cassandra Clare',
       gameTag: 'Jeu préféré',
+      animeTag: 'Animé préféré',
       external: " (site officiel, s'ouvre dans un nouvel onglet)",
     },
     work: {
@@ -501,7 +503,6 @@ export const STRINGS = {
       buildWithLabel: '開発に使う技術',
       hobbiesLabel: '趣味',
       hobbies: {
-        photography: '写真',
         soccer: 'サッカー',
         reading: '読書',
         coding: 'プログラミング',
@@ -514,14 +515,16 @@ export const STRINGS = {
     },
     favourites: {
       kicker: 'お気に入り',
-      muted: '本とゲーム',
+      muted: '本・ゲーム・アニメ',
       poster: 'お気に入り',
       posterLabel: 'お気に入り',
       bookKicker: '小説シリーズ',
       gameKicker: 'ゲーム',
+      animeKicker: 'アニメ',
       bookTag: 'お気に入りの小説シリーズ',
       bookBy: 'カサンドラ・クレア 著',
       gameTag: 'お気に入りのゲーム',
+      animeTag: 'お気に入りのアニメ',
       external: '（公式サイト、新しいタブで開きます）',
     },
     work: {
