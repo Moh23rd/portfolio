@@ -28,7 +28,12 @@ export function initialReducedMotion() {
 
 export function applyReducedMotion(reduced) {
   if (typeof document !== 'undefined') {
-    document.documentElement.classList.toggle('reduce-motion', Boolean(reduced));
+    const root = document.documentElement;
+    const on = Boolean(reduced);
+    root.classList.toggle('reduce-motion', on);
+    // The system setting can ask for less motion. This class records a clear
+    // "off" choice so the page can still run all its motion.
+    root.classList.toggle('motion-off', !on);
   }
 }
 

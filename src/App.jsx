@@ -178,13 +178,16 @@ const TEAR_PATH =
 // The path fills well below its 92-unit box. The edge drifts up a few pixels on
 // scroll, and the extra fill keeps the bottom closed (no hairline gap).
 
-function TornEdge({ fill, shade }) {
+function TornEdge({ fill, shade, reduceMotion = false }) {
   const ref = useRef(null);
 
   useEffect(() => {
     const svg = ref.current;
     if (!svg) return;
-    if (motionIsReduced()) return;
+    if (reduceMotion) {
+      svg.style.transform = '';
+      return undefined;
+    }
 
     let raf = 0;
     const update = () => {
@@ -208,7 +211,8 @@ function TornEdge({ fill, shade }) {
       window.removeEventListener('resize', onScroll);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, []);
+    return undefined;
+  }, [reduceMotion]);
 
   return (
     <div className="tear" aria-hidden="true">
@@ -876,7 +880,7 @@ function Brand({ href, label, external = false }) {
   );
 }
 
-function Hero({ copy, lang, onLangChange }) {
+function Hero({ copy, lang, onLangChange, reduceMotion }) {
   return (
     <section className="hero" id="top">
       <header className="hero-top">
@@ -927,7 +931,7 @@ function Hero({ copy, lang, onLangChange }) {
         </div>
       </div>
 
-      <TornEdge fill="var(--cream)" shade="var(--cream-deep)" />
+      <TornEdge fill="var(--cream)" shade="var(--cream-deep)" reduceMotion={reduceMotion} />
     </section>
   );
 }
@@ -1603,7 +1607,7 @@ function SiteFooter({ copy, lang, className = '', reduceMotion = false, onToggle
 function Contact({ copy, lang, reduceMotion, onToggleMotion }) {
   return (
     <section className="section contact" id="contact">
-      <TornEdge fill="var(--red)" shade="var(--red-deep)" />
+      <TornEdge fill="var(--red)" shade="var(--red-deep)" reduceMotion={reduceMotion} />
 
       <div className="poster-top">
         <Kicker>
@@ -1824,7 +1828,7 @@ function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggle
           </figure>
         </div>
 
-        <TornEdge fill="var(--cream)" shade="var(--cream-deep)" />
+        <TornEdge fill="var(--cream)" shade="var(--cream-deep)" reduceMotion={reduceMotion} />
       </section>
 
       <section className="section project-details" id="details">
@@ -1955,6 +1959,8 @@ export default function App() {
   // current copy and project from a ref instead of its closure.
   const routeRef = useRef({ copy, project });
   routeRef.current = { copy, project };
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   const toggleReducedMotion = () => {
     setReduceMotion((current) => {
@@ -2251,8 +2257,12 @@ export default function App() {
 
     // Back and Forward swap the page in place and restore the saved scroll.
     const onPop = (event) => {
+      const nextPathname = window.location.pathname;
+      // A link to a section on the same page (or hash Back/Forward) changes
+      // only the hash. Leave it to the browser so CSS smooth scrolling runs.
+      if (nextPathname === pathnameRef.current) return;
       finish();
-      setPathname(window.location.pathname);
+      setPathname(nextPathname);
       setLang(initialLang(base));
       const saved =
         event.state && typeof event.state.mohScroll === 'number' ? event.state.mohScroll : null;
@@ -2390,7 +2400,7 @@ export default function App() {
   useEffect(() => {
     const items = Array.from(document.querySelectorAll('.reveal'));
     if (!items.length || !('IntersectionObserver' in window)) return;
-    if (motionIsReduced()) return;
+    if (reduceMotion) return;
 
     let armed = false;
     let waiting = 0;
@@ -2404,6 +2414,10 @@ export default function App() {
       window.removeEventListener('scroll', onScroll);
       if (settle) window.clearTimeout(settle);
       settle = 0;
+      // Items that never came into view stay visible if motion changes.
+      items.forEach((el) => {
+        if (!el.classList.contains('is-in')) el.classList.remove('reveal--armed');
+      });
     };
     const show = (el) => {
       if (el.classList.contains('is-in')) return;
@@ -2467,7 +2481,7 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', onScroll, { passive: true });
     return teardown;
-  }, [pathname]);
+  }, [pathname, reduceMotion]);
 
   return (
     <>
@@ -2493,7 +2507,7 @@ export default function App() {
           />
         ) : (
           <>
-            <Hero copy={copy} lang={lang} onLangChange={changeLang} />
+            <Hero copy={copy} lang={lang} onLangChange={changeLang} reduceMotion={reduceMotion} />
             <About copy={copy} />
             <Ticker copy={copy} />
             <Favourites copy={copy} />
