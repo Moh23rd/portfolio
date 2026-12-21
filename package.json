@@ -14,12 +14,12 @@
     "demo:rebuild": "node video/rebuild.cjs"
   },
   "dependencies": {
-    "preact": "^10.29.8"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
     "playwright-core": "^1.66.1",
-    "vite": "^6.3.5",
+    "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0"
   }
 }
