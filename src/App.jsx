@@ -19,6 +19,13 @@ import {
   siteUrlForLang,
 } from './data.js';
 import { LANGS, STRINGS, LANG_STORAGE_KEY, fill, initialLang } from './i18n.js';
+import {
+  MOTION_STORAGE_KEY,
+  applyReducedMotion,
+  initialReducedMotion,
+  motionIsReduced,
+  saveReducedMotion,
+} from './motion.js';
 
 /* ---------- Icons (thin outline, 1.7 stroke) ---------- */
 
@@ -177,8 +184,7 @@ function TornEdge({ fill, shade }) {
   useEffect(() => {
     const svg = ref.current;
     if (!svg) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduced.matches) return;
+    if (motionIsReduced()) return;
 
     let raf = 0;
     const update = () => {
@@ -484,6 +490,8 @@ function SectionNav({ copy }) {
   // section stays lit until the next one reaches the line, so the pill keeps
   // a section through the ticker too. No link is lit while the hero is shown.
   const [nav, setNav] = useState({ id: '', index: 0 });
+  const [coveringContact, setCoveringContact] = useState(false);
+  const navRef = useRef(null);
 
   useEffect(() => {
     const sections = SECTION_LINKS.map((s, i) => ({
@@ -508,6 +516,37 @@ function SectionNav({ copy }) {
         const index = hit ? hit.index : cur.index;
         return cur.id === id && cur.index === index ? cur : { id, index };
       });
+
+      // The pill must never sit on Contact buttons or links. Measure its
+      // resting box and hide it whenever Contact controls would fall under it.
+      const navEl = navRef.current;
+      let overlapsContact = false;
+      if (navEl && navEl.offsetWidth) {
+        const cs = getComputedStyle(navEl);
+        const right = parseFloat(cs.right) || 0;
+        const bottom = parseFloat(cs.bottom) || 0;
+        const pad = 8;
+        const box = {
+          left: window.innerWidth - right - navEl.offsetWidth - pad,
+          right: window.innerWidth - right + pad,
+          top: window.innerHeight - bottom - navEl.offsetHeight - pad,
+          bottom: window.innerHeight - bottom + pad,
+        };
+        overlapsContact = Array.from(
+          document.querySelectorAll('#contact a, #contact button')
+        ).some((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            r.right > box.left &&
+            r.left < box.right &&
+            r.bottom > box.top &&
+            r.top < box.bottom
+          );
+        });
+      }
+      setCoveringContact((cur) => (cur === overlapsContact ? cur : overlapsContact));
     };
     const onScroll = () => {
       if (!raf) raf = window.requestAnimationFrame(update);
@@ -657,7 +696,10 @@ function SectionNav({ copy }) {
 
   return (
     <nav
-      className={`section-nav${active ? '' : ' is-idle'}${tucked ? ' is-tucked' : ''}`}
+      ref={navRef}
+      className={`section-nav${active ? '' : ' is-idle'}${tucked ? ' is-tucked' : ''}${
+        coveringContact ? ' is-covering-contact' : ''
+      }`}
       aria-label={copy.nav.sections}
     >
       {/* One ink disc glides between the icons and carries the active icon.
@@ -892,7 +934,7 @@ function Hero({ copy, lang, onLangChange }) {
 
 function About({ copy }) {
   return (
-    <section className="section about" id="about">
+    <section className="section about" id="about" tabIndex={-1}>
       <div className="poster-top">
         <Kicker>
           01 <Dot /> {copy.about.kicker}
@@ -1507,7 +1549,7 @@ function ShareButton({ labels, url, className = '' }) {
   );
 }
 
-function SiteFooter({ copy, lang, className = '' }) {
+function SiteFooter({ copy, lang, className = '', reduceMotion = false, onToggleMotion }) {
   const updated = formatUpdated(lang);
   return (
     <footer className={`site-footer${className ? ` ${className}` : ''}`}>
@@ -1536,15 +1578,29 @@ function SiteFooter({ copy, lang, className = '' }) {
           {fill(copy.contact.footer.updated, { date: updated })}
         </span>
       </span>
-      <a href="#top" className="to-top">
-        {copy.contact.footer.backToTop}{' '}
-        <IconArrowDown size={16} style={{ transform: 'rotate(180deg)' }} />
-      </a>
+      <div className="site-footer__actions">
+        <button
+          type="button"
+          className="motion-toggle"
+          aria-pressed={reduceMotion}
+          onClick={onToggleMotion}
+        >
+          <span className="motion-toggle__mark" aria-hidden="true" />
+          <span>{copy.contact.motion.label}</span>
+          <span className="motion-toggle__state" aria-hidden="true">
+            {reduceMotion ? copy.contact.motion.on : copy.contact.motion.off}
+          </span>
+        </button>
+        <a href="#top" className="to-top">
+          {copy.contact.footer.backToTop}{' '}
+          <IconArrowDown size={16} style={{ transform: 'rotate(180deg)' }} />
+        </a>
+      </div>
     </footer>
   );
 }
 
-function Contact({ copy, lang }) {
+function Contact({ copy, lang, reduceMotion, onToggleMotion }) {
   return (
     <section className="section contact" id="contact">
       <TornEdge fill="var(--red)" shade="var(--red-deep)" />
@@ -1623,14 +1679,19 @@ function Contact({ copy, lang }) {
         </div>
       </div>
 
-      <SiteFooter copy={copy} lang={lang} />
+      <SiteFooter
+        copy={copy}
+        lang={lang}
+        reduceMotion={reduceMotion}
+        onToggleMotion={onToggleMotion}
+      />
     </section>
   );
 }
 
 /* ---------- Project page ---------- */
 
-function ProjectPage({ project, copy, lang, onLangChange }) {
+function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggleMotion }) {
   const { zoom, openZoom, closeZoom, zoomClose } = useScreenshotZoom();
   const pageCopy = copy.projectPage;
   const loc = pageCopy.projects[project.id];
@@ -1673,7 +1734,7 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
           </ol>
         </nav>
 
-        <div className="project-hero__grid" id="project-content">
+        <div className="project-hero__grid" id="project-content" tabIndex={-1}>
           <div className="project-hero__text">
             <Kicker>
               {fill(pageCopy.projectLabel, { n: project.n })} <Dot /> {platform}
@@ -1686,6 +1747,7 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
               label={project.name}
             />
             <p className="project-hero__tagline">{workLoc.desc}</p>
+            <p className="project-hero__outcome">{loc.outcome}</p>
             <p className="project-hero__meta">
               <span className="status-pill status-pill--plain">{status}</span>
               <Dot />
@@ -1862,7 +1924,13 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
           </a>
         </div>
 
-        <SiteFooter copy={copy} lang={lang} className="site-footer--ink" />
+        <SiteFooter
+          copy={copy}
+          lang={lang}
+          className="site-footer--ink"
+          reduceMotion={reduceMotion}
+          onToggleMotion={onToggleMotion}
+        />
       </section>
 
       <ShotModal zoom={zoom} copy={copy} zoomClose={zoomClose} closeZoom={closeZoom} />
@@ -1876,6 +1944,10 @@ export default function App() {
   const base = import.meta.env.BASE_URL;
   const [lang, setLang] = useState(() => initialLang(base));
   const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [reduceMotion, setReduceMotion] = useState(() => initialReducedMotion());
+  const [updateReady, setUpdateReady] = useState(false);
+  const waitingWorker = useRef(null);
+  const reloadingForUpdate = useRef(false);
   const copy = STRINGS[lang];
   const projectId = projectFromPath(pathname, base);
   const project = projectId ? findProject(projectId) : null;
@@ -1883,6 +1955,110 @@ export default function App() {
   // current copy and project from a ref instead of its closure.
   const routeRef = useRef({ copy, project });
   routeRef.current = { copy, project };
+
+  const toggleReducedMotion = () => {
+    setReduceMotion((current) => {
+      const next = !current;
+      saveReducedMotion(next);
+      return next;
+    });
+  };
+
+  // Keep the root class in step with the motion option.
+  useEffect(() => {
+    applyReducedMotion(reduceMotion);
+  }, [reduceMotion]);
+
+  // Follow the system setting while the visitor has not picked an option.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => {
+      let saved = null;
+      try {
+        saved = window.localStorage.getItem(MOTION_STORAGE_KEY);
+      } catch {
+        // Storage can be blocked.
+      }
+      if (saved === null) setReduceMotion(query.matches);
+    };
+    if (query.addEventListener) query.addEventListener('change', onChange);
+    return () => {
+      if (query.removeEventListener) query.removeEventListener('change', onChange);
+    };
+  }, []);
+
+  // Tell returning visitors when a new service worker is waiting, and check
+  // for a new version when the app comes back online or into view.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const sw = navigator.serviceWorker;
+    let cancelled = false;
+    let registration = null;
+    let hadController = Boolean(sw.controller);
+    const offerUpdate = (worker) => {
+      if (cancelled || !worker || !sw.controller || reloadingForUpdate.current) return;
+      waitingWorker.current = worker;
+      setUpdateReady(true);
+    };
+    const watch = (reg) => {
+      if (reg.waiting) offerUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && reg.waiting === worker) offerUpdate(worker);
+        });
+      });
+    };
+    sw.ready
+      .then((reg) => {
+        if (cancelled) return;
+        registration = reg;
+        watch(reg);
+      })
+      .catch(() => {});
+    const onController = () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (!reloadingForUpdate.current) setUpdateReady(true);
+    };
+    sw.addEventListener('controllerchange', onController);
+    const checkForUpdate = () => {
+      if (registration && document.visibilityState === 'visible') {
+        registration.update().catch(() => {});
+      }
+    };
+    window.addEventListener('online', checkForUpdate);
+    document.addEventListener('visibilitychange', checkForUpdate);
+    return () => {
+      cancelled = true;
+      sw.removeEventListener('controllerchange', onController);
+      window.removeEventListener('online', checkForUpdate);
+      document.removeEventListener('visibilitychange', checkForUpdate);
+    };
+  }, []);
+
+  const refreshForUpdate = () => {
+    if (reloadingForUpdate.current) return;
+    reloadingForUpdate.current = true;
+    let reloaded = false;
+    const reload = () => {
+      if (reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    };
+    const waiting = waitingWorker.current;
+    if (waiting) {
+      navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+      window.setTimeout(reload, 700);
+    } else {
+      reload();
+    }
+  };
 
   const changeLang = (next) => {
     if (!STRINGS[next]) return;
@@ -1912,7 +2088,6 @@ export default function App() {
   // history keep the real page paths. Modifier clicks and reduced motion keep
   // the browser's normal navigation.
   useEffect(() => {
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // Keep these times in step with the page-wipe animations in styles.css.
     const WIPE_IN = 380;
     const WIPE_HOLD = 70;
@@ -1993,7 +2168,7 @@ export default function App() {
       // A hash link on the page that is already open keeps its smooth scroll.
       if (url.pathname === window.location.pathname) return;
       // Let the browser handle the click when motion is reduced.
-      if (reduceMotion.matches) return;
+      if (motionIsReduced()) return;
       if (busy) {
         event.preventDefault();
         return;
@@ -2215,7 +2390,7 @@ export default function App() {
   useEffect(() => {
     const items = Array.from(document.querySelectorAll('.reveal'));
     if (!items.length || !('IntersectionObserver' in window)) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionIsReduced()) return;
 
     let armed = false;
     let waiting = 0;
@@ -2308,7 +2483,14 @@ export default function App() {
 
       <main>
         {project ? (
-          <ProjectPage project={project} copy={copy} lang={lang} onLangChange={changeLang} />
+          <ProjectPage
+            project={project}
+            copy={copy}
+            lang={lang}
+            onLangChange={changeLang}
+            reduceMotion={reduceMotion}
+            onToggleMotion={toggleReducedMotion}
+          />
         ) : (
           <>
             <Hero copy={copy} lang={lang} onLangChange={changeLang} />
@@ -2316,10 +2498,24 @@ export default function App() {
             <Ticker copy={copy} />
             <Favourites copy={copy} />
             <Work copy={copy} lang={lang} />
-            <Contact copy={copy} lang={lang} />
+            <Contact
+              copy={copy}
+              lang={lang}
+              reduceMotion={reduceMotion}
+              onToggleMotion={toggleReducedMotion}
+            />
           </>
         )}
       </main>
+
+      {updateReady && (
+        <div className="update-toast" role="status" aria-live="polite">
+          <span className="update-toast__text">{copy.update.ready}</span>
+          <button type="button" className="update-toast__action" onClick={refreshForUpdate}>
+            {copy.update.refresh}
+          </button>
+        </div>
+      )}
     </>
   );
 }

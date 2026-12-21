@@ -21,6 +21,10 @@ export const STRINGS = {
     },
     langLabel: 'Language',
     skip: 'Skip to content',
+    update: {
+      ready: "A new version is ready.",
+      refresh: "Refresh",
+    },
     nav: {
       sections: 'Sections',
       about: 'About',
@@ -157,6 +161,8 @@ export const STRINGS = {
             'Melo is a local-first music player for files on your own device. It runs in the browser and is built with HTML, CSS and JavaScript.',
           imageAlt:
             'Red preview card with the word Melo in cream, a short project line and a phone screenshot of the Melo music player.',
+          outcome:
+            "Plays your own music files in the browser and keeps your library on your device.",
           summary:
             'Melo is a local-first music player for files on your own device. It plays your music in the browser with HTML, CSS and JavaScript.',
           highlights: [
@@ -171,6 +177,8 @@ export const STRINGS = {
             'Sixfold packs six offline puzzle games into one pocket arcade. It runs in a web browser and as an Android APK, and is built with JavaScript and CSS.',
           imageAlt:
             'Green preview card with the word Sixfold in ink, a short project line and a phone screenshot of the Sixfold arcade.',
+          outcome:
+            "Gives you six quick puzzle games that work offline, at home or on the go.",
           summary:
             'Sixfold packs six offline puzzle games into one pocket arcade. It runs in a web browser and as an Android APK, and uses JavaScript and CSS.',
           highlights: [
@@ -185,6 +193,8 @@ export const STRINGS = {
             'EXIFolio turns photos into paper frames and removes photo data from copies. It is an Android app built with Flutter.',
           imageAlt:
             'Yellow preview card with the word EXIFolio in ink, a short project line and a phone screenshot of the EXIFolio photo editor.',
+          outcome:
+            "Turns photos into paper-style prints and removes photo data from shared copies.",
           summary:
             'EXIFolio turns photos into paper frames and removes photo data from copies. It is an Android app built with Flutter.',
           highlights: [
@@ -225,6 +235,11 @@ export const STRINGS = {
         failedStatus: 'Could not copy the page link',
         sheetTitle: 'MOH23RD — I build pretty much anything fun',
       },
+      motion: {
+        label: "Reduce motion",
+        on: "On",
+        off: "Off",
+      },
       saveContact: 'Save contact',
       socialAria: '{name} {handle} (opens in a new tab)',
       footer: {
@@ -248,6 +263,10 @@ export const STRINGS = {
     },
     langLabel: 'Langue',
     skip: 'Aller au contenu',
+    update: {
+      ready: "Une nouvelle version est prête.",
+      refresh: "Actualiser",
+    },
     nav: {
       sections: 'Sections',
       about: 'À propos',
@@ -384,6 +403,8 @@ export const STRINGS = {
             "Melo est un lecteur de musique qui fonctionne d'abord en local, pour les fichiers de votre appareil. Il tourne dans le navigateur et utilise HTML, CSS et JavaScript.",
           imageAlt:
             "Carte d'aperçu rouge avec le mot Melo en crème, une courte phrase sur le projet et une capture d'un téléphone avec le lecteur de musique Melo.",
+          outcome:
+            "Lit vos propres fichiers de musique dans le navigateur et garde votre bibliothèque sur votre appareil.",
           summary:
             "Melo est un lecteur de musique qui fonctionne d'abord en local, pour les fichiers de votre appareil. Il lit votre musique dans le navigateur avec HTML, CSS et JavaScript.",
           highlights: [
@@ -398,6 +419,8 @@ export const STRINGS = {
             "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il fonctionne dans un navigateur web et en APK sur Android. Il utilise JavaScript et CSS.",
           imageAlt:
             "Carte d'aperçu verte avec le mot Sixfold en encre, une courte phrase sur le projet et une capture d'un téléphone avec l'arcade Sixfold.",
+          outcome:
+            "Six jeux de réflexion rapides à jouer hors ligne, à la maison ou en déplacement.",
           summary:
             "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il fonctionne dans un navigateur web et en APK sur Android. Il utilise JavaScript et CSS.",
           highlights: [
@@ -412,6 +435,8 @@ export const STRINGS = {
             "EXIFolio transforme les photos en cadres papier et retire les données des photos sur les copies. C'est une application Android créée avec Flutter.",
           imageAlt:
             "Carte d'aperçu jaune avec le mot EXIFolio en encre, une courte phrase sur le projet et une capture d'un téléphone avec l'éditeur photo EXIFolio.",
+          outcome:
+            "Transforme vos photos en tirages papier et retire les données photo des copies partagées.",
           summary:
             "EXIFolio transforme les photos en cadres papier et retire les données des photos sur les copies. C'est une application Android créée avec Flutter.",
           highlights: [
@@ -452,6 +477,11 @@ export const STRINGS = {
         failedStatus: 'Impossible de copier le lien de la page',
         sheetTitle: 'MOH23RD — Je crée à peu près tout ce qui est fun',
       },
+      motion: {
+        label: "Réduire les animations",
+        on: "Oui",
+        off: "Non",
+      },
       saveContact: 'Enregistrer le contact',
       socialAria: "{name} {handle} (s'ouvre dans un nouvel onglet)",
       footer: {
@@ -475,6 +505,10 @@ export const STRINGS = {
     },
     langLabel: '言語',
     skip: '本文へスキップ',
+    update: {
+      ready: "新しいバージョンがあります。",
+      refresh: "更新",
+    },
     nav: {
       sections: 'セクション',
       about: '私について',
@@ -611,6 +645,8 @@ export const STRINGS = {
             'Meloは、端末内の音楽ファイルを再生するローカルファーストの音楽プレーヤーです。ブラウザで動作し、HTML、CSS、JavaScriptで作られています。',
           imageAlt:
             '赤いプレビューカード。クリーム色のMeloの文字、プロジェクトの短い説明、Meloの音楽プレーヤーのスマートフォン画面。',
+          outcome:
+            "端末内の音楽ファイルをブラウザで再生し、ライブラリは端末に保存されます。",
           summary:
             'Meloは、端末内の音楽ファイルを再生するローカルファーストの音楽プレーヤーです。ブラウザで音楽を再生し、HTML、CSS、JavaScriptを使っています。',
           highlights: [
@@ -625,6 +661,8 @@ export const STRINGS = {
             'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ウェブブラウザとAndroid APKで動作し、JavaScriptとCSSで作られています。',
           imageAlt:
             '緑のプレビューカード。インク色のSixfoldの文字、プロジェクトの短い説明、Sixfoldのアーケードのスマートフォン画面。',
+          outcome:
+            "6つのオフラインパズルゲームを、いつでも楽しめます。",
           summary:
             'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ウェブブラウザとAndroid APKで動作し、JavaScriptとCSSを使っています。',
           highlights: [
@@ -639,6 +677,8 @@ export const STRINGS = {
             'EXIFolioは、写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリです。Flutterで作られています。',
           imageAlt:
             '黄色のプレビューカード。インク色のEXIFolioの文字、プロジェクトの短い説明、EXIFolioの写真エディターのスマートフォン画面。',
+          outcome:
+            "紙のフレームに変えた写真を共有しやすくし、コピーから写真データを取り除きます。",
           summary:
             'EXIFolioは、写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリです。Flutterで作られています。',
           highlights: [
@@ -678,6 +718,11 @@ export const STRINGS = {
         copiedStatus: 'ページのリンクをクリップボードにコピーしました',
         failedStatus: 'ページのリンクをコピーできませんでした',
         sheetTitle: 'MOH23RD — 楽しいものなら、だいたい作れます',
+      },
+      motion: {
+        label: "アニメーションをオフ",
+        on: "オン",
+        off: "オフ",
       },
       saveContact: '連絡先を保存',
       socialAria: '{name} {handle}（新しいタブで開きます）',

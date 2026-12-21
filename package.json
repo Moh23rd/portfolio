@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "node scripts/check-site.cjs",
+    "layout:check": "node scripts/check-layout.cjs",
     "links:check": "node scripts/check-links.cjs",
     "og:rebuild": "node scripts/build-og-images.cjs",
     "shots:rebuild": "node scripts/rebuild-project-shots.cjs",
