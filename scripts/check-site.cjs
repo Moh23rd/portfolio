@@ -485,6 +485,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       serviceWorkers: 'block',
       javaScriptEnabled: options.js !== false,
       viewport: { width: 1280, height: 800 },
+      reducedMotion: options.reducedMotion || 'no-preference',
     });
     if (options.init) await context.addInitScript(options.init);
     const page = await context.newPage();
@@ -495,6 +496,51 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     });
     const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
     return { context, page, errors, response };
+  }
+
+  // Clicks an in-page anchor and samples scrollY on each frame. A smooth scroll
+  // passes through values between the start and the target; an instant jump
+  // goes straight to the target.
+  async function sampleAnchorScroll(page, selector, durationMs = 1150) {
+    return page.evaluate(
+      async ({ selector: anchorSelector, waitMs }) => {
+        const link = document.querySelector(anchorSelector);
+        if (!link) return { error: `missing ${anchorSelector}` };
+        const href = link.getAttribute('href') || '';
+        const targetNode = href.startsWith('#') ? document.getElementById(href.slice(1)) : null;
+        if (href !== '#top' && !targetNode) return { error: `missing target ${href}` };
+        const before = Math.round(window.scrollY);
+        const target =
+          href === '#top'
+            ? 0
+            : Math.round(targetNode.getBoundingClientRect().top + window.scrollY);
+        const samples = [];
+        const started = performance.now();
+        link.click();
+        await new Promise((resolve) => {
+          const tick = () => {
+            samples.push(Math.round(window.scrollY));
+            if (performance.now() - started < waitMs) requestAnimationFrame(tick);
+            else resolve();
+          };
+          requestAnimationFrame(tick);
+        });
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        const final = Math.round(window.scrollY);
+        const low = Math.min(before, target);
+        const high = Math.max(before, target);
+        const passedThrough = samples.some((y) => y > low + 4 && y < high - 4);
+        const trace = samples.filter((y, index) => index === 0 || y !== samples[index - 1]);
+        return {
+          before,
+          target,
+          final,
+          smooth: Math.abs(final - target) <= 3 && passedThrough,
+          trace: trace.slice(0, 6),
+        };
+      },
+      { selector, waitMs: durationMs }
+    );
   }
 
   async function waitForLang(page, code) {
@@ -1389,6 +1435,215 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           .map((violation) => `${violation.id} x${violation.nodes} [${violation.impact}]: ${violation.sample.join(', ')}`)
           .join('; ')
       );
+      await context.close();
+    }
+
+    // 14. Smooth scrolling and the motion switch.
+    {
+      const { context, page, errors } = await openPage(base, {
+        locale: 'en-US',
+        reducedMotion: 'no-preference',
+      });
+      await waitForLang(page, 'en');
+      await page.waitForSelector('.motion-toggle');
+      const initial = await page.evaluate(() => ({
+        pressed: document.querySelector('.motion-toggle')?.getAttribute('aria-pressed'),
+        motionOff: document.documentElement.classList.contains('motion-off'),
+        reduceOn: document.documentElement.classList.contains('reduce-motion'),
+        scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+      }));
+      check(
+        'motion starts off and smooth scrolling is enabled with normal system motion',
+        initial.pressed === 'false' &&
+          initial.motionOff &&
+          !initial.reduceOn &&
+          initial.scrollBehavior === 'smooth',
+        JSON.stringify(initial)
+      );
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(100);
+      const arrow = await sampleAnchorScroll(page, 'a.round-btn[href="#about"]');
+      check(
+        'About arrow scrolls smoothly when motion is off',
+        !arrow.error && arrow.before === 0 && arrow.target > 400 && arrow.smooth,
+        JSON.stringify(arrow)
+      );
+      await page.evaluate(() =>
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+      );
+      await page.waitForTimeout(100);
+      const toTop = await sampleAnchorScroll(page, '.to-top', 1800);
+      check(
+        'Back to top scrolls smoothly when motion is off',
+        !toTop.error &&
+          toTop.before > 400 &&
+          toTop.target === 0 &&
+          toTop.final <= 3 &&
+          toTop.smooth,
+        JSON.stringify(toTop)
+      );
+      check('smooth scrolling checks have no browser errors', errors.length === 0, errors.join('; '));
+      await context.close();
+    }
+    {
+      const { context, page, errors } = await openPage(base, {
+        locale: 'en-US',
+        reducedMotion: 'reduce',
+      });
+      await waitForLang(page, 'en');
+      await page.waitForSelector('.motion-toggle');
+      const start = await page.evaluate(() => ({
+        pressed: document.querySelector('.motion-toggle')?.getAttribute('aria-pressed'),
+        motionOff: document.documentElement.classList.contains('motion-off'),
+        reduceOn: document.documentElement.classList.contains('reduce-motion'),
+        scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+      }));
+      check(
+        'system reduced motion starts with the motion switch on',
+        start.pressed === 'true' &&
+          start.reduceOn &&
+          !start.motionOff &&
+          start.scrollBehavior === 'auto',
+        JSON.stringify(start)
+      );
+      await page.locator('.motion-toggle').scrollIntoViewIfNeeded();
+      await page.locator('.motion-toggle').click();
+      await page.waitForFunction(
+        () =>
+          document.documentElement.classList.contains('motion-off') &&
+          document.querySelector('.motion-toggle')?.getAttribute('aria-pressed') === 'false'
+      );
+      await page.waitForTimeout(180);
+      const off = await page.evaluate(() => {
+        const root = document.documentElement;
+        const style = (el, pseudo) => (el ? getComputedStyle(el, pseudo || undefined) : null);
+        const ticker = style(document.querySelector('.ticker__track'));
+        const poster = style(document.querySelector('.poster-word--split .ch'));
+        const dot = style(document.querySelector('.live-dot'), '::after');
+        const reveal = style(document.querySelector('.reveal'));
+        return {
+          pressed: document.querySelector('.motion-toggle')?.getAttribute('aria-pressed'),
+          motionOff: root.classList.contains('motion-off'),
+          reduceOn: root.classList.contains('reduce-motion'),
+          stored: localStorage.getItem('moh23rd-reduce-motion'),
+          scrollBehavior: getComputedStyle(root).scrollBehavior,
+          ticker: ticker ? [ticker.animationName, ticker.animationDuration] : null,
+          wobble: poster ? [poster.animationName, poster.animationDuration] : null,
+          dot: dot ? [dot.display, dot.animationName] : null,
+          revealTransition: reveal ? reveal.transitionDuration : null,
+        };
+      });
+      check(
+        'turning the motion switch off restores smooth scrolling under system reduced motion',
+        off.pressed === 'false' &&
+          off.motionOff &&
+          !off.reduceOn &&
+          off.stored === '0' &&
+          off.scrollBehavior === 'smooth',
+        JSON.stringify(off)
+      );
+      check(
+        'turning the motion switch off restores ticker, wobble, live dot and reveal motion',
+        off.ticker?.[0] === 'marquee' &&
+          parseFloat(off.ticker?.[1]) > 1 &&
+          off.wobble?.[0] === 'blob' &&
+          parseFloat(off.wobble?.[1]) > 1 &&
+          off.dot?.[0] !== 'none' &&
+          off.dot?.[1] === 'ping' &&
+          Boolean(off.revealTransition) &&
+          parseFloat(off.revealTransition) > 0.1,
+        JSON.stringify(off)
+      );
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(160);
+      const readTear = () =>
+        page.evaluate(() => {
+          const svg = document.querySelector('.hero .tear > svg');
+          if (!svg) return null;
+          return svg.style.transform || getComputedStyle(svg).transform;
+        });
+      const tearTop = await readTear();
+      await page.evaluate(() => window.scrollTo({ top: 450, behavior: 'instant' }));
+      await page.waitForTimeout(160);
+      const tearScrolled = await readTear();
+      check(
+        'turning the motion switch off restores torn edge scroll drift',
+        Boolean(tearTop && tearScrolled && tearTop !== 'none' && tearTop !== tearScrolled),
+        `${tearTop} -> ${tearScrolled}`
+      );
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(100);
+      const reducedArrow = await sampleAnchorScroll(page, 'a.round-btn[href="#about"]');
+      check(
+        'About arrow scrolls smoothly after turning motion off under system reduced motion',
+        !reducedArrow.error &&
+          reducedArrow.before === 0 &&
+          reducedArrow.target > 400 &&
+          reducedArrow.smooth,
+        JSON.stringify(reducedArrow)
+      );
+      await page.evaluate(() =>
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+      );
+      await page.waitForTimeout(100);
+      const reducedToTop = await sampleAnchorScroll(page, '.to-top', 1800);
+      check(
+        'Back to top scrolls smoothly after turning motion off under system reduced motion',
+        !reducedToTop.error &&
+          reducedToTop.before > 400 &&
+          reducedToTop.target === 0 &&
+          reducedToTop.final <= 3 &&
+          reducedToTop.smooth,
+        JSON.stringify(reducedToTop)
+      );
+      const wipe = await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const link = document.querySelector('a.project-card, .project-card a');
+            if (!link) {
+              resolve({ error: 'missing project link' });
+              return;
+            }
+            link.click();
+            requestAnimationFrame(() => {
+              const layer = document.querySelector('.page-wipe.is-active');
+              if (!layer) {
+                resolve({ error: 'missing page wipe' });
+                return;
+              }
+              const cs = getComputedStyle(layer);
+              resolve({ name: cs.animationName, duration: cs.animationDuration });
+            });
+          })
+      );
+      await page.waitForURL('**/projects/melo/', { timeout: 10000 });
+      await page.waitForSelector('.project-hero__outcome');
+      await page.waitForFunction(() => !document.querySelector('.page-wipe'), null, {
+        timeout: 6000,
+      });
+      const entrance = await page.evaluate(() => {
+        const crumbs = document.querySelector('.project-hero .project-crumbs');
+        const shot = document.querySelector('.project-hero__shot');
+        const c = crumbs ? getComputedStyle(crumbs) : null;
+        const s = shot ? getComputedStyle(shot) : null;
+        return {
+          crumbs: c ? [c.animationName, c.animationDuration] : null,
+          shot: s ? [s.animationName, s.animationDuration] : null,
+          wipeGone: !document.querySelector('.page-wipe'),
+        };
+      });
+      check(
+        'turning the motion switch off restores page wipe and project entrance animations',
+        wipe.name === 'page-wipe-in' &&
+          parseFloat(wipe.duration) > 0.1 &&
+          entrance.crumbs?.[0] === 'project-rise' &&
+          parseFloat(entrance.crumbs?.[1]) > 0.2 &&
+          entrance.shot?.[0] === 'project-shot-in' &&
+          parseFloat(entrance.shot?.[1]) > 0.2 &&
+          entrance.wipeGone,
+        JSON.stringify({ wipe, entrance })
+      );
+      check('motion switch checks have no browser errors', errors.length === 0, errors.join('; '));
       await context.close();
     }
   } catch (error) {
