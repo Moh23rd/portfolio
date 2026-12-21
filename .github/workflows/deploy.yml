@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # Once a week, look for a new EXIFolio release. The build runs only when
-    # the version on the live site is different.
+    # Once a week, look for a new Melo commit and new Sixfold and EXIFolio
+    # releases. The build runs only when the live site has older values.
     - cron: '17 5 * * 1'
 
 permissions:
@@ -34,12 +34,22 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          TAG=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq .tag_name 2>/dev/null || true)
-          LATEST="${TAG#v}"
-          LIVE=$(curl -fsSL --max-time 20 --retry 2 https://moh23rd.github.io/portfolio/ 2>/dev/null | grep -o '<meta name="exifolio-version" content="[^"]*"' | head -1 | sed 's/.*content="\([^"]*\)".*/\1/' || true)
-          echo "Latest EXIFolio release: ${LATEST:-unknown}"
-          echo "Version on the live site: ${LIVE:-unknown}"
-          if [ -n "$LATEST" ] && [ "$LATEST" != "$LIVE" ]; then
+          MELO=$(gh api repos/Moh23rd/Melo/commits/main --jq '.sha[0:7]' 2>/dev/null || true)
+          SIXFOLD=$(gh api repos/Moh23rd/Sixfold/releases/latest --jq '.tag_name | ltrimstr("v")' 2>/dev/null || true)
+          EXIFOLIO=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq '.tag_name | ltrimstr("v")' 2>/dev/null || true)
+          PAGE=$(curl -fsSL --max-time 20 --retry 2 https://moh23rd.github.io/portfolio/ 2>/dev/null || true)
+          meta() {
+            printf '%s' "$PAGE" | grep -o "<meta name=\"$1\" content=\"[^\"]*\"" | head -1 | sed 's/.*content=\"\([^\"]*\)\".*/\1/' || true
+          }
+          LIVE_MELO=$(meta melo-commit)
+          LIVE_SIXFOLD=$(meta sixfold-version)
+          LIVE_EXIFOLIO=$(meta exifolio-version)
+          echo "Latest Melo commit: ${MELO:-unknown}; live site: ${LIVE_MELO:-unknown}"
+          echo "Latest Sixfold release: ${SIXFOLD:-unknown}; live site: ${LIVE_SIXFOLD:-unknown}"
+          echo "Latest EXIFolio release: ${EXIFOLIO:-unknown}; live site: ${LIVE_EXIFOLIO:-unknown}"
+          if { [ -n "$MELO" ] && [ "$MELO" != "$LIVE_MELO" ]; } || \
+             { [ -n "$SIXFOLD" ] && [ "$SIXFOLD" != "$LIVE_SIXFOLD" ]; } || \
+             { [ -n "$EXIFOLIO" ] && [ "$EXIFOLIO" != "$LIVE_EXIFOLIO" ]; }; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
@@ -61,25 +71,42 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Read the latest EXIFolio release
-        id: exifolio
+      - name: Read the latest project versions
+        id: versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq .tag_name 2>/dev/null || true)
-          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          MELO=$(gh api repos/Moh23rd/Melo/commits/main --jq '.sha[0:7] + " " + .commit.committer.date[0:10]' 2>/dev/null || true)
+          SIXFOLD=$(gh api repos/Moh23rd/Sixfold/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
+          EXIFOLIO=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
+          echo "melo_commit=${MELO%% *}" >> "$GITHUB_OUTPUT"
+          echo "melo_date=${MELO##* }" >> "$GITHUB_OUTPUT"
+          echo "sixfold_version=${SIXFOLD%% *}" >> "$GITHUB_OUTPUT"
+          echo "sixfold_date=${SIXFOLD##* }" >> "$GITHUB_OUTPUT"
+          echo "exifolio_version=${EXIFOLIO%% *}" >> "$GITHUB_OUTPUT"
+          echo "exifolio_date=${EXIFOLIO##* }" >> "$GITHUB_OUTPUT"
 
       - name: Build the static site
         env:
-          VITE_EXIFOLIO_VERSION: ${{ steps.exifolio.outputs.version }}
+          VITE_MELO_COMMIT: ${{ steps.versions.outputs.melo_commit }}
+          VITE_MELO_DATE: ${{ steps.versions.outputs.melo_date }}
+          VITE_SIXFOLD_VERSION: ${{ steps.versions.outputs.sixfold_version }}
+          VITE_SIXFOLD_DATE: ${{ steps.versions.outputs.sixfold_date }}
+          VITE_EXIFOLIO_VERSION: ${{ steps.versions.outputs.exifolio_version }}
+          VITE_EXIFOLIO_DATE: ${{ steps.versions.outputs.exifolio_date }}
         run: npm run build
 
       - name: Update the sitemap date
-        run: sed -i "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date -u +%F)</lastmod>|" dist/sitemap.xml
+        run: sed -i "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date -u +%F)</lastmod>|g" dist/sitemap.xml
 
       - name: Check the built site
         env:
-          VITE_EXIFOLIO_VERSION: ${{ steps.exifolio.outputs.version }}
+          VITE_MELO_COMMIT: ${{ steps.versions.outputs.melo_commit }}
+          VITE_MELO_DATE: ${{ steps.versions.outputs.melo_date }}
+          VITE_SIXFOLD_VERSION: ${{ steps.versions.outputs.sixfold_version }}
+          VITE_SIXFOLD_DATE: ${{ steps.versions.outputs.sixfold_date }}
+          VITE_EXIFOLIO_VERSION: ${{ steps.versions.outputs.exifolio_version }}
+          VITE_EXIFOLIO_DATE: ${{ steps.versions.outputs.exifolio_date }}
         run: npm run check
 
       - name: Configure Pages
