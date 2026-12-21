@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Once a week, look for a new EXIFolio release. The build runs only when
+    # the version on the live site is different.
+    - cron: '17 5 * * 1'
 
 permissions:
   contents: read
@@ -15,7 +19,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - name: Decide whether to deploy
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" != "schedule" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TAG=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq .tag_name 2>/dev/null || true)
+          LATEST="${TAG#v}"
+          LIVE=$(curl -fsSL --max-time 20 --retry 2 https://moh23rd.github.io/portfolio/ 2>/dev/null | grep -o '<meta name="exifolio-version" content="[^"]*"' | head -1 | sed 's/.*content="\([^"]*\)".*/\1/' || true)
+          echo "Latest EXIFolio release: ${LATEST:-unknown}"
+          echo "Version on the live site: ${LIVE:-unknown}"
+          if [ -n "$LATEST" ] && [ "$LATEST" != "$LIVE" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
@@ -46,6 +78,8 @@ jobs:
         run: sed -i "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date -u +%F)</lastmod>|" dist/sitemap.xml
 
       - name: Check the built site
+        env:
+          VITE_EXIFOLIO_VERSION: ${{ steps.exifolio.outputs.version }}
         run: npm run check
 
       - name: Configure Pages
@@ -57,7 +91,8 @@ jobs:
           path: dist
 
   deploy:
-    needs: build
+    needs: [check, build]
+    if: needs.check.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
