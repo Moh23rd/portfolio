@@ -2,7 +2,7 @@
   "name": "MOH23RD — ポートフォリオ",
   "short_name": "MOH23RD",
   "description": "Moh23rdの個人サイト。プロジェクト、お気に入り、趣味、連絡方法をまとめました。",
-  "start_url": "/portfolio/",
+  "start_url": "/portfolio/ja/",
   "display": "standalone",
   "background_color": "#f43a1c",
   "theme_color": "#f43a1c",
@@ -15,7 +15,7 @@
       "name": "プロジェクト",
       "short_name": "プロジェクト",
       "description": "Melo、Sixfold、EXIFolio",
-      "url": "/portfolio/#work",
+      "url": "/portfolio/ja/#work",
       "icons": [
         {
           "src": "icons/shortcut-projects-96.png",
@@ -33,7 +33,7 @@
       "name": "お問い合わせ",
       "short_name": "お問い合わせ",
       "description": "メールとSNSのリンク",
-      "url": "/portfolio/#contact",
+      "url": "/portfolio/ja/#contact",
       "icons": [
         {
           "src": "icons/shortcut-contact-96.png",

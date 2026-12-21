@@ -1,5 +1,37 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { localizeHtml, normalizeVersion } from './scripts/site-pages.mjs';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+
+// Fill the preview tags and search data from src/data.js and src/i18n.js for
+// the English page, and write the French and Japanese pages after the build.
+function sitePages() {
+  const version = normalizeVersion(process.env.VITE_EXIFOLIO_VERSION);
+  let isBuild = false;
+  return {
+    name: 'site-pages',
+    configResolved(config) {
+      isBuild = config.command === 'build';
+    },
+    transformIndexHtml(html) {
+      return localizeHtml(html, 'en', { version });
+    },
+    closeBundle() {
+      if (!isBuild) return;
+      const dist = path.join(ROOT, 'dist');
+      const english = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+      for (const lang of ['fr', 'ja']) {
+        const dir = path.join(dist, lang);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'index.html'), localizeHtml(english, lang, { version }));
+      }
+    },
+  };
+}
 
 // Project repo: served from https://moh23rd.github.io/portfolio/
 export default defineConfig({
@@ -132,7 +164,12 @@ export default defineConfig({
         navigateFallback: '/portfolio/index.html',
         // Only the app's own address uses the offline app shell; other
         // missing paths go to the server so the custom 404 page can show.
-        navigateFallbackAllowlist: [/^\/portfolio\/(\?.*)?$/, /^\/portfolio\/index\.html(\?.*)?$/],
+        navigateFallbackAllowlist: [
+          /^\/portfolio\/(\?.*)?$/,
+          /^\/portfolio\/index\.html(\?.*)?$/,
+          /^\/portfolio\/(fr|ja)\/(\?.*)?$/,
+          /^\/portfolio\/(fr|ja)\/index\.html(\?.*)?$/,
+        ],
         cleanupOutdatedCaches: true,
         // Full-size project shots load only when the layout asks for them
         // (large screens, the zoom view) and are kept back for offline use.
@@ -150,5 +187,6 @@ export default defineConfig({
         ],
       },
     }),
+    sitePages(),
   ],
 });

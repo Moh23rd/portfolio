@@ -7,13 +7,14 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright-core');
-const { SHOTS_DIR, PROJECTS, renderShot } = require('./project-shots.cjs');
+const { SHOTS_DIR, renderShot } = require('./project-shots.cjs');
 
 const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
 
 (async () => {
   let browser;
   try {
+    const { PROJECTS } = await import('../src/data.js');
     const launchOptions = {
       headless: true,
       args: ['--no-sandbox', '--disable-dev-shm-usage'],
@@ -25,13 +26,13 @@ const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
 
     // Render every image first, so a failure does not leave a mixed set.
     const shots = [];
-    for (const name of PROJECTS) {
-      const shot = await renderShot(page, path.join(SHOTS_DIR, `${name}.webp`));
+    for (const project of PROJECTS) {
+      const shot = await renderShot(page, path.join(SHOTS_DIR, project.shot));
       shots.push({
         ...shot,
-        name: `${name}-sm.webp`,
-        source: name,
-        path: path.join(SHOTS_DIR, `${name}-sm.webp`),
+        name: project.shotSmall,
+        source: project.id,
+        path: path.join(SHOTS_DIR, project.shotSmall),
       });
     }
     for (const shot of shots) {

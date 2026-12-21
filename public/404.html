@@ -350,6 +350,10 @@
           if (q === 'en' || copy[q]) lang = q;
         } catch (e) {}
         if (!lang) {
+          var pathLang = /^\/portfolio\/(fr|ja)(?:\/|$)/.exec(location.pathname);
+          if (pathLang) lang = pathLang[1];
+        }
+        if (!lang) {
           try {
             var saved = localStorage.getItem('moh23rd-lang');
             if (saved === 'en' || copy[saved]) lang = saved;
@@ -370,10 +374,11 @@
           var key = nodes[j].getAttribute('data-i18n');
           if (t[key]) nodes[j].textContent = t[key];
         }
+        var base = lang === 'fr' ? '/portfolio/fr/' : '/portfolio/ja/';
         var homes = document.querySelectorAll('a[data-home]');
-        for (var k = 0; k < homes.length; k++) homes[k].href = '/portfolio/?lang=' + lang;
+        for (var k = 0; k < homes.length; k++) homes[k].href = base;
         var works = document.querySelectorAll('a[data-work]');
-        for (var n = 0; n < works.length; n++) works[n].href = '/portfolio/?lang=' + lang + '#work';
+        for (var n = 0; n < works.length; n++) works[n].href = base + '#work';
       })();
     </script>
   </body>

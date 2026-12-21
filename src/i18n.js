@@ -16,6 +16,8 @@ export const STRINGS = {
       description:
         'The personal site of Moh23rd: I build pretty much anything fun with Flutter, JavaScript and CSS. Projects: Melo, Sixfold and EXIFolio.',
       ogLocale: 'en_US',
+      imageAlt:
+        'MOH in big cream bubble letters on red, under the MOH23RD brand pill, with the tagline: I build pretty much anything fun, and a torn cream edge at the bottom.',
     },
     langLabel: 'Language',
     skip: 'Skip to content',
@@ -74,6 +76,7 @@ export const STRINGS = {
     },
     work: {
       kicker: 'Projects',
+      listName: 'Projects by Moh23rd',
       muted: 'Three builds',
       poster: 'WORK',
       posterLabel: 'Work',
@@ -81,13 +84,13 @@ export const STRINGS = {
       openSource: 'Open source',
       version: 'Version {version}',
       expandAria: 'Expand {name} screenshot',
-      liveAria: '{name} live demo (opens in a new tab)',
+      liveAria: 'Live demo: {name} (opens in a new tab)',
       builtWith: 'Built with',
       live: 'Live demo',
       getApp: 'Get the app',
       getAppAria: 'Get the app: {name} for Android (opens in a new tab)',
       source: 'Source on GitHub',
-      sourceAria: '{name} source on GitHub (opens in a new tab)',
+      sourceAria: 'Source on GitHub: {name} (opens in a new tab)',
       screenshot: 'Screenshot',
       escHint: 'Esc to close',
       closeAria: 'Close screenshot',
@@ -157,6 +160,8 @@ export const STRINGS = {
       description:
         'Le site personnel de Moh23rd : je crée à peu près tout ce qui est fun avec Flutter, JavaScript et CSS. Projets : Melo, Sixfold et EXIFolio.',
       ogLocale: 'fr_FR',
+      imageAlt:
+        'MOH en grandes lettres crème sur fond rouge, sous la pastille MOH23RD, avec la phrase « Je crée à peu près tout ce qui est fun » et une bande crème déchirée en bas.',
     },
     langLabel: 'Langue',
     skip: 'Aller au contenu',
@@ -215,6 +220,7 @@ export const STRINGS = {
     },
     work: {
       kicker: 'Projets',
+      listName: 'Projets de Moh23rd',
       muted: 'Trois créations',
       poster: 'PROJETS',
       posterLabel: 'Projets',
@@ -222,13 +228,13 @@ export const STRINGS = {
       openSource: 'Open source',
       version: 'Version {version}',
       expandAria: 'Agrandir la capture de {name}',
-      liveAria: "{name} démo en ligne (s'ouvre dans un nouvel onglet)",
+      liveAria: "Démo en ligne : {name} (s'ouvre dans un nouvel onglet)",
       builtWith: 'Créé avec',
       live: 'Démo en ligne',
       getApp: "Obtenir l'appli",
       getAppAria: "Obtenir l'appli : {name} pour Android (s'ouvre dans un nouvel onglet)",
       source: 'Code source sur GitHub',
-      sourceAria: "Code source de {name} sur GitHub (s'ouvre dans un nouvel onglet)",
+      sourceAria: "Code source sur GitHub : {name} (s'ouvre dans un nouvel onglet)",
       screenshot: "Capture d'écran",
       escHint: 'Échap pour fermer',
       closeAria: "Fermer la capture d'écran",
@@ -257,8 +263,8 @@ export const STRINGS = {
       posterLabel: 'Dire bonjour',
       email: 'E-mail',
       copy: {
-        idleAria: "Copier l'adresse e-mail",
-        copiedAria: 'Adresse e-mail copiée',
+        idleAria: "Copier l'e-mail",
+        copiedAria: 'Copié : adresse e-mail copiée',
         failedAria: "Échec de la copie : impossible de copier l'adresse e-mail",
         idle: "Copier l'e-mail",
         copied: 'Copié',
@@ -269,7 +275,7 @@ export const STRINGS = {
       share: {
         idleAria: 'Partager cette page',
         sharedAria: 'Lien de la page partagé',
-        copiedAria: 'Lien de la page copié',
+        copiedAria: 'Lien copié : lien de la page dans le presse-papiers',
         failedAria: 'Échec de la copie : impossible de copier le lien de la page',
         idle: 'Partager',
         shared: 'Partagé',
@@ -298,6 +304,8 @@ export const STRINGS = {
       description:
         'Moh23rdの個人サイト。Flutter、JavaScript、CSSで、楽しいものならだいたい作ります。プロジェクト：Melo、Sixfold、EXIFolio。',
       ogLocale: 'ja_JP',
+      imageAlt:
+        '赤い背景に大きなクリーム色のMOH、上部にMOH23RDのブランド表示、キャッチコピー「楽しいものなら、だいたい作れます」、下部にちぎれたクリーム色の縁。',
     },
     langLabel: '言語',
     skip: '本文へスキップ',
@@ -356,6 +364,7 @@ export const STRINGS = {
     },
     work: {
       kicker: 'プロジェクト',
+      listName: 'Moh23rdのプロジェクト',
       muted: '3つの作品',
       poster: '作品',
       posterLabel: '作品',
@@ -363,13 +372,13 @@ export const STRINGS = {
       openSource: 'オープンソース',
       version: 'バージョン {version}',
       expandAria: '{name} のスクリーンショットを拡大',
-      liveAria: '{name} のライブデモ（新しいタブで開きます）',
+      liveAria: 'ライブデモ：{name}（新しいタブで開きます）',
       builtWith: '使用技術',
       live: 'ライブデモ',
       getApp: 'アプリを入手',
-      getAppAria: '{name} のAndroidアプリを入手（新しいタブで開きます）',
+      getAppAria: 'アプリを入手：{name} のAndroidアプリ（新しいタブで開きます）',
       source: 'GitHubでソースを見る',
-      sourceAria: '{name} のソースコードをGitHubで見る（新しいタブで開きます）',
+      sourceAria: 'GitHubでソースを見る：{name}（新しいタブで開きます）',
       screenshot: 'スクリーンショット',
       escHint: 'Escで閉じる',
       closeAria: 'スクリーンショットを閉じる',
@@ -398,9 +407,9 @@ export const STRINGS = {
       posterLabel: 'あいさつ',
       email: 'メール',
       copy: {
-        idleAria: 'メールアドレスをコピー',
-        copiedAria: 'メールアドレスをコピーしました',
-        failedAria: 'コピーに失敗しました：メールアドレスをコピーできませんでした',
+        idleAria: 'メールをコピー',
+        copiedAria: 'コピー済み：メールアドレスをコピーしました',
+        failedAria: 'コピー失敗：メールアドレスをコピーできませんでした',
         idle: 'メールをコピー',
         copied: 'コピー済み',
         failed: 'コピー失敗',
@@ -408,10 +417,10 @@ export const STRINGS = {
         failedStatus: 'メールアドレスをコピーできませんでした',
       },
       share: {
-        idleAria: 'このページを共有',
-        sharedAria: 'ページのリンクを共有しました',
-        copiedAria: 'ページのリンクをコピーしました',
-        failedAria: 'コピーに失敗しました：ページのリンクをコピーできませんでした',
+        idleAria: 'シェア：このページを共有',
+        sharedAria: '共有済み：ページのリンクを共有しました',
+        copiedAria: 'リンクをコピー済み：ページのリンクをコピーしました',
+        failedAria: 'コピー失敗：ページのリンクをコピーできませんでした',
         idle: 'シェア',
         shared: '共有済み',
         copied: 'リンクをコピー済み',
@@ -440,15 +449,25 @@ export function fill(template, vars = {}) {
   );
 }
 
-// Pick the language: URL ?lang= first, then a saved choice, otherwise English.
-// First-time visitors always start in English, whatever their browser language.
-export function initialLang() {
+// Read the language from the page folder: /portfolio/fr/ or /portfolio/ja/.
+export function langFromPath(pathname, base = '/portfolio/') {
+  if (!pathname.startsWith(base)) return null;
+  const segment = pathname.slice(base.length).split('/')[0];
+  return segment === 'fr' || segment === 'ja' ? segment : null;
+}
+
+// Pick the language: URL ?lang= first, then the page folder, then a saved
+// choice, otherwise English. First-time visitors always start in English,
+// whatever their browser language.
+export function initialLang(base = '/portfolio/') {
   try {
     const query = new URLSearchParams(window.location.search).get('lang');
     if (query && STRINGS[query]) return query;
   } catch {
     // Ignore malformed URLs.
   }
+  const fromPath = langFromPath(window.location.pathname, base);
+  if (fromPath) return fromPath;
   try {
     const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
     if (saved && STRINGS[saved]) return saved;

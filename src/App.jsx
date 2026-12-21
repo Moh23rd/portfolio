@@ -1,4 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  DEFAULT_EXIFOLIO_VERSION,
+  EMAIL,
+  FAVOURITES,
+  GITHUB_URL,
+  MANIFEST_FILES,
+  PROFILE,
+  PROJECTS,
+  SOCIALS,
+  SOURCE_URL,
+  ogImageUrlForLang,
+  siteUrlForLang,
+} from './data.js';
 import { LANGS, STRINGS, LANG_STORAGE_KEY, fill, initialLang } from './i18n.js';
 
 /* ---------- Icons (thin outline, 1.7 stroke) ---------- */
@@ -371,14 +384,11 @@ const ArrowButton = ({ children, className = '' }) => (
 
 /* ---------- Data ---------- */
 
-// Profile facts used in more than one place. Edit them here once.
-const PROFILE = {
-  building: 'EXIFolio',
-};
-
 // The deploy workflow reads the latest EXIFolio release and sets this value.
 // Local builds use the fallback.
-const EXIFOLIO_VERSION = (import.meta.env.VITE_EXIFOLIO_VERSION || '1.0.4').replace(/^v/i, '');
+const EXIFOLIO_VERSION = (
+  import.meta.env.VITE_EXIFOLIO_VERSION || DEFAULT_EXIFOLIO_VERSION
+).replace(/^v/i, '');
 
 // The hero top bar shows the year of the build that made the site.
 const BUILD_YEAR = new Date(__BUILD_DATE__).getUTCFullYear();
@@ -390,56 +400,6 @@ const HOBBIES = [
   { key: 'coding', tone: 'ink' },
   { key: 'music', tone: 'red' },
   { key: 'podcasts', tone: 'green' },
-];
-
-const PROJECTS = [
-  {
-    id: 'melo',
-    n: '01',
-    name: 'Melo',
-    href: 'https://github.com/Moh23rd/Melo',
-    live: 'https://moh23rd.github.io/Melo/',
-    shot: `${import.meta.env.BASE_URL}projects/melo.webp`,
-    shotSmall: `${import.meta.env.BASE_URL}projects/melo-sm.webp`,
-    shotWidth: 607,
-    shotHeight: 1080,
-    theme: 'red',
-  },
-  {
-    id: 'sixfold',
-    n: '02',
-    name: 'Sixfold',
-    href: 'https://github.com/Moh23rd/Sixfold',
-    live: 'https://moh23rd.github.io/Sixfold/',
-    shot: `${import.meta.env.BASE_URL}projects/sixfold.webp`,
-    shotSmall: `${import.meta.env.BASE_URL}projects/sixfold-sm.webp`,
-    shotWidth: 607,
-    shotHeight: 1080,
-    theme: 'green',
-  },
-  {
-    id: 'exifolio',
-    n: '03',
-    name: 'EXIFolio',
-    href: 'https://github.com/Moh23rd/EXIFolio',
-    download: 'https://github.com/Moh23rd/EXIFolio/releases/latest',
-    shot: `${import.meta.env.BASE_URL}projects/exifolio.webp`,
-    shotSmall: `${import.meta.env.BASE_URL}projects/exifolio-sm.webp`,
-    shotWidth: 607,
-    shotHeight: 1080,
-    theme: 'yellow',
-    version: true,
-  },
-];
-
-const SOCIALS = [
-  { name: 'GitHub', handle: '@Moh23rd', href: 'https://github.com/Moh23rd' },
-  { name: 'X', handle: '@Moh23rd', href: 'https://x.com/Moh23rd' },
-  {
-    name: 'Pexels',
-    handle: '@Moh23rd',
-    href: 'https://www.pexels.com/@moh23rd-2154063191/',
-  },
 ];
 
 /* ---------- Section links ---------- */
@@ -682,6 +642,7 @@ function LanguagePicker({ lang, label, onChange }) {
   };
   const choose = (code) => {
     setOpen(false);
+    if (btnRef.current) btnRef.current.focus();
     if (code !== lang) onChange(code);
   };
 
@@ -740,7 +701,7 @@ function LanguagePicker({ lang, label, onChange }) {
         type="button"
         ref={btnRef}
         className="lang-pill"
-        aria-label={label}
+        aria-label={`${label}: ${active.label} — ${active.name}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? 'lang-menu' : undefined}
@@ -797,7 +758,7 @@ function Hero({ copy, lang, onLangChange }) {
       <header className="hero-top">
         <a
           className="brand"
-          href="https://github.com/Moh23rd"
+          href={GITHUB_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={copy.hero.brandAria}
@@ -975,58 +936,45 @@ function Favourites({ copy }) {
       />
 
       <p className="meta-line reveal" style={{ '--i': 1 }}>
-        <span>The Mortal Instruments</span>
-        <Dot />
-        <span>Wuthering Waves</span>
+        {FAVOURITES.map((fav, i) => (
+          <Fragment key={fav.id}>
+            {i > 0 && <Dot />}
+            <span>{fav.name}</span>
+          </Fragment>
+        ))}
       </p>
 
       <div className="fav-grid">
-        <div className="fav-cell reveal">
-          <a
-            className="fav-card fav-card--red"
-            href="https://shadowhunters.com/shadowhunters-novels/the-mortal-instruments/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <div className="fav-card__top">
-              <Kicker>
-                01 <Dot /> {copy.favourites.bookKicker}
-              </Kicker>
-              <ArrowButton className="fav-card__icon">
-                <IconBook size={22} />
-              </ArrowButton>
+        {FAVOURITES.map((fav, i) => {
+          const book = fav.id === 'book';
+          return (
+            <div className="fav-cell reveal" style={{ '--i': i }} key={fav.id}>
+              <a
+                className={`fav-card ${book ? 'fav-card--red' : 'fav-card--ink'}`}
+                href={fav.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div className="fav-card__top">
+                  <Kicker>
+                    0{i + 1} <Dot /> {book ? copy.favourites.bookKicker : copy.favourites.gameKicker}
+                  </Kicker>
+                  <ArrowButton className="fav-card__icon">
+                    {book ? <IconBook size={22} /> : <IconGame size={22} />}
+                  </ArrowButton>
+                </div>
+                <h3 className="fav-card__title">{fav.name}</h3>
+                <p className="fav-card__foot">
+                  <span className="fav-card__tag">
+                    {book ? copy.favourites.bookTag : copy.favourites.gameTag}
+                  </span>
+                  {book && <span className="fav-card__by">{copy.favourites.bookBy}</span>}
+                </p>
+                <span className="sr-only">{copy.favourites.external}</span>
+              </a>
             </div>
-            <h3 className="fav-card__title">The Mortal Instruments</h3>
-            <p className="fav-card__foot">
-              <span className="fav-card__tag">{copy.favourites.bookTag}</span>
-              <span className="fav-card__by">{copy.favourites.bookBy}</span>
-            </p>
-            <span className="sr-only">{copy.favourites.external}</span>
-          </a>
-        </div>
-
-        <div className="fav-cell reveal" style={{ '--i': 1 }}>
-          <a
-            className="fav-card fav-card--ink"
-            href="https://wutheringwaves.kurogames.com/main?lang=en"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <div className="fav-card__top">
-              <Kicker>
-                02 <Dot /> {copy.favourites.gameKicker}
-              </Kicker>
-              <ArrowButton className="fav-card__icon">
-                <IconGame size={22} />
-              </ArrowButton>
-            </div>
-            <h3 className="fav-card__title">Wuthering Waves</h3>
-            <p className="fav-card__foot">
-              <span className="fav-card__tag">{copy.favourites.gameTag}</span>
-            </p>
-            <span className="sr-only">{copy.favourites.external}</span>
-          </a>
-        </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -1098,10 +1046,12 @@ function Work({ copy }) {
       <div className="project-list">
         {PROJECTS.map((p, i) => {
           const loc = copy.work.projects[p.id];
+          const shotSrc = `${import.meta.env.BASE_URL}projects/${p.shot}`;
+          const shotSmallSrc = `${import.meta.env.BASE_URL}projects/${p.shotSmall}`;
           const shot = (
             <img
-              src={p.shot}
-              srcSet={`${p.shotSmall} 400w, ${p.shot} 607w`}
+              src={shotSrc}
+              srcSet={`${shotSmallSrc} 400w, ${shotSrc} 607w`}
               sizes="(min-width: 940px) 340px, (min-width: 761px) 245px, 215px"
               alt={loc.alt}
               width={p.shotWidth}
@@ -1236,7 +1186,7 @@ function Work({ copy }) {
             </div>
             <figure className="shot-modal__box" style={{ '--shot-accent': `var(--${zoom.theme})` }}>
               <img
-                src={zoom.shot}
+                src={`${import.meta.env.BASE_URL}projects/${zoom.shot}`}
                 alt={copy.work.projects[zoom.id].alt}
                 width={zoom.shotWidth}
                 height={zoom.shotHeight}
@@ -1250,21 +1200,9 @@ function Work({ copy }) {
   );
 }
 
-const EMAIL = 'mohrd9685@gmail.com';
-const SITE_URL = 'https://moh23rd.github.io/portfolio/';
-const SOURCE_URL = 'https://github.com/Moh23rd/portfolio';
-
-// The shared link names the current language, so the next visitor sees the
-// same language and not the English default.
-const shareUrl = (lang) => `${SITE_URL}?lang=${encodeURIComponent(lang)}`;
-
-// The manifest link follows the language, so the app shortcuts and install
-// text use the same language as the page.
-const MANIFEST_FILES = {
-  en: 'manifest.webmanifest',
-  fr: 'manifest.fr.webmanifest',
-  ja: 'manifest.ja.webmanifest',
-};
+// The shared link goes to the page for the current language, so the next
+// visitor sees the same language and the link preview matches it.
+const shareUrl = (lang) => siteUrlForLang(lang);
 
 // The "Save contact" button downloads the card that matches the page language.
 const CONTACT_CARDS = {
@@ -1438,12 +1376,12 @@ function Contact({ copy, lang }) {
 
       <p className="meta-line reveal" style={{ '--i': 1 }}>
         <span>{copy.contact.email}</span>
-        <Dot />
-        <span>GitHub</span>
-        <Dot />
-        <span>X</span>
-        <Dot />
-        <span>Pexels</span>
+        {SOCIALS.map((social) => (
+          <Fragment key={social.name}>
+            <Dot />
+            <span>{social.name}</span>
+          </Fragment>
+        ))}
       </p>
 
       <div className="contact-body">
@@ -1533,7 +1471,7 @@ function Contact({ copy, lang }) {
 /* ---------- App ---------- */
 
 export default function App() {
-  const [lang, setLang] = useState(initialLang);
+  const [lang, setLang] = useState(() => initialLang(import.meta.env.BASE_URL));
   const copy = STRINGS[lang];
 
   const changeLang = (next) => {
@@ -1545,9 +1483,11 @@ export default function App() {
       // Storage can be blocked.
     }
     try {
+      const page = new URL(siteUrlForLang(next));
       const url = new URL(window.location.href);
-      url.searchParams.set('lang', next);
-      window.history.replaceState(null, '', url);
+      url.pathname = page.pathname;
+      url.searchParams.delete('lang');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     } catch {
       // Keep working when history cannot change.
     }
@@ -1568,12 +1508,18 @@ export default function App() {
     meta('meta[property="og:locale"]', copy.meta.ogLocale);
     meta('meta[name="twitter:title"]', copy.meta.title);
     meta('meta[name="twitter:description"]', copy.meta.description);
-    // Each language is its own page for search engines. Keep the canonical
-    // link and og:url in step with the sitemap and alternate-language links.
-    const pageUrl = lang === 'en' ? SITE_URL : shareUrl(lang);
+    // Each language is its own page for search engines and link previews.
+    // Keep the canonical link, preview image and og:url in step with it.
+    const pageUrl = siteUrlForLang(lang);
+    const imageUrl = ogImageUrlForLang(lang);
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute('href', pageUrl);
     meta('meta[property="og:url"]', pageUrl);
+    meta('meta[property="og:image"]', imageUrl);
+    meta('meta[property="og:image:secure_url"]', imageUrl);
+    meta('meta[property="og:image:alt"]', copy.meta.imageAlt);
+    meta('meta[name="twitter:image"]', imageUrl);
+    meta('meta[name="twitter:image:alt"]', copy.meta.imageAlt);
     const manifest = document.querySelector('link[rel="manifest"]');
     if (manifest) {
       manifest.setAttribute(

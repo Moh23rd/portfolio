@@ -7,7 +7,6 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHOTS_DIR = path.join(ROOT, 'public', 'projects');
-const PROJECTS = ['melo', 'sixfold', 'exifolio'];
 const WIDTH = 400;
 const QUALITY = 0.82;
 // Limits for the pixel check: a correct small image stays well under these.
@@ -133,7 +132,6 @@ async function compareShot(page, expected, actual) {
 
 module.exports = {
   SHOTS_DIR,
-  PROJECTS,
   WIDTH,
   QUALITY,
   renderShot,

@@ -24,11 +24,25 @@ npm run build
 npm run preview
 ```
 
-The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so the site works from the project-repo URL `https://moh23rd.github.io/portfolio/`. The production JavaScript file is about 65 KB (about 22 KB gzipped).
+The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so the site works from the project-repo URL `https://moh23rd.github.io/portfolio/`. The production JavaScript file is about 65 KB (about 22 KB gzipped). The build also writes `dist/fr/index.html` and `dist/ja/index.html`; see [Language pages and link previews](#language-pages-and-link-previews).
 
 `public/404.html` is a standalone custom 404 page (inline CSS, no app bundle). It copies to `dist/404.html`, so GitHub Pages shows it for missing paths under `/portfolio/`. It uses absolute `/portfolio/` links so it works at any path depth.
 
 `index.html` also holds a small `<noscript>` block with the email address and GitHub link for visitors with JavaScript off. The main page needs JavaScript.
+
+## Language pages and link previews
+
+Each language has its own page: `/portfolio/` for English, `/portfolio/fr/` for French and `/portfolio/ja/` for Japanese. The build fills the fixed HTML for English from `src/data.js` and `src/i18n.js`, then writes `dist/fr/index.html` and `dist/ja/index.html` with `scripts/site-pages.mjs`. Each page has its own title, description, canonical link, language links, search data and link preview image. Link preview bots do not run JavaScript, so these tags must be in the fixed files.
+
+The Share button sends the link to the current language page. Old `?lang=fr` and `?lang=ja` links still work and point to the new pages. When a visitor picks a language, the address changes to that page and keeps the section at the end, such as `#work`.
+
+The preview images are `public/og-image.png` (English), `public/og-image-fr.png` (French) and `public/og-image-ja.png` (Japanese), all 1200 x 630. `scripts/build-og-images.cjs` draws them from the site copy, fonts and colours. Rebuild them after you change a tagline or the year:
+
+```bash
+npm run og:rebuild
+```
+
+The rebuild needs `playwright-core` and a Chrome or Chromium binary (set `CHROME_PATH` if needed).
 
 ## Check before deploy
 
@@ -36,9 +50,21 @@ The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so t
 npm run check
 ```
 
-`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the English default for first-time visitors, the French and Japanese pages, the language picker, the Share link, the app install file and contact card per language, the custom 404 page, the no-JavaScript fallback, the search tags and sitemap, and that each small project card shot matches its full image. The deploy workflow runs it after the build and stops before upload if a check fails.
+`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the fixed HTML and preview tags for the English, French and Japanese pages and that the search data matches `src/data.js` and `src/i18n.js`. It also checks the English default for first-time visitors, the French and Japanese pages at `/fr/` and `/ja/`, old `?lang=` links, the language picker with mouse and keyboard, Copy email, the Share link, the screenshot zoom view, the app install file and contact card per language, the custom 404 page in three languages, the no-JavaScript fallback, the sitemap and preview image sizes, the EXIFolio version, and that each small project card shot matches its full image.
+
+The check also loads the French page with the offline cache turned on, turns the network off, reloads and confirms that the French page and the home page still show. An axe scan with WCAG 2 A and AA rules runs on the three language pages; any problem fails the check. The deploy workflow runs it after the build and stops before upload if a check fails.
 
 Run `npm run build` first. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary.
+
+## Links that leave the site
+
+`scripts/check-links.cjs` requests every link that leaves the site: the project demos, repos and EXIFolio download, the favourites, the social profiles and the site source. It reads the addresses from `src/data.js`. Run it here:
+
+```bash
+npm run links:check
+```
+
+`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. A failed request, a 404 or a 500 fails the run, and the run summary lists every link. Some sites, such as Pexels, show a challenge page to computer checks; those links show `BLOCKED` and do not fail the run.
 
 ## Project screenshots
 
@@ -76,7 +102,7 @@ Every production build writes `sw.js` and `manifest.webmanifest` with `vite-plug
 
 Icons live in `public/icons/`. Manifest and service worker settings are in `vite.config.js`.
 
-- Long-press the installed app icon for shortcuts. Their icons are `public/icons/shortcut-*.png`. The shortcut names, install text and screenshot labels follow the site language: English uses the manifest from `vite.config.js`; French and Japanese use `public/manifest.fr.webmanifest` and `public/manifest.ja.webmanifest`. `src/App.jsx` switches the manifest link when the visitor picks a language.
+- Long-press the installed app icon for shortcuts. Their icons are `public/icons/shortcut-*.png`. The shortcut names, install text and screenshot labels follow the site language: English uses the manifest from `vite.config.js`; French and Japanese use `public/manifest.fr.webmanifest` and `public/manifest.ja.webmanifest`. The French and Japanese install files start at `/portfolio/fr/` and `/portfolio/ja/`. `src/App.jsx` switches the manifest link when the visitor picks a language.
 - Chrome's install dialog shows app screenshots from `public/screenshots/` (two phone shots and one wide shot, real captures of the site).
 - iPhones show a red launch screen with the M mark from `public/splash/`. `index.html` links one image for each common screen size, portrait and landscape.
 - The offline cache holds only what the page needs to open without a network: the app shell, the fonts and the small project shots. Full-size project shots are saved only when the layout asks for them (at most three, refreshed in the background). Icons, the link preview image, the 404 page, launch screens and install screenshots stay out of the cache. Cache settings are in `vite.config.js`.
@@ -85,11 +111,15 @@ Icons live in `public/icons/`. Manifest and service worker settings are in `vite
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds the site and deploys `dist/` with GitHub Pages (`actions/deploy-pages`). Pages is set to build with **GitHub Actions**.
 
-The workflow reads the latest release tag of `Moh23rd/EXIFolio` and passes it to the build as `VITE_EXIFOLIO_VERSION`, so the EXIFolio card shows the current version. Local builds fall back to `1.0.4`. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload.
+The workflow reads the latest release tag of `Moh23rd/EXIFolio` and passes it to the build as `VITE_EXIFOLIO_VERSION`, so the EXIFolio card shows the current version. Local builds fall back to `1.0.4`. The build writes the version into the `exifolio-version` meta tag on each language page. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload.
+
+The workflow also runs each Monday. On that run it compares the latest EXIFolio release with the `exifolio-version` tag on the live home page. It builds and deploys only when the version is different. A push to `main` or a manual run always deploys.
 
 ## Edit content
 
-All copy for the main page in English, French and Japanese is in `src/i18n.js`. The custom 404 page keeps its own copy in `public/404.html`. `index.html` holds the static English text for link previews and search engines; the page updates those tags when the visitor picks another language. The language picker sits in the hero top bar. The page uses the URL `?lang=fr` or `?lang=ja` when present, then a saved choice, and otherwise English, so first-time visitors always start in English. The Share button adds the current language to the shared link. Project names, links and hobby order are in `src/App.jsx` (the data blocks near the top). Facts that appear in more than one place (current project) are in `PROFILE`. Colours and type are in `src/styles.css`. Fonts are self-hosted in `public/fonts/`: Latin files of Bagel Fat One and DM Sans, plus small Japanese subsets for the text on the site. The "Save contact" button downloads `public/moh23rd.vcf` in English, `public/moh23rd-fr.vcf` in French or `public/moh23rd-ja.vcf` in Japanese.
+All copy for the main page in English, French and Japanese is in `src/i18n.js`. The custom 404 page keeps its own copy in `public/404.html`. Site facts are in `src/data.js`: the current project, email, social links, favourites and the project list (names, links, screenshot files, app type, platform and which project shows the release version). The page, the generated language pages, the search data and the link check all read that file. Project descriptions, technique lists and image text stay in `src/i18n.js`. Hobby order is in `src/App.jsx`.
+
+`src/App.jsx` and `scripts/site-pages.mjs` write the title, description and preview tags for each language; the page updates those tags when the visitor picks another language. The language picker sits in the hero top bar. The page uses the URL `?lang=fr` or `?lang=ja` when present, then the page folder (`/fr/`, `/ja/`), then a saved choice, and otherwise English, so first-time visitors always start in English. The Share button sends the link to the current language page. Colours and type are in `src/styles.css`. Fonts are self-hosted in `public/fonts/`: Latin files of Bagel Fat One and DM Sans, plus small Japanese subsets for the text on the site. The "Save contact" button downloads `public/moh23rd.vcf` in English, `public/moh23rd-fr.vcf` in French or `public/moh23rd-ja.vcf` in Japanese.
 
 The page uses Preact instead of React to keep the JavaScript file small. `vite.config.js` maps the `react` and `react-dom` imports to `preact/compat` and sets Preact as the JSX runtime, so `src/App.jsx` keeps the usual hooks and JSX style.
 
@@ -123,7 +153,7 @@ The first subset holds every Japanese character on the site and loads with the b
 
 ## Search engines
 
-`index.html` holds the page data for search engines: a `Person` block and an `ItemList` of the three projects. It also has `hreflang` links for the English, French and Japanese pages. When the visitor picks a language, the page updates the canonical URL and `og:url` to match: `?lang=fr` or `?lang=ja`, and the base URL for English. `public/sitemap.xml` lists all three language URLs with the same alternate links, and the deploy workflow sets every `<lastmod>` date to the deploy day.
+The build writes the page data for search engines into each language page: a `Person` block and an `ItemList` of the three projects, built from `src/data.js` and `src/i18n.js` by `scripts/site-pages.mjs`. Each page has `hreflang` links for the English, French and Japanese pages, and its own canonical URL and preview image. When the visitor picks a language, the page updates the canonical URL, `og:url` and preview image to match its page folder. `public/sitemap.xml` lists the three language URLs (`/`, `/fr/` and `/ja/`) with the same alternate links, and the deploy workflow sets every `<lastmod>` date to the deploy day.
 
 `public/google1806c06f5ed10d73.html` is the Google Search Console verification file. Keep it in the site, or Google may lose ownership verification. The sitemap `https://moh23rd.github.io/portfolio/sitemap.xml` is submitted in Google Search Console. After big changes, use **URL Inspection → Request indexing** there.
 

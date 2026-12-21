@@ -2,7 +2,7 @@
   "name": "MOH23RD — Portfolio",
   "short_name": "MOH23RD",
   "description": "Le site personnel de Moh23rd : projets, favoris, loisirs et façons de dire bonjour.",
-  "start_url": "/portfolio/",
+  "start_url": "/portfolio/fr/",
   "display": "standalone",
   "background_color": "#f43a1c",
   "theme_color": "#f43a1c",
@@ -15,7 +15,7 @@
       "name": "Projets",
       "short_name": "Projets",
       "description": "Melo, Sixfold et EXIFolio",
-      "url": "/portfolio/#work",
+      "url": "/portfolio/fr/#work",
       "icons": [
         {
           "src": "icons/shortcut-projects-96.png",
@@ -33,7 +33,7 @@
       "name": "Contact",
       "short_name": "Contact",
       "description": "E-mail et liens sociaux",
-      "url": "/portfolio/#contact",
+      "url": "/portfolio/fr/#contact",
       "icons": [
         {
           "src": "icons/shortcut-contact-96.png",
