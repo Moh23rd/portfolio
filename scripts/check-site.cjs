@@ -756,6 +756,10 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         view.h1Label === spec.project.name &&
         view.text.includes(loc.summary) &&
         view.text.includes(loc.highlights[0]) &&
+        view.text.includes(loc.highlights[1]) &&
+        view.text.includes(
+          langCopy.projectPage.platforms[spec.project.platform] || spec.project.platform
+        ) &&
         view.text.includes(
           langCopy.projectPage.categories[spec.project.category] || spec.project.category
         ) &&

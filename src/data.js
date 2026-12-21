@@ -73,7 +73,7 @@ export const PROJECTS = [
     shotHeight: 1080,
     theme: 'green',
     category: 'GameApplication',
-    platform: 'Web browser',
+    platform: 'Web browser and Android APK',
   },
   {
     id: 'exifolio',

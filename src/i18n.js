@@ -131,6 +131,7 @@ export const STRINGS = {
       },
       platforms: {
         'Web browser': 'Web browser',
+        'Web browser and Android APK': 'Web browser and Android APK',
         Android: 'Android',
       },
       categories: {
@@ -157,14 +158,14 @@ export const STRINGS = {
         sixfold: {
           title: 'Sixfold — six offline puzzle games · MOH23RD',
           description:
-            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in the browser and is built with JavaScript and CSS.',
+            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in a web browser and as an Android APK, and is built with JavaScript and CSS.',
           imageAlt:
             'Green preview card with the word Sixfold in ink, a short project line and a phone screenshot of the Sixfold arcade.',
           summary:
-            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in the browser and uses JavaScript and CSS.',
+            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in a web browser and as an Android APK, and uses JavaScript and CSS.',
           highlights: [
             'Six offline puzzle games in one place',
-            'Runs in a web browser',
+            'Runs in a web browser and as an Android APK',
             'Open source code on GitHub',
           ],
         },
@@ -347,6 +348,7 @@ export const STRINGS = {
       },
       platforms: {
         'Web browser': 'Navigateur web',
+        'Web browser and Android APK': 'Navigateur web et APK Android',
         Android: 'Android',
       },
       categories: {
@@ -373,14 +375,14 @@ export const STRINGS = {
         sixfold: {
           title: 'Sixfold — six jeux de réflexion hors ligne · MOH23RD',
           description:
-            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il tourne dans le navigateur et utilise JavaScript et CSS.",
+            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il fonctionne dans un navigateur web et en APK sur Android. Il utilise JavaScript et CSS.",
           imageAlt:
             "Carte d'aperçu verte avec le mot Sixfold en encre, une courte phrase sur le projet et une capture d'un téléphone avec l'arcade Sixfold.",
           summary:
-            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il tourne dans le navigateur avec JavaScript et CSS.",
+            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il fonctionne dans un navigateur web et en APK sur Android. Il utilise JavaScript et CSS.",
           highlights: [
             'Six jeux de réflexion hors ligne',
-            'Fonctionne dans un navigateur web',
+            'Fonctionne dans un navigateur web et en APK sur Android',
             'Code source sur GitHub',
           ],
         },
@@ -563,6 +565,7 @@ export const STRINGS = {
       },
       platforms: {
         'Web browser': 'ウェブブラウザ',
+        'Web browser and Android APK': 'ウェブブラウザとAndroid APK',
         Android: 'Android',
       },
       categories: {
@@ -589,14 +592,14 @@ export const STRINGS = {
         sixfold: {
           title: 'Sixfold — 6つのオフラインパズルゲーム · MOH23RD',
           description:
-            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ブラウザで動作し、JavaScriptとCSSで作られています。',
+            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ウェブブラウザとAndroid APKで動作し、JavaScriptとCSSで作られています。',
           imageAlt:
             '緑のプレビューカード。インク色のSixfoldの文字、プロジェクトの短い説明、Sixfoldのアーケードのスマートフォン画面。',
           summary:
-            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ブラウザで動作し、JavaScriptとCSSを使っています。',
+            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ウェブブラウザとAndroid APKで動作し、JavaScriptとCSSを使っています。',
           highlights: [
             '6つのオフラインパズルゲーム',
-            'ウェブブラウザで動作',
+            'ウェブブラウザとAndroid APKで動作',
             'GitHubでソースを公開',
           ],
         },
