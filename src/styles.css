@@ -1730,17 +1730,21 @@ html.modal-open .section-nav {
 }
 .work-updates__list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: clamp(12px, 1.4vw, 18px) 0 0;
   padding: 0;
   list-style: none;
 }
+.work-updates__list li {
+  display: flex;
+}
 .work-updates__row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px 12px;
+  width: 100%;
   min-height: 58px;
   padding: 10px 18px;
   border: 2px solid rgba(245, 240, 223, 0.35);
@@ -1784,6 +1788,98 @@ html.modal-open .section-nav {
 html[lang='ja'] .work-updates__meta {
   text-transform: none;
   letter-spacing: 0.02em;
+}
+
+/* Tablets, small laptops and landscape phones: three cards still fit in one
+   row, but the name and version stack inside each card. Every card keeps the
+   same height and the arrow sits on the right, clear of the text. */
+@media (max-width: 1179px) {
+  .work-updates__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name arrow'
+      'meta arrow';
+    align-items: center;
+    align-content: center;
+    column-gap: 10px;
+    row-gap: 5px;
+    min-height: 58px;
+    padding: 10px 16px;
+  }
+  .work-updates__name {
+    grid-area: name;
+  }
+  .work-updates__meta {
+    grid-area: meta;
+    margin-left: 0;
+    text-align: left;
+  }
+  .work-updates__row svg {
+    grid-area: arrow;
+    justify-self: end;
+    align-self: center;
+  }
+}
+
+/* Narrow three-card rows: a slightly smaller version label keeps it on one
+   line beside the arrow, even on small landscape phones. */
+@media (max-width: 900px) {
+  .work-updates__meta {
+    font-size: 0.66rem;
+    letter-spacing: 0.075em;
+  }
+}
+
+/* Phones: one full-width row per project. */
+@media (max-width: 760px) {
+  .work-updates__list {
+    grid-template-columns: 1fr;
+  }
+  .work-updates__row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+    min-height: 54px;
+    padding: 9px 14px;
+  }
+  .work-updates__meta {
+    margin-left: auto;
+    text-align: right;
+  }
+  .work-updates__row svg {
+    justify-self: auto;
+  }
+}
+
+/* The narrowest phones stack the version under the name so nothing crowds. */
+@media (max-width: 380px) {
+  .work-updates__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name arrow'
+      'meta arrow';
+    align-items: center;
+    align-content: center;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 9px 14px;
+  }
+  .work-updates__name {
+    grid-area: name;
+  }
+  .work-updates__meta {
+    grid-area: meta;
+    margin-left: 0;
+    text-align: left;
+  }
+  .work-updates__row svg {
+    grid-area: arrow;
+    justify-self: end;
+  }
 }
 
 /* ============================================================
