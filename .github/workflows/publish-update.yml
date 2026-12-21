@@ -13,8 +13,7 @@ jobs:
       - name: Apply update
         run: |
           set -euo pipefail
-          base64 -d .tmp-publish/patch.gz.b64 > /tmp/port.patch.gz
-          gzip -dc /tmp/port.patch.gz > /tmp/port.patch
+          gzip -dc .tmp-publish/patch.gz.b64 > /tmp/port.patch
           git apply --check /tmp/port.patch
           git apply /tmp/port.patch
           git config user.name "github-actions[bot]"
