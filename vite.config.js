@@ -3,16 +3,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { localizeHtml, normalizeVersion } from './scripts/site-pages.mjs';
+import { localizeHtml } from './scripts/site-pages.mjs';
 import { PROJECTS, projectPathForLang } from './src/data.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 // Fill the preview tags and search data from src/data.js and src/i18n.js for
 // the English page, and write the French, Japanese and project pages after the
-// build.
+// build. The release values come from the VITE_* environment variables.
 function sitePages() {
-  const version = normalizeVersion(process.env.VITE_EXIFOLIO_VERSION);
   let isBuild = false;
   return {
     name: 'site-pages',
@@ -20,7 +19,7 @@ function sitePages() {
       isBuild = config.command === 'build';
     },
     transformIndexHtml(html) {
-      return localizeHtml(html, 'en', { version });
+      return localizeHtml(html, 'en');
     },
     closeBundle() {
       if (!isBuild) return;
@@ -29,7 +28,7 @@ function sitePages() {
       for (const lang of ['fr', 'ja']) {
         const dir = path.join(dist, lang);
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, 'index.html'), localizeHtml(english, lang, { version }));
+        fs.writeFileSync(path.join(dir, 'index.html'), localizeHtml(english, lang));
       }
       for (const project of PROJECTS) {
         for (const lang of ['en', 'fr', 'ja']) {
@@ -37,7 +36,7 @@ function sitePages() {
           fs.mkdirSync(dir, { recursive: true });
           fs.writeFileSync(
             path.join(dir, 'index.html'),
-            localizeHtml(english, lang, { version, project: project.id })
+            localizeHtml(english, lang, { project: project.id })
           );
         }
       }

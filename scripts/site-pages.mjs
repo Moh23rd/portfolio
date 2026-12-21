@@ -2,7 +2,7 @@
 // preview text, preview image, canonical link, language links and search data.
 // The same values feed the app at runtime, so the fixed HTML and the app match.
 import {
-  DEFAULT_EXIFOLIO_VERSION,
+  DEFAULT_RELEASES,
   MANIFEST_FILES,
   OG_IMAGES,
   PROJECTS,
@@ -16,8 +16,39 @@ import {
 } from '../src/data.js';
 import { LANGS, STRINGS } from '../src/i18n.js';
 
-export function normalizeVersion(value) {
-  return String(value || '').replace(/^v/i, '') || DEFAULT_EXIFOLIO_VERSION;
+// Clean the values the deploy workflow reads from GitHub. A bad or missing
+// value falls back to the last known value in src/data.js.
+export function normalizeVersion(value, fallback = DEFAULT_RELEASES.exifolio.version) {
+  const clean = String(value || '').trim().replace(/^v/i, '');
+  return /^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(clean) ? clean : fallback;
+}
+
+export function normalizeCommit(value, fallback = DEFAULT_RELEASES.melo.commit) {
+  const clean = String(value || '').trim().toLowerCase();
+  return /^[0-9a-f]{7,40}$/.test(clean) ? clean.slice(0, 7) : fallback;
+}
+
+export function normalizeDate(value, fallback) {
+  const clean = String(value || '').trim();
+  const time = Date.parse(`${clean}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(clean) && !Number.isNaN(time) ? clean : fallback;
+}
+
+export function resolveReleases(env = process.env) {
+  return {
+    melo: {
+      commit: normalizeCommit(env.VITE_MELO_COMMIT),
+      date: normalizeDate(env.VITE_MELO_DATE, DEFAULT_RELEASES.melo.date),
+    },
+    sixfold: {
+      version: normalizeVersion(env.VITE_SIXFOLD_VERSION, DEFAULT_RELEASES.sixfold.version),
+      date: normalizeDate(env.VITE_SIXFOLD_DATE, DEFAULT_RELEASES.sixfold.date),
+    },
+    exifolio: {
+      version: normalizeVersion(env.VITE_EXIFOLIO_VERSION, DEFAULT_RELEASES.exifolio.version),
+      date: normalizeDate(env.VITE_EXIFOLIO_DATE, DEFAULT_RELEASES.exifolio.date),
+    },
+  };
 }
 
 const escapeHtml = (value) =>
@@ -77,7 +108,7 @@ function personNode(lang) {
 
 // The page data for search engines, built from the same project facts and
 // copy as the visible page.
-export function siteSchema(lang = 'en') {
+export function siteSchema(lang = 'en', releases = resolveReleases()) {
   const copy = STRINGS[lang];
   if (!copy) throw new Error(`site-pages: unknown language "${lang}"`);
   return {
@@ -97,6 +128,7 @@ export function siteSchema(lang = 'en') {
             url: projectUrlForLang(lang, project.id),
             sameAs: project.href,
             ...(project.download ? { downloadUrl: project.download } : {}),
+            ...(project.version ? { softwareVersion: releases[project.id].version } : {}),
             description: copy.work.projects[project.id].desc,
             applicationCategory: project.category,
             operatingSystem: project.platform,
@@ -110,7 +142,7 @@ export function siteSchema(lang = 'en') {
 }
 
 // Search data for one project page: the page, the app and its breadcrumb trail.
-export function projectPageSchema(lang = 'en', projectId) {
+export function projectPageSchema(lang = 'en', projectId, releases = resolveReleases()) {
   const copy = STRINGS[lang];
   if (!copy) throw new Error(`site-pages: unknown language "${lang}"`);
   const project = findProject(projectId);
@@ -141,6 +173,7 @@ export function projectPageSchema(lang = 'en', projectId) {
         url: pageUrl,
         sameAs: project.href,
         ...(project.download ? { downloadUrl: project.download } : {}),
+        ...(project.version ? { softwareVersion: releases[project.id].version } : {}),
         description: copy.work.projects[project.id].desc,
         screenshot: `${SITE_URL}projects/${project.shot}`,
         applicationCategory: project.category,
@@ -218,9 +251,7 @@ export function localizeHtml(html, lang, options = {}) {
   const project = projectId ? findProject(projectId) : null;
   if (projectId && !project) throw new Error(`site-pages: unknown project "${projectId}"`);
   const meta = pageMeta(lang, project ? project.id : null);
-  const version = normalizeVersion(
-    options.version !== undefined ? options.version : process.env.VITE_EXIFOLIO_VERSION
-  );
+  const releases = resolveReleases(options.env || process.env);
 
   let out = html;
   out = replaceOnce(out, /<html lang="[^"]*">/, `<html lang="${lang}">`, 'html lang');
@@ -246,7 +277,9 @@ export function localizeHtml(html, lang, options = {}) {
   out = setMeta(out, 'name', 'twitter:description', meta.description);
   out = setMeta(out, 'name', 'twitter:image', meta.image);
   out = setMeta(out, 'name', 'twitter:image:alt', meta.imageAlt);
-  out = setMeta(out, 'name', 'exifolio-version', version);
+  out = setMeta(out, 'name', 'melo-commit', releases.melo.commit);
+  out = setMeta(out, 'name', 'sixfold-version', releases.sixfold.version);
+  out = setMeta(out, 'name', 'exifolio-version', releases.exifolio.version);
   // The install file is injected by vite-plugin-pwa. Fill the language link
   // when it is present; the English root file already points to the right one.
   out = out.replace(
@@ -254,7 +287,7 @@ export function localizeHtml(html, lang, options = {}) {
     `<link rel="manifest" href="/portfolio/${MANIFEST_FILES[lang] || MANIFEST_FILES.en}">`
   );
 
-  const schema = project ? projectPageSchema(lang, project.id) : siteSchema(lang);
+  const schema = project ? projectPageSchema(lang, project.id, releases) : siteSchema(lang, releases);
   out = replaceOnce(
     out,
     /<script type="application\/ld\+json">[\s\S]*?<\/script>/,

@@ -9,9 +9,14 @@ export const PROFILE = {
   building: 'EXIFolio',
 };
 
-// The deploy workflow reads the latest EXIFolio release and sets
-// VITE_EXIFOLIO_VERSION. Local builds use this fallback.
-export const DEFAULT_EXIFOLIO_VERSION = '1.0.4';
+// The deploy workflow reads the latest project versions and sets the VITE_*
+// values. Local builds use these fallbacks. Melo has no releases, so its
+// fallback is the latest commit on main and the date of that commit.
+export const DEFAULT_RELEASES = {
+  melo: { commit: '6529e5c', date: '2026-12-19' },
+  sixfold: { version: '7.0.7', date: '2026-12-11' },
+  exifolio: { version: '1.0.4', date: '2026-12-15' },
+};
 
 // Link preview image for each language.
 export const OG_IMAGES = {
@@ -53,6 +58,7 @@ export const PROJECTS = [
     name: 'Melo',
     href: 'https://github.com/Moh23rd/Melo',
     live: 'https://moh23rd.github.io/Melo/',
+    updates: 'https://github.com/Moh23rd/Melo/commits/main/',
     shot: 'melo.webp',
     shotSmall: 'melo-sm.webp',
     shotWidth: 607,
@@ -66,7 +72,11 @@ export const PROJECTS = [
     n: '02',
     name: 'Sixfold',
     href: 'https://github.com/Moh23rd/Sixfold',
+    live: 'https://moh23rd.github.io/Sixfold/',
+    liveKind: 'play',
     download: 'https://github.com/Moh23rd/Sixfold/releases/latest',
+    updates: 'https://github.com/Moh23rd/Sixfold/releases/latest',
+    version: true,
     shot: 'sixfold.webp',
     shotSmall: 'sixfold-sm.webp',
     shotWidth: 607,
@@ -81,6 +91,7 @@ export const PROJECTS = [
     name: 'EXIFolio',
     href: 'https://github.com/Moh23rd/EXIFolio',
     download: 'https://github.com/Moh23rd/EXIFolio/releases/latest',
+    updates: 'https://github.com/Moh23rd/EXIFolio/releases/latest',
     shot: 'exifolio.webp',
     shotSmall: 'exifolio-sm.webp',
     shotWidth: 607,

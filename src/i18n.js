@@ -89,6 +89,8 @@ export const STRINGS = {
       live: 'Live demo',
       getApp: 'Get the app',
       getAppAria: 'Get the app: {name} for Android (opens in a new tab)',
+      play: 'Play in browser',
+      playAria: 'Play in browser: {name} (opens in a new tab)',
       source: 'Source on GitHub',
       sourceAria: 'Source on GitHub: {name} (opens in a new tab)',
       screenshot: 'Screenshot',
@@ -96,6 +98,12 @@ export const STRINGS = {
       closeAria: 'Close screenshot',
       viewProject: 'View project',
       viewProjectAria: 'View project: {name}',
+      updates: {
+        kicker: 'Latest updates',
+        label: 'Latest project updates',
+        updated: 'Updated {date}',
+        newTab: '(opens in a new tab)',
+      },
       projects: {
         melo: {
           tech: 'HTML, CSS and JavaScript',
@@ -306,6 +314,8 @@ export const STRINGS = {
       live: 'Démo en ligne',
       getApp: "Obtenir l'appli",
       getAppAria: "Obtenir l'appli : {name} pour Android (s'ouvre dans un nouvel onglet)",
+      play: 'Jouer dans le navigateur',
+      playAria: "Jouer dans le navigateur : {name} (s'ouvre dans un nouvel onglet)",
       source: 'Code source sur GitHub',
       sourceAria: "Code source sur GitHub : {name} (s'ouvre dans un nouvel onglet)",
       screenshot: "Capture d'écran",
@@ -313,6 +323,12 @@ export const STRINGS = {
       closeAria: "Fermer la capture d'écran",
       viewProject: 'Voir le projet',
       viewProjectAria: 'Voir le projet : {name}',
+      updates: {
+        kicker: 'Dernières nouvelles',
+        label: 'Dernières mises à jour des projets',
+        updated: 'Mis à jour : {date}',
+        newTab: "(s'ouvre dans un nouvel onglet)",
+      },
       projects: {
         melo: {
           tech: 'HTML, CSS et JavaScript',
@@ -523,6 +539,8 @@ export const STRINGS = {
       live: 'ライブデモ',
       getApp: 'アプリを入手',
       getAppAria: 'アプリを入手：{name} のAndroidアプリ（新しいタブで開きます）',
+      play: 'ブラウザでプレイ',
+      playAria: 'ブラウザでプレイ：{name}（新しいタブで開きます）',
       source: 'GitHubでソースを見る',
       sourceAria: 'GitHubでソースを見る：{name}（新しいタブで開きます）',
       screenshot: 'スクリーンショット',
@@ -530,6 +548,12 @@ export const STRINGS = {
       closeAria: 'スクリーンショットを閉じる',
       viewProject: 'プロジェクトを見る',
       viewProjectAria: 'プロジェクトを見る：{name}',
+      updates: {
+        kicker: 'アップデート',
+        label: 'プロジェクトのアップデート',
+        updated: '更新：{date}',
+        newTab: '（新しいタブで開きます）',
+      },
       projects: {
         melo: {
           tech: 'HTML、CSS、JavaScript',

@@ -11,6 +11,7 @@
     "links:check": "node scripts/check-links.cjs",
     "og:rebuild": "node scripts/build-og-images.cjs",
     "shots:rebuild": "node scripts/rebuild-project-shots.cjs",
+    "fonts:manifest": "python3 scripts/jp-font-manifest.py",
     "demo:rebuild": "node video/rebuild.cjs"
   },
   "dependencies": {

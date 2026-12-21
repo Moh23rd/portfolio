@@ -1700,6 +1700,70 @@ html.modal-open .section-nav {
   border-color: var(--paper);
 }
 
+/* Latest updates: one row for each project, filled by the build from GitHub. */
+.work-updates {
+  margin-top: clamp(28px, 3.4vw, 44px);
+  padding-top: clamp(20px, 2.4vw, 30px);
+  border-top: 2px solid rgba(245, 240, 223, 0.25);
+}
+.work-updates__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: clamp(12px, 1.4vw, 18px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.work-updates__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 58px;
+  padding: 10px 18px;
+  border: 2px solid rgba(245, 240, 223, 0.35);
+  border-radius: 18px;
+  color: var(--grey);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.45s var(--spring);
+}
+.work-updates__row:hover {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.work-updates__row:active {
+  transform: scale(0.985);
+}
+.work-updates__row:focus-visible {
+  outline-color: var(--yellow);
+}
+.work-updates__name {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.35rem, 1.9vw, 1.7rem);
+  line-height: 1;
+}
+.work-updates__meta {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  text-align: right;
+}
+.work-updates__row svg {
+  flex: none;
+}
+html[lang='ja'] .work-updates__meta {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
 /* ============================================================
    CONTACT (racing red, bookend)
    ============================================================ */

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  DEFAULT_EXIFOLIO_VERSION,
+  DEFAULT_RELEASES,
   EMAIL,
   FAVOURITES,
   GITHUB_URL,
@@ -403,11 +403,44 @@ const ArrowButton = ({ children, className = '' }) => (
 
 /* ---------- Data ---------- */
 
-// The deploy workflow reads the latest EXIFolio release and sets this value.
-// Local builds use the fallback.
-const EXIFOLIO_VERSION = (
-  import.meta.env.VITE_EXIFOLIO_VERSION || DEFAULT_EXIFOLIO_VERSION
-).replace(/^v/i, '');
+// The deploy workflow reads the latest project versions and sets the VITE_*
+// values. Local builds use the fallbacks in src/data.js.
+const cleanVersion = (value, fallback) => {
+  const clean = String(value || '').trim().replace(/^v/i, '');
+  return /^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(clean) ? clean : fallback;
+};
+const cleanCommit = (value, fallback) => {
+  const clean = String(value || '').trim().toLowerCase();
+  return /^[0-9a-f]{7,40}$/.test(clean) ? clean.slice(0, 7) : fallback;
+};
+const cleanDate = (value, fallback) => {
+  const clean = String(value || '').trim();
+  const time = Date.parse(`${clean}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(clean) && !Number.isNaN(time) ? clean : fallback;
+};
+const RELEASES = {
+  melo: {
+    commit: cleanCommit(import.meta.env.VITE_MELO_COMMIT, DEFAULT_RELEASES.melo.commit),
+    date: cleanDate(import.meta.env.VITE_MELO_DATE, DEFAULT_RELEASES.melo.date),
+  },
+  sixfold: {
+    version: cleanVersion(import.meta.env.VITE_SIXFOLD_VERSION, DEFAULT_RELEASES.sixfold.version),
+    date: cleanDate(import.meta.env.VITE_SIXFOLD_DATE, DEFAULT_RELEASES.sixfold.date),
+  },
+  exifolio: {
+    version: cleanVersion(import.meta.env.VITE_EXIFOLIO_VERSION, DEFAULT_RELEASES.exifolio.version),
+    date: cleanDate(import.meta.env.VITE_EXIFOLIO_DATE, DEFAULT_RELEASES.exifolio.date),
+  },
+};
+const VERSIONS = { sixfold: RELEASES.sixfold.version, exifolio: RELEASES.exifolio.version };
+
+function formatReleaseDate(lang, iso) {
+  return new Intl.DateTimeFormat(lang, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
 
 // The hero top bar shows the year of the build that made the site.
 const BUILD_YEAR = new Date(__BUILD_DATE__).getUTCFullYear();
@@ -1163,7 +1196,7 @@ function Work({ copy, lang }) {
                   {copy.work.projectLabel} {p.n}
                 </Kicker>
                 <span className="status-pill status-pill--plain">
-                  {p.version ? fill(copy.work.version, { version: EXIFOLIO_VERSION }) : copy.work.openSource}
+                  {p.version ? fill(copy.work.version, { version: VERSIONS[p.id] }) : copy.work.openSource}
                 </span>
               </div>
 
@@ -1193,20 +1226,6 @@ function Work({ copy, lang }) {
                 </p>
                 <p className="project-card__desc">{loc.desc}</p>
                 <div className="project-card__actions">
-                  {p.live && (
-                    <a
-                      className="project-card__cta project-card__cta--primary"
-                      href={p.live}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={fill(copy.work.liveAria, { name: p.name })}
-                    >
-                      {copy.work.live}
-                      <ArrowButton>
-                        <IconArrowUpRight size={18} />
-                      </ArrowButton>
-                    </a>
-                  )}
                   {p.download && (
                     <a
                       className="project-card__cta project-card__cta--primary"
@@ -1219,6 +1238,29 @@ function Work({ copy, lang }) {
                       <ArrowButton>
                         <IconArrowDown size={18} />
                       </ArrowButton>
+                    </a>
+                  )}
+                  {p.live && (
+                    <a
+                      className={`project-card__cta ${
+                        p.download ? 'project-card__cta--ghost' : 'project-card__cta--primary'
+                      }`}
+                      href={p.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={fill(
+                        p.liveKind === 'play' ? copy.work.playAria : copy.work.liveAria,
+                        { name: p.name }
+                      )}
+                    >
+                      {p.liveKind === 'play' ? copy.work.play : copy.work.live}
+                      {p.download ? (
+                        <IconArrowUpRight size={16} />
+                      ) : (
+                        <ArrowButton>
+                          <IconArrowUpRight size={18} />
+                        </ArrowButton>
+                      )}
                     </a>
                   )}
                   <a
@@ -1244,6 +1286,35 @@ function Work({ copy, lang }) {
             </article>
           );
         })}
+      </div>
+
+      <div className="work-updates reveal">
+        <Kicker className="kicker--yellow">{copy.work.updates.kicker}</Kicker>
+        <ul className="work-updates__list" aria-label={copy.work.updates.label}>
+          {PROJECTS.map((p) => {
+            const version = p.version ? VERSIONS[p.id] : null;
+            const date = formatReleaseDate(lang, RELEASES[p.id].date);
+            return (
+              <li key={p.id}>
+                <a
+                  className="work-updates__row"
+                  href={p.updates}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="work-updates__name">{p.name}</span>
+                  <span className="work-updates__meta">
+                    {version
+                      ? `${fill(copy.work.version, { version })} · ${date}`
+                      : fill(copy.work.updates.updated, { date })}
+                  </span>
+                  <span className="sr-only"> {copy.work.updates.newTab}</span>
+                  <IconArrowUpRight size={18} />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <ShotModal zoom={zoom} copy={copy} zoomClose={zoomClose} closeZoom={closeZoom} />
@@ -1534,7 +1605,7 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
   const pageUrl = projectUrlForLang(lang, project.id);
   const otherProjects = PROJECTS.filter((item) => item.id !== project.id);
   const status = project.version
-    ? fill(copy.work.version, { version: EXIFOLIO_VERSION })
+    ? fill(copy.work.version, { version: VERSIONS[project.id] })
     : copy.work.openSource;
   const platform = pageCopy.platforms[project.platform] || project.platform;
   const category = pageCopy.categories[project.category] || project.category;
@@ -1586,20 +1657,6 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
               <span>{category}</span>
             </p>
             <div className="btn-row project-hero__actions">
-              {project.live && (
-                <a
-                  className="btn btn--solid"
-                  href={project.live}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={fill(copy.work.liveAria, { name: project.name })}
-                >
-                  {copy.work.live}
-                  <ArrowButton>
-                    <IconArrowUpRight size={18} />
-                  </ArrowButton>
-                </a>
-              )}
               {project.download && (
                 <a
                   className="btn btn--solid"
@@ -1611,6 +1668,23 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
                   {copy.work.getApp}
                   <ArrowButton>
                     <IconArrowDown size={18} />
+                  </ArrowButton>
+                </a>
+              )}
+              {project.live && (
+                <a
+                  className={`btn ${project.download ? 'btn--ghost' : 'btn--solid'}`}
+                  href={project.live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={fill(
+                    project.liveKind === 'play' ? copy.work.playAria : copy.work.liveAria,
+                    { name: project.name }
+                  )}
+                >
+                  {project.liveKind === 'play' ? copy.work.play : copy.work.live}
+                  <ArrowButton>
+                    <IconArrowUpRight size={18} />
                   </ArrowButton>
                 </a>
               )}

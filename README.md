@@ -50,7 +50,7 @@ The rebuild needs `playwright-core` and a Chrome or Chromium binary (set `CHROME
 npm run check
 ```
 
-`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the fixed HTML and preview tags for the three home pages and nine project pages, and that the search data matches `src/data.js` and `src/i18n.js`. It also checks the English default for first-time visitors, the French and Japanese pages at `/fr/` and `/ja/`, all project pages in three languages, old `?lang=` links, the language picker with mouse and keyboard, Copy email, the Share link on home and project pages, project links from the home cards, the screenshot zoom view, the app install file and contact card per language, the custom 404 page in three languages, the no-JavaScript fallback, the sitemap and preview image sizes, the EXIFolio version, and that each small project card shot matches its full image.
+`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the fixed HTML and preview tags for the three home pages and nine project pages, and that the search data matches `src/data.js` and `src/i18n.js`. It also checks the English default for first-time visitors, the French and Japanese pages at `/fr/` and `/ja/`, all project pages in three languages, old `?lang=` links, the language picker with mouse and keyboard, Copy email, the Share link on home and project pages, project links from the home cards, the screenshot zoom view, the app install file and contact card per language, the custom 404 page in three languages, the no-JavaScript fallback, the sitemap and preview image sizes, the project version tags and the Latest updates block, that the Japanese copy fits the font subsets, and that each small project card shot matches its full image.
 
 The check also loads the French page with the offline cache turned on, turns the network off, reloads and confirms that the French page, the home page and a project page still show. An axe scan with WCAG 2 A and AA rules runs on the three home pages and nine project pages; any problem fails the check. The deploy workflow runs it after the build and stops before upload if a check fails.
 
@@ -58,7 +58,7 @@ Run `npm run build` first. On a computer with Google Chrome installed, the scrip
 
 ## Links that leave the site
 
-`scripts/check-links.cjs` requests every link that leaves the site: the Melo live demo, the GitHub repos, the Sixfold and EXIFolio Android downloads, the favourites, the social profiles and the site source. It reads the addresses from `src/data.js`. Run it here:
+`scripts/check-links.cjs` requests every link that leaves the site: the Melo live demo, the Sixfold live demo and Android download, the EXIFolio Android download, the release and update pages, the GitHub repos, the favourites, the social profiles and the site source. It reads the addresses from `src/data.js`. Run it here:
 
 ```bash
 npm run links:check
@@ -111,13 +111,13 @@ Icons live in `public/icons/`. Manifest and service worker settings are in `vite
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds the site and deploys `dist/` with GitHub Pages (`actions/deploy-pages`). Pages is set to build with **GitHub Actions**.
 
-The workflow reads the latest release tag of `Moh23rd/EXIFolio` and passes it to the build as `VITE_EXIFOLIO_VERSION`, so the EXIFolio card shows the current version. Local builds fall back to `1.0.4`. The build writes the version into the `exifolio-version` meta tag on each language page. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload.
+The workflow reads the latest project values and passes them to the build: the latest commit on `Moh23rd/Melo`, the latest release of `Moh23rd/Sixfold` and the latest release of `Moh23rd/EXIFolio`. These are `VITE_MELO_COMMIT`, `VITE_MELO_DATE`, `VITE_SIXFOLD_VERSION`, `VITE_SIXFOLD_DATE`, `VITE_EXIFOLIO_VERSION` and `VITE_EXIFOLIO_DATE`. Local builds fall back to `DEFAULT_RELEASES` in `src/data.js`. The build writes the values into the `melo-commit`, `sixfold-version` and `exifolio-version` meta tags on every page. The Sixfold and EXIFolio cards and pages show their current version, and the Latest updates block under the project cards shows each project with its version, or its update date for Melo, and links to the release page or commit list. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload.
 
-The workflow also runs each Monday. On that run it compares the latest EXIFolio release with the `exifolio-version` tag on the live home page. It builds and deploys only when the version is different. A push to `main` or a manual run always deploys.
+The workflow also runs each Monday. On that run it compares the latest Melo commit and the latest Sixfold and EXIFolio releases with the matching meta tags on the live home page. It builds and deploys only when at least one value is different. A push to `main` or a manual run always deploys.
 
 ## Edit content
 
-All copy for the main page and project pages in English, French and Japanese is in `src/i18n.js`: home copy at the top of each language, project card text under `work.projects`, and project page text under `projectPage`. The custom 404 page keeps its own copy in `public/404.html`. Site facts are in `src/data.js`: the current project, email, social links, favourites and the project list (names, links, screenshot files, app type, platform and which project shows the release version). Project page paths and preview image names are built from the same project list. The page, the generated language and project pages, the sitemap, the search data and the link check all use those facts. Hobby order is in `src/App.jsx`. If you add a project, add its entry to `src/data.js`, its copy and screenshots, and its URLs to `public/sitemap.xml`.
+All copy for the main page and project pages in English, French and Japanese is in `src/i18n.js`: home copy at the top of each language, project card text under `work.projects`, and project page text under `projectPage`. The custom 404 page keeps its own copy in `public/404.html`. Site facts are in `src/data.js`: the current project, email, social links, favourites, the fallback release values and the project list (names, links, screenshot files, app type, platform, update link and which projects show a release version). Project page paths and preview image names are built from the same project list. The page, the generated language and project pages, the sitemap, the search data and the link check all use those facts. Hobby order is in `src/App.jsx`. If you add a project, add its entry to `src/data.js`, its copy and screenshots, and its URLs to `public/sitemap.xml`.
 
 `src/App.jsx` and `scripts/site-pages.mjs` write the title, description and preview tags for each home page and project page; the page updates those tags when the visitor picks another language. The language picker sits in the top bar. The page reads the language from the URL `?lang=fr` or `?lang=ja` when present, then the page folder (`/fr/`, `/ja/`), then a saved choice, and otherwise English, so first-time visitors always start in English. The Share button sends the link to the current home page or project page in the current language. Colours and type are in `src/styles.css`. Fonts are self-hosted in `public/fonts/`: Latin files of Bagel Fat One and DM Sans, plus small Japanese subsets for the text on the site. The "Save contact" button downloads `public/moh23rd.vcf` in English, `public/moh23rd-fr.vcf` in French or `public/moh23rd-ja.vcf` in Japanese.
 
@@ -125,7 +125,7 @@ The page uses Preact instead of React to keep the JavaScript file small. `vite.c
 
 ### Rebuild the Japanese font subsets
 
-`public/fonts/moh-sans-jp-subset.woff2` is a subset of **Noto Sans JP** and `public/fonts/moh-display-jp-subset.woff2` is a subset of **Dela Gothic One**. Both fonts are open source under the SIL Open Font License. The subsets hold only the characters used on the site now. If you add Japanese text with new characters, those characters use the device's Japanese font instead of the site font.
+`public/fonts/moh-sans-jp-subset.woff2` is a subset of **Noto Sans JP** and `public/fonts/moh-display-jp-subset.woff2` is a subset of **Dela Gothic One**. Both fonts are open source under the SIL Open Font License. The subsets hold only the characters used on the site now. If you add Japanese text with new characters, those characters use the device's Japanese font instead of the site font, and `npm run check` fails until you rebuild the subsets. The glyph list in `scripts/jp-font-glyphs.json` is written by `scripts/jp-font-manifest.py` (`npm run fonts:manifest`) from the two `.woff2` files.
 
 To rebuild the subsets after you change Japanese copy:
 
@@ -150,9 +150,10 @@ PY
 node --input-type=module -e "import { STRINGS } from './src/i18n.js'; console.log([STRINGS.ja.about.poster, STRINGS.ja.favourites.poster, STRINGS.ja.work.poster, STRINGS.ja.contact.poster].join(''))" > /tmp/jp-display.txt
 pyftsubset /tmp/NotoSansJP.ttf --text-file=/tmp/jp-chars.txt --flavor=woff2 --no-hinting --output-file=public/fonts/moh-sans-jp-subset.woff2
 pyftsubset /tmp/DelaGothicOne-Regular.ttf --text-file=/tmp/jp-display.txt --flavor=woff2 --no-hinting --output-file=public/fonts/moh-display-jp-subset.woff2
+python3 scripts/jp-font-manifest.py
 ```
 
-The first subset holds every Japanese character on the site and loads with the body text. The second holds only the four Japanese poster words (`about.poster`, `favourites.poster`, `work.poster`, `contact.poster`) and loads with the display face. If you change those poster words in `src/i18n.js`, the `node` command picks up the new text. After you rebuild the files, run `npm run build` and check the Japanese pages. Keep the `unicode-range` values in `src/styles.css` as they are: they stop the Japanese fonts from loading on English and French pages.
+The last line writes `scripts/jp-font-glyphs.json` from the new font files. Run it after every rebuild, or `npm run check` will fail on the new characters. The first subset holds every Japanese character on the site and loads with the body text. The second holds only the four Japanese poster words (`about.poster`, `favourites.poster`, `work.poster`, `contact.poster`) and loads with the display face. If you change those poster words in `src/i18n.js`, the `node` command picks up the new text. After you rebuild the files, run `npm run build` and check the Japanese pages. Keep the `unicode-range` values in `src/styles.css` as they are: they stop the Japanese fonts from loading on English and French pages.
 
 ## Search engines
 

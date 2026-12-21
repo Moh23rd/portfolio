@@ -92,10 +92,13 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
 (async () => {
   const data = await import(pathToFileURL(path.join(ROOT, 'src', 'data.js')).href);
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
-  const { PROJECTS, SOCIALS, SITE_URL, DEFAULT_EXIFOLIO_VERSION } = data;
+  const { PROJECTS, SOCIALS, SITE_URL } = data;
+  const { resolveReleases } = await import(
+    pathToFileURL(path.join(ROOT, 'scripts', 'site-pages.mjs')).href
+  );
   const LANGS = ['en', 'fr', 'ja'];
-  const expectedVersion =
-    String(process.env.VITE_EXIFOLIO_VERSION || '').replace(/^v/i, '') || DEFAULT_EXIFOLIO_VERSION;
+  const expectedReleases = resolveReleases(process.env);
+  const expectedVersion = expectedReleases.exifolio.version;
 
   const homePages = {
     en: { lang: 'en', file: 'index.html', url: ORIGIN, image: `${ORIGIN}og-image.png` },
@@ -111,6 +114,46 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       image: data.projectOgImageUrlForLang(lang, project.id),
       copy: STRINGS[lang].projectPage.projects[project.id],
     }))
+  );
+
+  // Japanese text must stay inside the font subsets. The glyph list is written
+  // by scripts/jp-font-manifest.py from the two .woff2 files.
+  const fontGlyphs = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'scripts', 'jp-font-glyphs.json'), 'utf8')
+  );
+  const isJp = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (
+      (cp >= 0x3000 && cp <= 0x30ff) ||
+      (cp >= 0x4e00 && cp <= 0x9fff) ||
+      (cp >= 0xff00 && cp <= 0xffef)
+    );
+  };
+  const jpSource =
+    fs.readFileSync(path.join(ROOT, 'src', 'i18n.js'), 'utf8') +
+    fs.readFileSync(path.join(ROOT, 'public', '404.html'), 'utf8');
+  // 年 and 月 come from the Japanese footer date, which is not in the copy.
+  const jpNeeded = new Set([...jpSource].filter(isJp));
+  jpNeeded.add('年').add('月');
+  const jpMissing = [...jpNeeded].filter((ch) => !fontGlyphs.sans.includes(ch));
+  check(
+    'Japanese text has glyphs in the body font subset',
+    jpMissing.length === 0,
+    jpMissing.length ? `missing: ${jpMissing.join('')}` : `${jpNeeded.size} glyphs`
+  );
+  const jpPosters = [
+    STRINGS.ja.about.poster,
+    STRINGS.ja.favourites.poster,
+    STRINGS.ja.work.poster,
+    STRINGS.ja.contact.poster,
+  ].join('');
+  const jpDisplayMissing = [...new Set([...jpPosters])].filter(
+    (ch) => !fontGlyphs.display.includes(ch)
+  );
+  check(
+    'Japanese poster words have glyphs in the display font subset',
+    jpDisplayMissing.length === 0,
+    jpDisplayMissing.length ? `missing: ${jpDisplayMissing.join('')}` : 'ok'
   );
 
   // Static checks on the build output.
@@ -203,6 +246,11 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         'twitter:image:alt',
         readMeta(html, 'name', 'twitter:image:alt') === expected.imageAlt,
       ],
+      ['melo-commit', readMeta(html, 'name', 'melo-commit') === expectedReleases.melo.commit],
+      [
+        'sixfold-version',
+        readMeta(html, 'name', 'sixfold-version') === expectedReleases.sixfold.version,
+      ],
       ['exifolio-version', readMeta(html, 'name', 'exifolio-version') === expectedVersion],
     ];
     const wrong = tags.filter(([, ok]) => !ok).map(([name]) => name);
@@ -244,6 +292,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           item.url === data.projectUrlForLang(lang, project.id) &&
           item.sameAs === project.href &&
           (!project.download || item.downloadUrl === project.download) &&
+          (!project.version || item.softwareVersion === expectedReleases[project.id].version) &&
           item.description === projectCopy.desc &&
           item.applicationCategory === project.category &&
           item.operatingSystem === project.platform
@@ -317,6 +366,9 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       app?.isAccessibleForFree === true &&
       app?.author?.['@id'] === `${SITE_URL}#person` &&
       (project.download ? app?.downloadUrl === project.download : app?.downloadUrl === undefined) &&
+      (project.version
+        ? app?.softwareVersion === expectedReleases[project.id].version
+        : app?.softwareVersion === undefined) &&
       crumbsOk;
     check(
       `search data matches src/data.js and ${spec.lang} ${project.name} copy`,
@@ -327,16 +379,24 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     );
   }
 
-  const metaVersions = Object.fromEntries(
-    Object.entries(pageFiles).map(([label, html]) => [
-      label,
-      readMeta(html, 'name', 'exifolio-version'),
-    ])
-  );
+  const versionMetas = [
+    ['melo-commit', expectedReleases.melo.commit],
+    ['sixfold-version', expectedReleases.sixfold.version],
+    ['exifolio-version', expectedReleases.exifolio.version],
+  ];
+  const badMetaVersions = [];
+  for (const [label, html] of Object.entries(pageFiles)) {
+    for (const [key, want] of versionMetas) {
+      const got = readMeta(html, 'name', key);
+      if (got !== want) badMetaVersions.push(`${label} ${key}: ${got} != ${want}`);
+    }
+  }
   check(
-    'EXIFolio version in the pages matches the build',
-    Object.values(metaVersions).every((value) => value === expectedVersion),
-    `want ${expectedVersion}, got ${JSON.stringify(metaVersions)}`
+    'project versions in the pages match the build',
+    badMetaVersions.length === 0,
+    badMetaVersions.length
+      ? badMetaVersions.slice(0, 3).join('; ')
+      : versionMetas.map(([key, want]) => `${key} ${want}`).join(', ')
   );
 
   const sitemap = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
@@ -752,9 +812,18 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
             action.href === primaryAction.href &&
             action.text.toLowerCase().includes(primaryAction.label.toLowerCase())
         );
-      const sixfoldActionsOk =
-        spec.project.id !== 'sixfold' ||
-        !view.actions.some((action) => action.href === 'https://moh23rd.github.io/Sixfold/');
+      const projectVersion = spec.project.version
+        ? expectedReleases[spec.project.id].version
+        : null;
+      const liveLabel =
+        spec.project.liveKind === 'play' ? langCopy.work.play : langCopy.work.live;
+      const liveActionOk =
+        !spec.project.live ||
+        view.actions.some(
+          (action) =>
+            action.href === spec.project.live &&
+            action.text.toLowerCase().includes(liveLabel.toLowerCase())
+        );
       const ok =
         response?.status() === 200 &&
         state.lang === spec.lang &&
@@ -782,9 +851,9 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         view.text.includes(
           langCopy.projectPage.categories[spec.project.category] || spec.project.category
         ) &&
-        (!spec.project.version || view.text.includes(expectedVersion)) &&
+        (!projectVersion || view.text.includes(projectVersion)) &&
         primaryActionOk &&
-        sixfoldActionsOk &&
+        liveActionOk &&
         view.homeLink === homePath &&
         view.projectsLink === `${homePath}#work` &&
         errors.length === 0;
@@ -813,19 +882,45 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           : null;
       });
       check(
-        'Sixfold home card has the Get the app link to the latest release, not the live demo',
+        'Sixfold home card has Get the app and Play in browser links',
         Boolean(
           sixfold?.download &&
+            sixfold?.live &&
             sixfoldCard?.some(
               (action) =>
                 action.href === sixfold.download &&
                 action.text.toLowerCase().includes(STRINGS.en.work.getApp.toLowerCase())
             ) &&
-            !sixfoldCard?.some((action) =>
-              action.href.includes('moh23rd.github.io/Sixfold/')
+            sixfoldCard?.some(
+              (action) =>
+                action.href === sixfold.live &&
+                action.text.toLowerCase().includes(STRINGS.en.work.play.toLowerCase())
             )
         ),
         JSON.stringify(sixfoldCard)
+      );
+      const updates = await page.evaluate(() =>
+        [...document.querySelectorAll('.work-updates__row')].map((a) => ({
+          href: a.getAttribute('href'),
+          text: (a.innerText || '').replace(/\s+/g, ' ').trim(),
+        }))
+      );
+      const updatesOk = PROJECTS.every((project) => {
+        const row = updates.find((item) => item.href === project.updates);
+        return (
+          row &&
+          row.text.includes(project.name) &&
+          (project.version
+            ? row.text.includes(expectedReleases[project.id].version)
+            : row.text
+                .toLowerCase()
+                .includes(STRINGS.en.work.updates.updated.split(' {')[0].toLowerCase()))
+        );
+      });
+      check(
+        'home page shows the latest updates block with versions and dates',
+        updates.length === PROJECTS.length && updatesOk,
+        JSON.stringify(updates)
       );
       await page.click('.project-card__shot-link');
       await page.waitForURL(`${base}projects/melo/`);

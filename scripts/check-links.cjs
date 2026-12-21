@@ -25,6 +25,7 @@ async function collectLinks() {
     links.push({ label: `${project.name} source`, url: project.href });
     if (project.live) links.push({ label: `${project.name} live demo`, url: project.live });
     if (project.download) links.push({ label: `${project.name} download`, url: project.download });
+    if (project.updates) links.push({ label: `${project.name} updates`, url: project.updates });
   }
   for (const favourite of data.FAVOURITES) {
     links.push({ label: `Favourite: ${favourite.name}`, url: favourite.href });
