@@ -168,6 +168,51 @@ function readContactOverlap() {
   })();
 }
 
+function readHighlights() {
+  const list = document.querySelector('.project-highlights__list');
+  const block = document.querySelector('.project-highlights');
+  if (!list || !block) return { error: 'missing highlights block' };
+  const items = Array.from(list.querySelectorAll(':scope > li')).map((li) => {
+    const badge = li.querySelector('.project-highlights__num');
+    const text = li.querySelector('span:last-child');
+    if (!badge || !text) return { error: 'missing badge or text' };
+    const row = li.getBoundingClientRect();
+    const num = badge.getBoundingClientRect();
+    const txt = text.getBoundingClientRect();
+    return {
+      label: (text.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 28),
+      centerOffset: +Math.abs(
+        (txt.top + txt.bottom) / 2 - (num.top + num.bottom) / 2
+      ).toFixed(2),
+      gap: +(txt.left - num.right).toFixed(2),
+      insideRow:
+        txt.left >= row.left - 0.5 &&
+        txt.right <= row.right + 0.5 &&
+        txt.top >= row.top - 0.5 &&
+        txt.bottom <= row.bottom + 0.5 &&
+        num.left >= row.left - 0.5 &&
+        num.right <= row.right + 0.5 &&
+        num.top >= row.top - 0.5 &&
+        num.bottom <= row.bottom + 0.5,
+      textOverflow: text.scrollWidth > text.clientWidth + 1,
+      rowOverflow: li.scrollWidth > li.clientWidth + 1,
+    };
+  });
+  const blockRect = block.getBoundingClientRect();
+  const listRect = list.getBoundingClientRect();
+  return {
+    items,
+    count: items.length,
+    pageOverflow: +(document.documentElement.scrollWidth - window.innerWidth).toFixed(2),
+    listOverflow: +(list.scrollWidth - list.clientWidth).toFixed(2),
+    blockInView:
+      blockRect.left >= -0.5 &&
+      blockRect.right <= window.innerWidth + 0.5 &&
+      listRect.left >= -0.5 &&
+      listRect.right <= window.innerWidth + 0.5,
+  };
+}
+
 (async () => {
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
   let browser;
@@ -303,6 +348,85 @@ function readContactOverlap() {
       }
     }
     await pageContext.close();
+
+    // Project highlights: every row keeps its text centered with the number
+    // badge and stays inside the page at phone, tablet, landscape and desktop
+    // widths.
+    for (const vp of VIEWPORTS) {
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        isMobile: vp.mobile,
+        hasTouch: vp.mobile,
+        deviceScaleFactor: 1,
+        locale: 'en-US',
+        serviceWorkers: 'block',
+      });
+      const page = await context.newPage();
+      for (const lang of LANGS) {
+        const prefix = lang === 'en' ? '' : `${lang}/`;
+        for (const id of PROJECT_IDS) {
+          const errors = [];
+          const onError = (error) => errors.push(error.message);
+          page.on('pageerror', onError);
+          await page.goto(`${base}${prefix}projects/${id}/`, {
+            waitUntil: 'load',
+            timeout: 30000,
+          });
+          await page.waitForSelector('.project-highlights__list li', { timeout: 15000 });
+          await page.evaluate(() => document.fonts && document.fonts.ready);
+          const info = await page.evaluate(readHighlights);
+          page.off('pageerror', onError);
+          const items = info.items || [];
+          const centered =
+            items.length > 0 &&
+            items.every((item) => !item.error && item.centerOffset <= 1.5);
+          const rowsFit =
+            items.length > 0 &&
+            items.every(
+              (item) =>
+                !item.error &&
+                item.insideRow &&
+                item.gap >= 4 &&
+                !item.textOverflow &&
+                !item.rowOverflow
+            );
+          const noOverflow =
+            !info.error &&
+            info.pageOverflow <= 0.5 &&
+            info.listOverflow <= 0.5 &&
+            info.blockInView;
+          const maxOffset = Math.max(0, ...items.map((item) => item.centerOffset || 0));
+          const rowIssues = items
+            .filter(
+              (item) =>
+                item.error ||
+                !item.insideRow ||
+                item.gap < 4 ||
+                item.textOverflow ||
+                item.rowOverflow
+            )
+            .map(
+              (item) =>
+                item.error ||
+                `${item.label}: gap ${item.gap}, inside ${item.insideRow}, text overflow ${item.textOverflow}, row overflow ${item.rowOverflow}`
+            );
+          check(
+            `Highlight text stays centered without overflow on ${lang}/${id} at ${vp.name}`,
+            info.count === 3 && centered && rowsFit && noOverflow && errors.length === 0,
+            `${
+              centered ? 'centered' : `center offset ${maxOffset.toFixed(1)}px`
+            } | ${
+              rowsFit && noOverflow
+                ? 'no overflow'
+                : `overflow: page ${info.pageOverflow}, list ${info.listOverflow}, block in view ${info.blockInView}${
+                    rowIssues.length ? `, rows ${rowIssues.join('; ')}` : ''
+                  }`
+            }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
+          );
+        }
+      }
+      await context.close();
+    }
   } finally {
     if (browser) await browser.close();
     if (server) server.close();
