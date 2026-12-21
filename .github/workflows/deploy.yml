@@ -39,7 +39,7 @@ jobs:
           EXIFOLIO=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq '.tag_name | ltrimstr("v")' 2>/dev/null || true)
           PAGE=$(curl -fsSL --max-time 20 --retry 2 https://moh23rd.github.io/portfolio/ 2>/dev/null || true)
           meta() {
-            printf '%s' "$PAGE" | grep -o "<meta name=\"$1\" content=\"[^\"]*\"" | head -1 | sed 's/.*content=\"\([^\"]*\)\".*/\1/' || true
+            printf '%s' "$PAGE" | grep -o "<meta name=\"$1\" content=\"[^\"]*\"" | head -1 | sed 's/.*content="\([^"]*\)".*/\1/' || true
           }
           LIVE_MELO=$(meta melo-commit)
           LIVE_SIXFOLD=$(meta sixfold-version)
