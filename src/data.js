@@ -139,9 +139,9 @@ export function projectFromPath(pathname, base = '/portfolio/') {
 
 export const FAVOURITES = [
   {
-    id: 'book',
-    name: 'The Mortal Instruments',
-    href: 'https://shadowhunters.com/shadowhunters-novels/the-mortal-instruments/',
+    id: 'anime',
+    name: 'Chainsaw Man',
+    href: 'https://chainsawman.dog/',
   },
   {
     id: 'game',
@@ -149,13 +149,18 @@ export const FAVOURITES = [
     href: 'https://wutheringwaves.kurogames.com/main?lang=en',
   },
   {
-    id: 'anime',
-    name: 'Chainsaw Man',
-    href: 'https://chainsawman.dog/',
+    id: 'book',
+    name: 'The Mortal Instruments',
+    href: 'https://shadowhunters.com/shadowhunters-novels/the-mortal-instruments/',
   },
 ];
 
 export const SOCIALS = [
   { name: 'GitHub', handle: '@Moh23rd', href: GITHUB_URL },
   { name: 'X', handle: '@Moh23rd', href: 'https://x.com/Moh23rd' },
+  {
+    name: 'Pexels',
+    handle: '@Moh23rd',
+    href: 'https://www.pexels.com/@moh23rd-2154063191/',
+  },
 ];

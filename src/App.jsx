@@ -462,6 +462,7 @@ function formatUpdated(lang) {
 }
 
 const HOBBIES = [
+  { key: 'photography', tone: 'red' },
   { key: 'soccer', tone: 'green' },
   { key: 'reading', tone: 'yellow' },
   { key: 'coding', tone: 'ink' },
@@ -1021,7 +1022,7 @@ function Favourites({ copy }) {
           const meta =
             {
               book: {
-                card: 'fav-card--red',
+                card: 'fav-card--green',
                 Icon: IconBook,
                 kicker: copy.favourites.bookKicker,
                 tag: copy.favourites.bookTag,
@@ -1034,7 +1035,7 @@ function Favourites({ copy }) {
                 tag: copy.favourites.gameTag,
               },
               anime: {
-                card: 'fav-card--green',
+                card: 'fav-card--red',
                 Icon: IconAnime,
                 kicker: copy.favourites.animeKicker,
                 tag: copy.favourites.animeTag,
@@ -1897,6 +1898,90 @@ export default function App() {
       // Keep working when history cannot change.
     }
   };
+
+  // Open project pages with a short wipe in the project colour. The wipe
+  // matches the top of the project page, so the hero content rises into the
+  // same colour after the page loads. Modifier clicks and reduced motion keep
+  // the browser's normal navigation.
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer = 0;
+    let wipe = null;
+
+    const clearWipe = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = 0;
+      if (wipe) {
+        wipe.remove();
+        wipe = null;
+      }
+      document.documentElement.classList.remove('is-page-leaving');
+    };
+
+    const onClick = (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+      let url;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      const id = projectFromPath(url.pathname, base);
+      if (!id) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      const target = findProject(id);
+      if (!target) return;
+      // Let the browser handle the click when motion is reduced.
+      if (reduceMotion.matches) return;
+
+      event.preventDefault();
+      clearWipe();
+      document.documentElement.classList.add('is-page-leaving');
+      wipe = document.createElement('div');
+      wipe.className = `page-wipe page-wipe--${target.theme}`;
+      wipe.setAttribute('aria-hidden', 'true');
+      const inner = document.createElement('div');
+      inner.className = 'page-wipe__inner';
+      const label = document.createElement('span');
+      label.className = 'page-wipe__label';
+      label.textContent = `${copy.work.projectLabel} ${target.n}`;
+      const name = document.createElement('span');
+      name.className = 'page-wipe__name';
+      name.textContent = target.name;
+      const bar = document.createElement('span');
+      bar.className = 'page-wipe__bar';
+      inner.append(label, name, bar);
+      wipe.append(inner);
+      document.body.append(wipe);
+      window.requestAnimationFrame(() => {
+        if (wipe) wipe.classList.add('is-active');
+      });
+      timer = window.setTimeout(() => {
+        window.location.assign(url.href);
+      }, 520);
+    };
+
+    document.addEventListener('click', onClick);
+    window.addEventListener('pageshow', clearWipe);
+    return () => {
+      document.removeEventListener('click', onClick);
+      window.removeEventListener('pageshow', clearWipe);
+      clearWipe();
+    };
+  }, [copy]);
 
   // Keep the document language, tab title and preview text in step with the
   // chosen language.

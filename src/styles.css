@@ -2119,6 +2119,159 @@ html[lang='ja'] .work-updates__meta {
   height: clamp(44px, 5.6vw, 82px);
 }
 
+/* Wipe from a project card to its page, then let the hero settle in. */
+.page-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 6vw, 80px);
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(101%);
+}
+.page-wipe--red {
+  background: var(--red);
+  color: var(--paper);
+  --wipe-shadow: var(--ink);
+}
+.page-wipe--green {
+  background: var(--green);
+  color: var(--ink);
+  --wipe-shadow: var(--red);
+}
+.page-wipe--yellow {
+  background: var(--yellow);
+  color: var(--ink);
+  --wipe-shadow: var(--red);
+}
+.page-wipe__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(6px, 1.2vw, 14px);
+  width: min(100%, 1100px);
+}
+.page-wipe__label {
+  font-size: clamp(0.72rem, 1vw, 0.86rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.page-wipe__name {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 13vw, 11rem);
+  line-height: 0.84;
+  letter-spacing: -0.01em;
+  padding-bottom: 0.05em;
+  text-shadow: 0.045em 0.05em 0 var(--wipe-shadow, var(--ink));
+}
+.page-wipe__bar {
+  position: relative;
+  width: min(260px, 60vw);
+  height: 5px;
+  margin-top: clamp(10px, 2vw, 22px);
+  overflow: hidden;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.2;
+}
+.page-wipe__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-wipe.is-active {
+    animation: page-wipe-in 0.44s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  }
+  .page-wipe.is-active .page-wipe__label {
+    animation: page-wipe-label 0.36s var(--ease) 0.1s both;
+  }
+  .page-wipe.is-active .page-wipe__name {
+    animation: page-wipe-name 0.42s var(--ease) 0.08s both;
+  }
+  .page-wipe.is-active .page-wipe__bar::after {
+    animation: page-wipe-bar 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.06s forwards;
+  }
+
+  .project-hero .project-crumbs {
+    animation: project-rise 0.5s var(--ease) 0.04s both;
+  }
+  .project-hero__text > * {
+    animation: project-rise 0.58s var(--ease) both;
+  }
+  .project-hero__text > *:nth-child(1) {
+    animation-delay: 0.06s;
+  }
+  .project-hero__text > *:nth-child(2) {
+    animation-delay: 0.1s;
+  }
+  .project-hero__text > *:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .project-hero__text > *:nth-child(4) {
+    animation-delay: 0.2s;
+  }
+  .project-hero__text > *:nth-child(5) {
+    animation-delay: 0.24s;
+  }
+  .project-hero__shot {
+    animation: project-shot-in 0.66s var(--ease) 0.12s both;
+  }
+}
+@keyframes page-wipe-in {
+  from {
+    transform: translateY(101%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes page-wipe-label {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes page-wipe-name {
+  from {
+    transform: translateY(30px) skewY(2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes page-wipe-bar {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes project-rise {
+  from {
+    transform: translateY(22px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes project-shot-in {
+  from {
+    transform: translateY(28px) rotate(1.3deg) scale(0.955);
+  }
+  to {
+    transform: none;
+  }
+}
+
 .project-crumbs {
   position: relative;
   z-index: 5;

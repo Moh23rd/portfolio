@@ -51,6 +51,7 @@ export const STRINGS = {
       buildWithLabel: 'I build with',
       hobbiesLabel: 'Hobbies',
       hobbies: {
+        photography: 'Photography',
         soccer: 'Soccer',
         reading: 'Reading',
         coding: 'Coding',
@@ -277,6 +278,7 @@ export const STRINGS = {
       buildWithLabel: 'Je crée avec',
       hobbiesLabel: 'Loisirs',
       hobbies: {
+        photography: 'Photographie',
         soccer: 'Football',
         reading: 'Lecture',
         coding: 'Code',
@@ -503,6 +505,7 @@ export const STRINGS = {
       buildWithLabel: '開発に使う技術',
       hobbiesLabel: '趣味',
       hobbies: {
+        photography: '写真',
         soccer: 'サッカー',
         reading: '読書',
         coding: 'プログラミング',

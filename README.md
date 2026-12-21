@@ -64,7 +64,7 @@ Run `npm run build` first. On a computer with Google Chrome installed, the scrip
 npm run links:check
 ```
 
-`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. A failed request, a 404 or a 500 fails the run, and the run summary lists every link. Some sites show a challenge page to computer checks; those links show `BLOCKED` and do not fail the run.
+`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. A failed request, a 404 or a 500 fails the run, and the run summary lists every link. Some sites, such as Pexels, show a challenge page to computer checks; those links show `BLOCKED` and do not fail the run.
 
 ## Project screenshots
 
