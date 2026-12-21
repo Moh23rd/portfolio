@@ -732,10 +732,29 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         homeLink: document.querySelector('.brand')?.getAttribute('href') || '',
         projectsLink:
           document.querySelector('.project-crumbs a[href*="#work"]')?.getAttribute('href') || '',
+        actions: [...document.querySelectorAll('.project-hero__actions a[href]')].map((a) => ({
+          href: a.getAttribute('href'),
+          text: (a.innerText || '').replace(/\s+/g, ' ').trim(),
+        })),
       }));
       const langCopy = STRINGS[spec.lang];
       const loc = spec.copy;
       const homePath = `${PREFIX}${data.sitePathForLang(spec.lang)}`;
+      const primaryAction = spec.project.download
+        ? { href: spec.project.download, label: langCopy.work.getApp }
+        : spec.project.live
+          ? { href: spec.project.live, label: langCopy.work.live }
+          : null;
+      const primaryActionOk =
+        !primaryAction ||
+        view.actions.some(
+          (action) =>
+            action.href === primaryAction.href &&
+            action.text.toLowerCase().includes(primaryAction.label.toLowerCase())
+        );
+      const sixfoldActionsOk =
+        spec.project.id !== 'sixfold' ||
+        !view.actions.some((action) => action.href === 'https://moh23rd.github.io/Sixfold/');
       const ok =
         response?.status() === 200 &&
         state.lang === spec.lang &&
@@ -764,6 +783,8 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           langCopy.projectPage.categories[spec.project.category] || spec.project.category
         ) &&
         (!spec.project.version || view.text.includes(expectedVersion)) &&
+        primaryActionOk &&
+        sixfoldActionsOk &&
         view.homeLink === homePath &&
         view.projectsLink === `${homePath}#work` &&
         errors.length === 0;
@@ -779,6 +800,33 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     {
       const { context, page, errors } = await openPage(base);
       await waitForLang(page, 'en');
+      const sixfold = PROJECTS.find((project) => project.id === 'sixfold');
+      const sixfoldCard = await page.evaluate(() => {
+        const card = [...document.querySelectorAll('.project-card')].find(
+          (item) => item.querySelector('.project-card__name')?.textContent?.trim() === 'Sixfold'
+        );
+        return card
+          ? [...card.querySelectorAll('.project-card__actions a[href]')].map((a) => ({
+              href: a.getAttribute('href'),
+              text: (a.innerText || '').replace(/\s+/g, ' ').trim(),
+            }))
+          : null;
+      });
+      check(
+        'Sixfold home card has the Get the app link to the latest release, not the live demo',
+        Boolean(
+          sixfold?.download &&
+            sixfoldCard?.some(
+              (action) =>
+                action.href === sixfold.download &&
+                action.text.toLowerCase().includes(STRINGS.en.work.getApp.toLowerCase())
+            ) &&
+            !sixfoldCard?.some((action) =>
+              action.href.includes('moh23rd.github.io/Sixfold/')
+            )
+        ),
+        JSON.stringify(sixfoldCard)
+      );
       await page.click('.project-card__shot-link');
       await page.waitForURL(`${base}projects/melo/`);
       await waitForLang(page, 'en');

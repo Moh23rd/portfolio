@@ -58,7 +58,7 @@ Run `npm run build` first. On a computer with Google Chrome installed, the scrip
 
 ## Links that leave the site
 
-`scripts/check-links.cjs` requests every link that leaves the site: the project demos, repos and EXIFolio download, the favourites, the social profiles and the site source. It reads the addresses from `src/data.js`. Run it here:
+`scripts/check-links.cjs` requests every link that leaves the site: the Melo live demo, the GitHub repos, the Sixfold and EXIFolio Android downloads, the favourites, the social profiles and the site source. It reads the addresses from `src/data.js`. Run it here:
 
 ```bash
 npm run links:check

@@ -66,7 +66,7 @@ export const PROJECTS = [
     n: '02',
     name: 'Sixfold',
     href: 'https://github.com/Moh23rd/Sixfold',
-    live: 'https://moh23rd.github.io/Sixfold/',
+    download: 'https://github.com/Moh23rd/Sixfold/releases/latest',
     shot: 'sixfold.webp',
     shotSmall: 'sixfold-sm.webp',
     shotWidth: 607,
