@@ -1,5 +1,5 @@
-// Builds the fixed HTML tags for each language page: title, preview text,
-// preview image, canonical link, language links and search data.
+// Builds the fixed HTML tags for each language page and project page: title,
+// preview text, preview image, canonical link, language links and search data.
 // The same values feed the app at runtime, so the fixed HTML and the app match.
 import {
   DEFAULT_EXIFOLIO_VERSION,
@@ -8,7 +8,10 @@ import {
   PROJECTS,
   SITE_URL,
   SOCIALS,
+  findProject,
   ogImageUrlForLang,
+  projectOgImageUrlForLang,
+  projectUrlForLang,
   siteUrlForLang,
 } from '../src/data.js';
 import { LANGS, STRINGS } from '../src/i18n.js';
@@ -57,6 +60,21 @@ function setHreflang(html, code, href) {
   );
 }
 
+function personNode(lang) {
+  const copy = STRINGS[lang];
+  return {
+    '@type': 'Person',
+    '@id': `${SITE_URL}#person`,
+    name: 'Moh23rd',
+    alternateName: 'MOH23RD',
+    url: SITE_URL,
+    image: `${SITE_URL}${OG_IMAGES.en}`,
+    description: copy.meta.description,
+    knowsAbout: ['Flutter', 'JavaScript', 'CSS', 'UI/UX'],
+    sameAs: SOCIALS.map((social) => social.href),
+  };
+}
+
 // The page data for search engines, built from the same project facts and
 // copy as the visible page.
 export function siteSchema(lang = 'en') {
@@ -65,17 +83,7 @@ export function siteSchema(lang = 'en') {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'Person',
-        '@id': `${SITE_URL}#person`,
-        name: 'Moh23rd',
-        alternateName: 'MOH23RD',
-        url: SITE_URL,
-        image: `${SITE_URL}${OG_IMAGES.en}`,
-        description: copy.meta.description,
-        knowsAbout: ['Flutter', 'JavaScript', 'CSS', 'UI/UX'],
-        sameAs: SOCIALS.map((social) => social.href),
-      },
+      personNode(lang),
       {
         '@type': 'ItemList',
         '@id': `${SITE_URL}#projects`,
@@ -86,8 +94,9 @@ export function siteSchema(lang = 'en') {
           item: {
             '@type': 'SoftwareApplication',
             name: project.name,
-            url: project.live || project.download || project.href,
+            url: projectUrlForLang(lang, project.id),
             sameAs: project.href,
+            ...(project.download ? { downloadUrl: project.download } : {}),
             description: copy.work.projects[project.id].desc,
             applicationCategory: project.category,
             operatingSystem: project.platform,
@@ -100,13 +109,115 @@ export function siteSchema(lang = 'en') {
   };
 }
 
-// Fill the fixed HTML for one language. The input can be the source
-// index.html or a built copy of it.
+// Search data for one project page: the page, the app and its breadcrumb trail.
+export function projectPageSchema(lang = 'en', projectId) {
+  const copy = STRINGS[lang];
+  if (!copy) throw new Error(`site-pages: unknown language "${lang}"`);
+  const project = findProject(projectId);
+  if (!project) throw new Error(`site-pages: unknown project "${projectId}"`);
+  const loc = copy.projectPage.projects[project.id];
+  const pageUrl = projectUrlForLang(lang, project.id);
+  const homeUrl = siteUrlForLang(lang);
+  const appId = `${SITE_URL}#project-${project.id}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      personNode(lang),
+      {
+        '@type': 'WebPage',
+        '@id': `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: loc.title,
+        description: loc.description,
+        inLanguage: lang,
+        primaryImageOfPage: projectOgImageUrlForLang(lang, project.id),
+        about: { '@id': appId },
+        breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': appId,
+        name: project.name,
+        url: pageUrl,
+        sameAs: project.href,
+        ...(project.download ? { downloadUrl: project.download } : {}),
+        description: copy.work.projects[project.id].desc,
+        screenshot: `${SITE_URL}projects/${project.shot}`,
+        applicationCategory: project.category,
+        operatingSystem: project.platform,
+        isAccessibleForFree: true,
+        author: { '@id': `${SITE_URL}#person` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: copy.contact.footer.portfolio,
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: copy.nav.work,
+            item: `${homeUrl}#work`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: project.name,
+            item: pageUrl,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+// Page URLs, preview values and search data for a home page or a project page.
+export function pageMeta(lang, projectId = null) {
+  const copy = STRINGS[lang];
+  if (!copy) throw new Error(`site-pages: unknown language "${lang}"`);
+  const project = projectId ? findProject(projectId) : null;
+  if (projectId && !project) throw new Error(`site-pages: unknown project "${projectId}"`);
+  if (project) {
+    const loc = copy.projectPage.projects[project.id];
+    return {
+      title: loc.title,
+      description: loc.description,
+      imageAlt: loc.imageAlt,
+      ogLocale: copy.meta.ogLocale,
+      url: projectUrlForLang(lang, project.id),
+      image: projectOgImageUrlForLang(lang, project.id),
+      alternates: Object.fromEntries(
+        LANGS.map(({ code }) => [code, projectUrlForLang(code, project.id)])
+      ),
+      defaultUrl: projectUrlForLang('en', project.id),
+    };
+  }
+  return {
+    title: copy.meta.title,
+    description: copy.meta.description,
+    imageAlt: copy.meta.imageAlt,
+    ogLocale: copy.meta.ogLocale,
+    url: siteUrlForLang(lang),
+    image: ogImageUrlForLang(lang),
+    alternates: Object.fromEntries(LANGS.map(({ code }) => [code, siteUrlForLang(code)])),
+    defaultUrl: SITE_URL,
+  };
+}
+
+// Fill the fixed HTML for one language home page or one project page. The
+// input can be the source index.html or a built copy of it.
 export function localizeHtml(html, lang, options = {}) {
   const copy = STRINGS[lang];
   if (!copy) throw new Error(`site-pages: unknown language "${lang}"`);
-  const url = siteUrlForLang(lang);
-  const image = ogImageUrlForLang(lang);
+  const projectId = options.project || null;
+  const project = projectId ? findProject(projectId) : null;
+  if (projectId && !project) throw new Error(`site-pages: unknown project "${projectId}"`);
+  const meta = pageMeta(lang, project ? project.id : null);
   const version = normalizeVersion(
     options.version !== undefined ? options.version : process.env.VITE_EXIFOLIO_VERSION
   );
@@ -116,25 +227,25 @@ export function localizeHtml(html, lang, options = {}) {
   out = replaceOnce(
     out,
     /<title>[^<]*<\/title>/,
-    `<title>${escapeHtml(copy.meta.title)}</title>`,
+    `<title>${escapeHtml(meta.title)}</title>`,
     'title'
   );
-  out = setMeta(out, 'name', 'description', copy.meta.description);
-  out = setCanonical(out, url);
-  for (const { code } of LANGS) out = setHreflang(out, code, siteUrlForLang(code));
-  out = setHreflang(out, 'x-default', SITE_URL);
+  out = setMeta(out, 'name', 'description', meta.description);
+  out = setCanonical(out, meta.url);
+  for (const { code } of LANGS) out = setHreflang(out, code, meta.alternates[code]);
+  out = setHreflang(out, 'x-default', meta.defaultUrl);
 
-  out = setMeta(out, 'property', 'og:url', url);
-  out = setMeta(out, 'property', 'og:title', copy.meta.title);
-  out = setMeta(out, 'property', 'og:description', copy.meta.description);
-  out = setMeta(out, 'property', 'og:locale', copy.meta.ogLocale);
-  out = setMeta(out, 'property', 'og:image', image);
-  out = setMeta(out, 'property', 'og:image:secure_url', image);
-  out = setMeta(out, 'property', 'og:image:alt', copy.meta.imageAlt);
-  out = setMeta(out, 'name', 'twitter:title', copy.meta.title);
-  out = setMeta(out, 'name', 'twitter:description', copy.meta.description);
-  out = setMeta(out, 'name', 'twitter:image', image);
-  out = setMeta(out, 'name', 'twitter:image:alt', copy.meta.imageAlt);
+  out = setMeta(out, 'property', 'og:url', meta.url);
+  out = setMeta(out, 'property', 'og:title', meta.title);
+  out = setMeta(out, 'property', 'og:description', meta.description);
+  out = setMeta(out, 'property', 'og:locale', meta.ogLocale);
+  out = setMeta(out, 'property', 'og:image', meta.image);
+  out = setMeta(out, 'property', 'og:image:secure_url', meta.image);
+  out = setMeta(out, 'property', 'og:image:alt', meta.imageAlt);
+  out = setMeta(out, 'name', 'twitter:title', meta.title);
+  out = setMeta(out, 'name', 'twitter:description', meta.description);
+  out = setMeta(out, 'name', 'twitter:image', meta.image);
+  out = setMeta(out, 'name', 'twitter:image:alt', meta.imageAlt);
   out = setMeta(out, 'name', 'exifolio-version', version);
   // The install file is injected by vite-plugin-pwa. Fill the language link
   // when it is present; the English root file already points to the right one.
@@ -143,11 +254,11 @@ export function localizeHtml(html, lang, options = {}) {
     `<link rel="manifest" href="/portfolio/${MANIFEST_FILES[lang] || MANIFEST_FILES.en}">`
   );
 
-  const schema = JSON.stringify(siteSchema(lang), null, 2).replace(/</g, '\\u003c');
+  const schema = project ? projectPageSchema(lang, project.id) : siteSchema(lang);
   out = replaceOnce(
     out,
     /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
-    `<script type="application/ld+json">\n${schema}\n    </script>`,
+    `<script type="application/ld+json">\n${JSON.stringify(schema, null, 2).replace(/</g, '\\u003c')}\n    </script>`,
     'JSON-LD block'
   );
   return out;

@@ -94,6 +94,8 @@ export const STRINGS = {
       screenshot: 'Screenshot',
       escHint: 'Esc to close',
       closeAria: 'Close screenshot',
+      viewProject: 'View project',
+      viewProjectAria: 'View project: {name}',
       projects: {
         melo: {
           tech: 'HTML, CSS and JavaScript',
@@ -109,6 +111,76 @@ export const STRINGS = {
           tech: 'Flutter',
           desc: 'An Android app that turns photos into paper frames and removes photo data from copies.',
           alt: 'EXIFolio Adaptive editor in a phone frame, with a bokeh bird photo as an Instax print, template choices and the bottom toolbar.',
+        },
+      },
+    },
+    projectPage: {
+      brandAria: 'MOH23RD — home',
+      breadcrumbAria: 'Breadcrumb',
+      back: 'All projects',
+      projectLabel: 'Project {n}',
+      overviewKicker: 'Overview',
+      overviewTitle: 'About {name}',
+      highlightsLabel: 'Highlights',
+      factsKicker: 'Details',
+      facts: {
+        builtWith: 'Built with',
+        platform: 'Platform',
+        type: 'Type',
+        status: 'Status',
+      },
+      platforms: {
+        'Web browser': 'Web browser',
+        Android: 'Android',
+      },
+      categories: {
+        MultimediaApplication: 'Multimedia app',
+        GameApplication: 'Game',
+      },
+      moreKicker: 'More projects',
+      moreTitle: 'Keep exploring',
+      projects: {
+        melo: {
+          title: 'Melo — local-first music player · MOH23RD',
+          description:
+            'Melo is a local-first music player for files on your own device. It runs in the browser and is built with HTML, CSS and JavaScript.',
+          imageAlt:
+            'Red preview card with the word Melo in cream, a short project line and a phone screenshot of the Melo music player.',
+          summary:
+            'Melo is a local-first music player for files on your own device. It plays your music in the browser with HTML, CSS and JavaScript.',
+          highlights: [
+            'Plays music files from your own device',
+            'Runs in a web browser',
+            'Open source code on GitHub',
+          ],
+        },
+        sixfold: {
+          title: 'Sixfold — six offline puzzle games · MOH23RD',
+          description:
+            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in the browser and is built with JavaScript and CSS.',
+          imageAlt:
+            'Green preview card with the word Sixfold in ink, a short project line and a phone screenshot of the Sixfold arcade.',
+          summary:
+            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in the browser and uses JavaScript and CSS.',
+          highlights: [
+            'Six offline puzzle games in one place',
+            'Runs in a web browser',
+            'Open source code on GitHub',
+          ],
+        },
+        exifolio: {
+          title: 'EXIFolio — paper frames for your photos · MOH23RD',
+          description:
+            'EXIFolio turns photos into paper frames and removes photo data from copies. It is an Android app built with Flutter.',
+          imageAlt:
+            'Yellow preview card with the word EXIFolio in ink, a short project line and a phone screenshot of the EXIFolio photo editor.',
+          summary:
+            'EXIFolio turns photos into paper frames and removes photo data from copies. It is an Android app built with Flutter.',
+          highlights: [
+            'Turns photos into paper frames',
+            'Removes photo data from copies',
+            'Android app built with Flutter',
+          ],
         },
       },
     },
@@ -238,6 +310,8 @@ export const STRINGS = {
       screenshot: "Capture d'écran",
       escHint: 'Échap pour fermer',
       closeAria: "Fermer la capture d'écran",
+      viewProject: 'Voir le projet',
+      viewProjectAria: 'Voir le projet : {name}',
       projects: {
         melo: {
           tech: 'HTML, CSS et JavaScript',
@@ -253,6 +327,76 @@ export const STRINGS = {
           tech: 'Flutter',
           desc: 'Une application Android qui transforme les photos en cadres papier et retire les données des photos sur les copies.',
           alt: "Éditeur Adaptive d'EXIFolio dans un cadre de téléphone, avec une photo d'oiseau en bokeh en tirage Instax, des choix de modèles et la barre d'outils du bas.",
+        },
+      },
+    },
+    projectPage: {
+      brandAria: 'MOH23RD — accueil',
+      breadcrumbAria: "Fil d'Ariane",
+      back: 'Tous les projets',
+      projectLabel: 'Projet {n}',
+      overviewKicker: 'Aperçu',
+      overviewTitle: 'À propos de {name}',
+      highlightsLabel: 'À retenir',
+      factsKicker: 'Détails',
+      facts: {
+        builtWith: 'Créé avec',
+        platform: 'Plateforme',
+        type: 'Type',
+        status: 'Statut',
+      },
+      platforms: {
+        'Web browser': 'Navigateur web',
+        Android: 'Android',
+      },
+      categories: {
+        MultimediaApplication: 'Application multimédia',
+        GameApplication: 'Jeu',
+      },
+      moreKicker: 'Autres projets',
+      moreTitle: 'Continuer la visite',
+      projects: {
+        melo: {
+          title: 'Melo — lecteur de musique local · MOH23RD',
+          description:
+            "Melo est un lecteur de musique qui fonctionne d'abord en local, pour les fichiers de votre appareil. Il tourne dans le navigateur et utilise HTML, CSS et JavaScript.",
+          imageAlt:
+            "Carte d'aperçu rouge avec le mot Melo en crème, une courte phrase sur le projet et une capture d'un téléphone avec le lecteur de musique Melo.",
+          summary:
+            "Melo est un lecteur de musique qui fonctionne d'abord en local, pour les fichiers de votre appareil. Il lit votre musique dans le navigateur avec HTML, CSS et JavaScript.",
+          highlights: [
+            'Lit les fichiers de votre appareil',
+            'Fonctionne dans un navigateur web',
+            'Code source sur GitHub',
+          ],
+        },
+        sixfold: {
+          title: 'Sixfold — six jeux de réflexion hors ligne · MOH23RD',
+          description:
+            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il tourne dans le navigateur et utilise JavaScript et CSS.",
+          imageAlt:
+            "Carte d'aperçu verte avec le mot Sixfold en encre, une courte phrase sur le projet et une capture d'un téléphone avec l'arcade Sixfold.",
+          summary:
+            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il tourne dans le navigateur avec JavaScript et CSS.",
+          highlights: [
+            'Six jeux de réflexion hors ligne',
+            'Fonctionne dans un navigateur web',
+            'Code source sur GitHub',
+          ],
+        },
+        exifolio: {
+          title: 'EXIFolio — des cadres papier pour vos photos · MOH23RD',
+          description:
+            "EXIFolio transforme les photos en cadres papier et retire les données des photos sur les copies. C'est une application Android créée avec Flutter.",
+          imageAlt:
+            "Carte d'aperçu jaune avec le mot EXIFolio en encre, une courte phrase sur le projet et une capture d'un téléphone avec l'éditeur photo EXIFolio.",
+          summary:
+            "EXIFolio transforme les photos en cadres papier et retire les données des photos sur les copies. C'est une application Android créée avec Flutter.",
+          highlights: [
+            'Transforme les photos en cadres papier',
+            'Retire les données des photos sur les copies',
+            'Application Android créée avec Flutter',
+          ],
         },
       },
     },
@@ -382,6 +526,8 @@ export const STRINGS = {
       screenshot: 'スクリーンショット',
       escHint: 'Escで閉じる',
       closeAria: 'スクリーンショットを閉じる',
+      viewProject: 'プロジェクトを見る',
+      viewProjectAria: 'プロジェクトを見る：{name}',
       projects: {
         melo: {
           tech: 'HTML、CSS、JavaScript',
@@ -397,6 +543,76 @@ export const STRINGS = {
           tech: 'Flutter',
           desc: '写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリ。',
           alt: 'スマートフォンのフレームに入ったEXIFolioのAdaptiveエディター。ボケた鳥の写真をInstaxプリントとして表示し、テンプレートの選択肢と下部ツールバーを配置。',
+        },
+      },
+    },
+    projectPage: {
+      brandAria: 'MOH23RD — ホーム',
+      breadcrumbAria: 'パンくずリスト',
+      back: 'プロジェクト一覧',
+      projectLabel: 'プロジェクト {n}',
+      overviewKicker: '概要',
+      overviewTitle: '{name} について',
+      highlightsLabel: 'ポイント',
+      factsKicker: '詳細',
+      facts: {
+        builtWith: '使用技術',
+        platform: 'プラットフォーム',
+        type: '種類',
+        status: 'ステータス',
+      },
+      platforms: {
+        'Web browser': 'ウェブブラウザ',
+        Android: 'Android',
+      },
+      categories: {
+        MultimediaApplication: 'マルチメディアアプリ',
+        GameApplication: 'ゲーム',
+      },
+      moreKicker: 'ほかのプロジェクト',
+      moreTitle: 'もっと見る',
+      projects: {
+        melo: {
+          title: 'Melo — ローカルファーストの音楽プレーヤー · MOH23RD',
+          description:
+            'Meloは、端末内の音楽ファイルを再生するローカルファーストの音楽プレーヤーです。ブラウザで動作し、HTML、CSS、JavaScriptで作られています。',
+          imageAlt:
+            '赤いプレビューカード。クリーム色のMeloの文字、プロジェクトの短い説明、Meloの音楽プレーヤーのスマートフォン画面。',
+          summary:
+            'Meloは、端末内の音楽ファイルを再生するローカルファーストの音楽プレーヤーです。ブラウザで音楽を再生し、HTML、CSS、JavaScriptを使っています。',
+          highlights: [
+            '端末内の音楽ファイルを再生',
+            'ウェブブラウザで動作',
+            'GitHubでソースを公開',
+          ],
+        },
+        sixfold: {
+          title: 'Sixfold — 6つのオフラインパズルゲーム · MOH23RD',
+          description:
+            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ブラウザで動作し、JavaScriptとCSSで作られています。',
+          imageAlt:
+            '緑のプレビューカード。インク色のSixfoldの文字、プロジェクトの短い説明、Sixfoldのアーケードのスマートフォン画面。',
+          summary:
+            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ブラウザで動作し、JavaScriptとCSSを使っています。',
+          highlights: [
+            '6つのオフラインパズルゲーム',
+            'ウェブブラウザで動作',
+            'GitHubでソースを公開',
+          ],
+        },
+        exifolio: {
+          title: 'EXIFolio — 写真を紙のフレームに · MOH23RD',
+          description:
+            'EXIFolioは、写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリです。Flutterで作られています。',
+          imageAlt:
+            '黄色のプレビューカード。インク色のEXIFolioの文字、プロジェクトの短い説明、EXIFolioの写真エディターのスマートフォン画面。',
+          summary:
+            'EXIFolioは、写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリです。Flutterで作られています。',
+          highlights: [
+            '写真を紙のフレームに変換',
+            'コピーから写真データを取り除く',
+            'Flutterで作ったAndroidアプリ',
+          ],
         },
       },
     },

@@ -4,11 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { localizeHtml, normalizeVersion } from './scripts/site-pages.mjs';
+import { PROJECTS, projectPathForLang } from './src/data.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 // Fill the preview tags and search data from src/data.js and src/i18n.js for
-// the English page, and write the French and Japanese pages after the build.
+// the English page, and write the French, Japanese and project pages after the
+// build.
 function sitePages() {
   const version = normalizeVersion(process.env.VITE_EXIFOLIO_VERSION);
   let isBuild = false;
@@ -28,6 +30,16 @@ function sitePages() {
         const dir = path.join(dist, lang);
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, 'index.html'), localizeHtml(english, lang, { version }));
+      }
+      for (const project of PROJECTS) {
+        for (const lang of ['en', 'fr', 'ja']) {
+          const dir = path.join(dist, projectPathForLang(lang, project.id));
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(
+            path.join(dir, 'index.html'),
+            localizeHtml(english, lang, { version, project: project.id })
+          );
+        }
       }
     },
   };
@@ -169,6 +181,11 @@ export default defineConfig({
           /^\/portfolio\/index\.html(\?.*)?$/,
           /^\/portfolio\/(fr|ja)\/(\?.*)?$/,
           /^\/portfolio\/(fr|ja)\/index\.html(\?.*)?$/,
+          new RegExp(
+            `^\\/portfolio\\/(?:(?:fr|ja)\\/)?projects\\/(?:${PROJECTS.map((p) => p.id).join(
+              '|'
+            )})\\/(?:index\\.html)?(?:\\?.*)?$`
+          ),
         ],
         cleanupOutdatedCaches: true,
         // Full-size project shots load only when the layout asks for them

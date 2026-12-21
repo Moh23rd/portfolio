@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://moh23rd.github.io/portfolio/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/"/>
@@ -12,7 +12,7 @@
   </url>
   <url>
     <loc>https://moh23rd.github.io/portfolio/fr/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/"/>
@@ -22,12 +22,102 @@
   </url>
   <url>
     <loc>https://moh23rd.github.io/portfolio/ja/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/"/>
     <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/projects/melo/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/melo/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/fr/projects/melo/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/melo/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/ja/projects/melo/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/melo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/melo/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/projects/sixfold/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/sixfold/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/fr/projects/sixfold/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/sixfold/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/ja/projects/sixfold/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/sixfold/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/sixfold/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/projects/exifolio/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/fr/projects/exifolio/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/ja/projects/exifolio/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/exifolio/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
   </url>
 </urlset>

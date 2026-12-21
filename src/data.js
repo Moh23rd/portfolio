@@ -34,8 +34,12 @@ export const LANG_PATHS = {
   ja: 'ja/',
 };
 
+export function sitePathForLang(lang) {
+  return LANG_PATHS[lang] ?? LANG_PATHS.en;
+}
+
 export function siteUrlForLang(lang) {
-  return `${SITE_URL}${LANG_PATHS[lang] ?? LANG_PATHS.en}`;
+  return `${SITE_URL}${sitePathForLang(lang)}`;
 }
 
 export function ogImageUrlForLang(lang) {
@@ -87,6 +91,40 @@ export const PROJECTS = [
     version: true,
   },
 ];
+
+// Each project has its own page in each language:
+//   /portfolio/projects/melo/  (English)
+//   /portfolio/fr/projects/melo/
+//   /portfolio/ja/projects/melo/
+export function projectPathForLang(lang, id) {
+  return `${sitePathForLang(lang)}projects/${id}/`;
+}
+
+export function projectUrlForLang(lang, id) {
+  return `${SITE_URL}${projectPathForLang(lang, id)}`;
+}
+
+export function projectOgImage(lang, id) {
+  return `og-${id}${lang && lang !== 'en' ? `-${lang}` : ''}.png`;
+}
+
+export function projectOgImageUrlForLang(lang, id) {
+  return `${SITE_URL}${projectOgImage(lang, id)}`;
+}
+
+export function findProject(id) {
+  return PROJECTS.find((project) => project.id === id) || null;
+}
+
+// Read the project from the page path: /projects/<id>/, with an optional
+// language folder (fr/ or ja/) in front.
+export function projectFromPath(pathname, base = '/portfolio/') {
+  if (!pathname.startsWith(base)) return null;
+  const rel = pathname.slice(base.length);
+  const match = /^(?:(?:fr|ja)\/)?projects\/([^/]+)(?:\/(?:index\.html)?)?$/.exec(rel);
+  if (!match) return null;
+  return PROJECTS.some((project) => project.id === match[1]) ? match[1] : null;
+}
 
 export const FAVOURITES = [
   {

@@ -93,14 +93,32 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   const data = await import(pathToFileURL(path.join(ROOT, 'src', 'data.js')).href);
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
   const { PROJECTS, SOCIALS, SITE_URL, DEFAULT_EXIFOLIO_VERSION } = data;
+  const LANGS = ['en', 'fr', 'ja'];
   const expectedVersion =
     String(process.env.VITE_EXIFOLIO_VERSION || '').replace(/^v/i, '') || DEFAULT_EXIFOLIO_VERSION;
+
+  const homePages = {
+    en: { lang: 'en', file: 'index.html', url: ORIGIN, image: `${ORIGIN}og-image.png` },
+    fr: { lang: 'fr', file: 'fr/index.html', url: `${ORIGIN}fr/`, image: `${ORIGIN}og-image-fr.png` },
+    ja: { lang: 'ja', file: 'ja/index.html', url: `${ORIGIN}ja/`, image: `${ORIGIN}og-image-ja.png` },
+  };
+  const projectPages = PROJECTS.flatMap((project) =>
+    LANGS.map((lang) => ({
+      lang,
+      project,
+      file: `${data.projectPathForLang(lang, project.id)}index.html`,
+      url: data.projectUrlForLang(lang, project.id),
+      image: data.projectOgImageUrlForLang(lang, project.id),
+      copy: STRINGS[lang].projectPage.projects[project.id],
+    }))
+  );
 
   // Static checks on the build output.
   const required = [
     'index.html',
     'fr/index.html',
     'ja/index.html',
+    ...projectPages.map((spec) => spec.file),
     '404.html',
     'sw.js',
     'manifest.webmanifest',
@@ -118,6 +136,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     'og-image.png',
     'og-image-fr.png',
     'og-image-ja.png',
+    ...PROJECTS.flatMap((project) => LANGS.map((lang) => data.projectOgImage(lang, project.id))),
   ];
   const missing = required.filter((file) => !fs.existsSync(path.join(DIST, file)));
   check('built files present', missing.length === 0, missing.join(', '));
@@ -126,6 +145,11 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     'og-image.png': '1200x630',
     'og-image-fr.png': '1200x630',
     'og-image-ja.png': '1200x630',
+    ...Object.fromEntries(
+      PROJECTS.flatMap((project) =>
+        LANGS.map((lang) => [data.projectOgImage(lang, project.id), '1200x630'])
+      )
+    ),
   };
   const badImages = Object.entries(previewImages).filter(([file, size]) => {
     const filePath = path.join(DIST, file);
@@ -136,56 +160,70 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   check(
     'link preview images are 1200x630 PNG files',
     badImages.length === 0,
-    badImages.map(([file]) => file).join(', ')
+    badImages.map(([file]) => file).join(', ') || `${Object.keys(previewImages).length} files`
   );
 
-  // Fixed HTML for the three language pages. Link preview bots do not run
-  // JavaScript, so these tags must already be right in the files.
-  const languagePages = {
-    en: { file: 'index.html', url: ORIGIN, image: `${ORIGIN}og-image.png` },
-    fr: { file: 'fr/index.html', url: `${ORIGIN}fr/`, image: `${ORIGIN}og-image-fr.png` },
-    ja: { file: 'ja/index.html', url: `${ORIGIN}ja/`, image: `${ORIGIN}og-image-ja.png` },
-  };
-  const languageFiles = {};
-  for (const [lang, expected] of Object.entries(languagePages)) {
-    const html = fs.readFileSync(path.join(DIST, expected.file), 'utf8');
-    languageFiles[lang] = html;
-    const copy = STRINGS[lang];
+  // Fixed HTML for the three home pages and nine project pages. Link preview
+  // bots do not run JavaScript, so these tags must already be right in the
+  // files.
+  const pageFiles = {};
+  function checkFixedPage(label, html, expected) {
     const titleMatch = html.match(/<title>([^<]*)<\/title>/);
     const title = titleMatch ? decodeHtml(titleMatch[1]) : null;
     const tags = [
-      ['html lang', html.includes(`<html lang="${lang}">`)],
+      ['html lang', html.includes(`<html lang="${expected.lang}">`)],
       [
         'manifest link',
-        html.includes(`<link rel="manifest" href="/portfolio/${data.MANIFEST_FILES[lang]}">`),
+        html.includes(
+          `<link rel="manifest" href="/portfolio/${data.MANIFEST_FILES[expected.lang]}">`
+        ),
       ],
-      ['title', title === copy.meta.title],
-      ['description', readMeta(html, 'name', 'description') === copy.meta.description],
+      ['title', title === expected.title],
+      ['description', readMeta(html, 'name', 'description') === expected.description],
       ['canonical', readCanonical(html) === expected.url],
-      ['hreflang en', readHreflang(html, 'en') === ORIGIN],
-      ['hreflang fr', readHreflang(html, 'fr') === `${ORIGIN}fr/`],
-      ['hreflang ja', readHreflang(html, 'ja') === `${ORIGIN}ja/`],
-      ['hreflang x-default', readHreflang(html, 'x-default') === ORIGIN],
+      ...Object.entries(expected.alternates).map(([code, href]) => [
+        `hreflang ${code}`,
+        readHreflang(html, code) === href,
+      ]),
+      ['hreflang x-default', readHreflang(html, 'x-default') === expected.defaultUrl],
       ['og:url', readMeta(html, 'property', 'og:url') === expected.url],
-      ['og:title', readMeta(html, 'property', 'og:title') === copy.meta.title],
-      ['og:description', readMeta(html, 'property', 'og:description') === copy.meta.description],
-      ['og:locale', readMeta(html, 'property', 'og:locale') === copy.meta.ogLocale],
+      ['og:title', readMeta(html, 'property', 'og:title') === expected.title],
+      ['og:description', readMeta(html, 'property', 'og:description') === expected.description],
+      ['og:locale', readMeta(html, 'property', 'og:locale') === expected.ogLocale],
       ['og:image', readMeta(html, 'property', 'og:image') === expected.image],
       ['og:image:secure_url', readMeta(html, 'property', 'og:image:secure_url') === expected.image],
-      ['og:image:alt', readMeta(html, 'property', 'og:image:alt') === copy.meta.imageAlt],
-      ['twitter:title', readMeta(html, 'name', 'twitter:title') === copy.meta.title],
+      ['og:image:alt', readMeta(html, 'property', 'og:image:alt') === expected.imageAlt],
+      ['twitter:title', readMeta(html, 'name', 'twitter:title') === expected.title],
       [
         'twitter:description',
-        readMeta(html, 'name', 'twitter:description') === copy.meta.description,
+        readMeta(html, 'name', 'twitter:description') === expected.description,
       ],
       ['twitter:image', readMeta(html, 'name', 'twitter:image') === expected.image],
       [
         'twitter:image:alt',
-        readMeta(html, 'name', 'twitter:image:alt') === copy.meta.imageAlt,
+        readMeta(html, 'name', 'twitter:image:alt') === expected.imageAlt,
       ],
+      ['exifolio-version', readMeta(html, 'name', 'exifolio-version') === expectedVersion],
     ];
     const wrong = tags.filter(([, ok]) => !ok).map(([name]) => name);
-    check(`fixed preview tags match the ${lang} page`, wrong.length === 0, wrong.join(', '));
+    check(`fixed preview tags match the ${label}`, wrong.length === 0, wrong.join(', '));
+  }
+
+  for (const { lang, file, url, image } of Object.values(homePages)) {
+    const html = fs.readFileSync(path.join(DIST, file), 'utf8');
+    pageFiles[`${lang} home`] = html;
+    const copy = STRINGS[lang];
+    checkFixedPage(`${lang} home page`, html, {
+      lang,
+      title: copy.meta.title,
+      description: copy.meta.description,
+      imageAlt: copy.meta.imageAlt,
+      ogLocale: copy.meta.ogLocale,
+      url,
+      image,
+      alternates: { en: ORIGIN, fr: `${ORIGIN}fr/`, ja: `${ORIGIN}ja/` },
+      defaultUrl: ORIGIN,
+    });
 
     // Search data must come from src/data.js and the page copy.
     const graph = readJsonLd(html)?.['@graph'] || [];
@@ -199,19 +237,20 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       PROJECTS.every((project, index) => {
         const entry = items[index] || {};
         const item = entry.item || {};
-        const copy = STRINGS[lang].work.projects[project.id];
+        const projectCopy = STRINGS[lang].work.projects[project.id];
         return (
           entry.position === index + 1 &&
           item.name === project.name &&
-          item.url === (project.live || project.download || project.href) &&
+          item.url === data.projectUrlForLang(lang, project.id) &&
           item.sameAs === project.href &&
-          item.description === copy.desc &&
+          (!project.download || item.downloadUrl === project.download) &&
+          item.description === projectCopy.desc &&
           item.applicationCategory === project.category &&
           item.operatingSystem === project.platform
         );
       });
     check(
-      `search data matches src/data.js and ${lang} copy`,
+      `search data matches src/data.js and ${lang} home copy`,
       Boolean(sameSocials && sameProjects && list?.name === STRINGS[lang].work.listName),
       `${items.length} projects, socials ${sameSocials ? 'ok' : 'wrong'}, projects ${
         sameProjects ? 'ok' : 'wrong'
@@ -219,9 +258,78 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     );
   }
 
+  for (const spec of projectPages) {
+    const html = fs.readFileSync(path.join(DIST, spec.file), 'utf8');
+    pageFiles[`${spec.lang} ${spec.project.name}`] = html;
+    const langCopy = STRINGS[spec.lang];
+    const loc = spec.copy;
+    checkFixedPage(`${spec.lang} ${spec.project.name} project page`, html, {
+      lang: spec.lang,
+      title: loc.title,
+      description: loc.description,
+      imageAlt: loc.imageAlt,
+      ogLocale: langCopy.meta.ogLocale,
+      url: spec.url,
+      image: spec.image,
+      alternates: Object.fromEntries(
+        LANGS.map((code) => [code, data.projectUrlForLang(code, spec.project.id)])
+      ),
+      defaultUrl: data.projectUrlForLang('en', spec.project.id),
+    });
+
+    const graph = readJsonLd(html)?.['@graph'] || [];
+    const person = graph.find((node) => node['@type'] === 'Person');
+    const webPage = graph.find((node) => node['@type'] === 'WebPage');
+    const app = graph.find((node) => node['@type'] === 'SoftwareApplication');
+    const crumbs = graph.find((node) => node['@type'] === 'BreadcrumbList');
+    const project = spec.project;
+    const workCopy = langCopy.work.projects[project.id];
+    const homeUrl = data.siteUrlForLang(spec.lang);
+    const appId = `${SITE_URL}#project-${project.id}`;
+    const crumbsOk =
+      Array.isArray(crumbs?.itemListElement) &&
+      crumbs.itemListElement.length === 3 &&
+      crumbs.itemListElement[0].position === 1 &&
+      crumbs.itemListElement[0].name === langCopy.contact.footer.portfolio &&
+      crumbs.itemListElement[0].item === homeUrl &&
+      crumbs.itemListElement[1].position === 2 &&
+      crumbs.itemListElement[1].name === langCopy.nav.work &&
+      crumbs.itemListElement[1].item === `${homeUrl}#work` &&
+      crumbs.itemListElement[2].position === 3 &&
+      crumbs.itemListElement[2].name === project.name &&
+      crumbs.itemListElement[2].item === spec.url;
+    const schemaOk =
+      person &&
+      JSON.stringify(person.sameAs) === JSON.stringify(SOCIALS.map((social) => social.href)) &&
+      webPage?.url === spec.url &&
+      webPage?.name === loc.title &&
+      webPage?.description === loc.description &&
+      webPage?.inLanguage === spec.lang &&
+      webPage?.primaryImageOfPage === spec.image &&
+      webPage?.about?.['@id'] === appId &&
+      app?.name === project.name &&
+      app?.url === spec.url &&
+      app?.sameAs === project.href &&
+      app?.description === workCopy.desc &&
+      app?.screenshot === `${SITE_URL}projects/${project.shot}` &&
+      app?.applicationCategory === project.category &&
+      app?.operatingSystem === project.platform &&
+      app?.isAccessibleForFree === true &&
+      app?.author?.['@id'] === `${SITE_URL}#person` &&
+      (project.download ? app?.downloadUrl === project.download : app?.downloadUrl === undefined) &&
+      crumbsOk;
+    check(
+      `search data matches src/data.js and ${spec.lang} ${project.name} copy`,
+      Boolean(schemaOk),
+      `page ${webPage ? 'ok' : 'missing'}, app ${app ? 'ok' : 'missing'}, crumbs ${
+        crumbsOk ? 'ok' : 'wrong'
+      }`
+    );
+  }
+
   const metaVersions = Object.fromEntries(
-    Object.entries(languageFiles).map(([lang, html]) => [
-      lang,
+    Object.entries(pageFiles).map(([label, html]) => [
+      label,
       readMeta(html, 'name', 'exifolio-version'),
     ])
   );
@@ -235,14 +343,28 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   const locs = sitemap.match(/<loc>[^<]+<\/loc>/g) || [];
   const lastmods = sitemap.match(/<lastmod>[^<]+<\/lastmod>/g) || [];
   const alternates = sitemap.match(/xhtml:link\b/g) || [];
+  const sitemapUrls = [
+    ORIGIN,
+    `${ORIGIN}fr/`,
+    `${ORIGIN}ja/`,
+    ...PROJECTS.flatMap((project) =>
+      LANGS.map((lang) => data.projectUrlForLang(lang, project.id))
+    ),
+  ];
+  const projectAlternatesInSitemap = PROJECTS.every((project) =>
+    LANGS.every((lang) =>
+      sitemap.includes(
+        `hreflang="${lang}" href="${data.projectUrlForLang(lang, project.id)}"`
+      )
+    )
+  );
   check(
-    'sitemap lists all three language pages with alternates',
-    locs.length === 3 &&
-      [`<loc>${ORIGIN}</loc>`, `<loc>${ORIGIN}fr/</loc>`, `<loc>${ORIGIN}ja/</loc>`].every((loc) =>
-        sitemap.includes(loc)
-      ) &&
-      lastmods.length === 3 &&
-      alternates.length === 12,
+    'sitemap lists the 3 home pages and 9 project pages with alternates',
+    locs.length === sitemapUrls.length &&
+      sitemapUrls.every((url) => sitemap.includes(`<loc>${url}</loc>`)) &&
+      projectAlternatesInSitemap &&
+      lastmods.length === sitemapUrls.length &&
+      alternates.length === sitemapUrls.length * 4,
     `${locs.length} URLs, ${lastmods.length} dates, ${alternates.length} alternate links`
   );
   check(
@@ -339,6 +461,11 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       return {
         lang: document.documentElement.lang,
         title: document.title,
+        description: meta('meta[name="description"]'),
+        ogTitle: meta('meta[property="og:title"]'),
+        ogDescription: meta('meta[property="og:description"]'),
+        twitterTitle: meta('meta[name="twitter:title"]'),
+        twitterDescription: meta('meta[name="twitter:description"]'),
         canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
         ogUrl: meta('meta[property="og:url"]'),
         ogImage: meta('meta[property="og:image"]'),
@@ -420,6 +547,16 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           /\/portfolio\/moh23rd\.vcf$/.test(state.vcardHref),
         `${state.manifestHref} | ${state.startUrl} | ${state.vcardHref}`
       );
+      const projectLinks = await page.evaluate(() =>
+        [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
+      );
+      check(
+        'English home links to the three project pages',
+        PROJECTS.every((project) =>
+          projectLinks.includes(`${PREFIX}${data.projectPathForLang('en', project.id)}`)
+        ),
+        PROJECTS.map((project) => data.projectPathForLang('en', project.id)).join(', ')
+      );
       check('English page has no browser errors', errors.length === 0, errors.join('; '));
       await context.close();
     }
@@ -454,6 +591,16 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         /\/portfolio\/moh23rd-fr\.vcf$/.test(state.vcardHref) && state.vcardNote.includes('Je crée'),
         state.vcardNote
       );
+      const projectLinks = await page.evaluate(() =>
+        [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
+      );
+      check(
+        'French home links to the three project pages in French',
+        PROJECTS.every((project) =>
+          projectLinks.includes(`${PREFIX}${data.projectPathForLang('fr', project.id)}`)
+        ),
+        PROJECTS.map((project) => data.projectPathForLang('fr', project.id)).join(', ')
+      );
       check('French page has no browser errors', errors.length === 0, errors.join('; '));
       await context.close();
     }
@@ -487,6 +634,16 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         'Japanese contact card: file and note',
         /\/portfolio\/moh23rd-ja\.vcf$/.test(state.vcardHref) && state.vcardNote.includes('楽しいものなら'),
         state.vcardNote
+      );
+      const projectLinks = await page.evaluate(() =>
+        [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
+      );
+      check(
+        'Japanese home links to the three project pages in Japanese',
+        PROJECTS.every((project) =>
+          projectLinks.includes(`${PREFIX}${data.projectPathForLang('ja', project.id)}`)
+        ),
+        PROJECTS.map((project) => data.projectPathForLang('ja', project.id)).join(', ')
       );
       check('Japanese page has no browser errors', errors.length === 0, errors.join('; '));
       await context.close();
@@ -557,6 +714,201 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         shared.url
       );
       check('picker and share flow has no browser errors', errors.length === 0, errors.join('; '));
+      await context.close();
+    }
+
+    // 5b. Every project page loads in each language with its own content and
+    // fixed-to-runtime matching tags.
+    for (const spec of projectPages) {
+      const { context, page, errors, response } = await openPage(
+        `${base}${data.projectPathForLang(spec.lang, spec.project.id)}`
+      );
+      await waitForLang(page, spec.lang);
+      const state = await readLanguageState(page);
+      const view = await page.evaluate(() => ({
+        text: (document.querySelector('#root')?.innerText || '').replace(/\s+/g, ' '),
+        h1: document.querySelector('h1')?.textContent?.trim() || '',
+        h1Label: document.querySelector('h1')?.getAttribute('aria-label') || '',
+        homeLink: document.querySelector('.brand')?.getAttribute('href') || '',
+        projectsLink:
+          document.querySelector('.project-crumbs a[href*="#work"]')?.getAttribute('href') || '',
+      }));
+      const langCopy = STRINGS[spec.lang];
+      const loc = spec.copy;
+      const homePath = `${PREFIX}${data.sitePathForLang(spec.lang)}`;
+      const ok =
+        response?.status() === 200 &&
+        state.lang === spec.lang &&
+        state.title === loc.title &&
+        state.description === loc.description &&
+        state.ogTitle === loc.title &&
+        state.ogDescription === loc.description &&
+        state.twitterTitle === loc.title &&
+        state.twitterDescription === loc.description &&
+        state.canonical === spec.url &&
+        state.ogUrl === spec.url &&
+        state.ogImage === spec.image &&
+        state.twitterImage === spec.image &&
+        state.ogImageAlt === loc.imageAlt &&
+        state.ogLocale === langCopy.meta.ogLocale &&
+        state.manifestHref.endsWith(`/portfolio/${data.MANIFEST_FILES[spec.lang]}`) &&
+        view.h1 === spec.project.name &&
+        view.h1Label === spec.project.name &&
+        view.text.includes(loc.summary) &&
+        view.text.includes(loc.highlights[0]) &&
+        view.text.includes(
+          langCopy.projectPage.categories[spec.project.category] || spec.project.category
+        ) &&
+        (!spec.project.version || view.text.includes(expectedVersion)) &&
+        view.homeLink === homePath &&
+        view.projectsLink === `${homePath}#work` &&
+        errors.length === 0;
+      check(
+        `${spec.lang} ${spec.project.name} project page loads with the right content and tags`,
+        ok,
+        `${response?.status()} | ${state.title} | ${state.canonical} | ${state.ogImage} | h1 ${view.h1} | errors ${errors.length}`
+      );
+      await context.close();
+    }
+
+    // 5c. A home project screenshot opens the project page.
+    {
+      const { context, page, errors } = await openPage(base);
+      await waitForLang(page, 'en');
+      await page.click('.project-card__shot-link');
+      await page.waitForURL(`${base}projects/melo/`);
+      await waitForLang(page, 'en');
+      const h1 = await page.evaluate(() => document.querySelector('h1')?.textContent?.trim());
+      check(
+        'home project screenshot link opens the project page',
+        h1 === 'Melo' && errors.length === 0,
+        `${page.url()} | ${h1} | errors ${errors.length}`
+      );
+      await context.close();
+    }
+
+    // 5d. The picker and Share work on a project page too, and keep the
+    // project path for the chosen language.
+    {
+      const init = () => {
+        window.__shared = [];
+        Object.defineProperty(navigator, 'share', {
+          configurable: true,
+          value: async (data) => {
+            window.__shared.push({ title: data.title, url: data.url });
+          },
+        });
+      };
+      const project = PROJECTS.find((item) => item.id === 'exifolio');
+      const { context, page, errors } = await openPage(
+        `${base}${data.projectPathForLang('en', project.id)}`,
+        { init }
+      );
+      await waitForLang(page, 'en');
+      await page.click('.lang-pill');
+      await page.click('.lang-option[lang="ja"]');
+      await waitForLang(page, 'ja');
+      const state = await readLanguageState(page);
+      const jaLoc = STRINGS.ja.projectPage.projects.exifolio;
+      const jaUrl = data.projectUrlForLang('ja', project.id);
+      const jaImage = data.projectOgImageUrlForLang('ja', project.id);
+      const view = await page.evaluate(() => ({
+        pathname: window.location.pathname,
+        search: window.location.search,
+        saved: localStorage.getItem('moh23rd-lang'),
+        h1: document.querySelector('h1')?.textContent?.trim(),
+        text: (document.querySelector('#root')?.innerText || '').replace(/\s+/g, ' '),
+        projectsLink:
+          document.querySelector('.project-crumbs a[href*="#work"]')?.getAttribute('href') || '',
+      }));
+      check(
+        'project page language picker switches to Japanese and keeps the project path',
+        state.lang === 'ja' &&
+          state.title === jaLoc.title &&
+          state.description === jaLoc.description &&
+          state.ogTitle === jaLoc.title &&
+          state.ogImageAlt === jaLoc.imageAlt &&
+          state.ogLocale === 'ja_JP' &&
+          state.canonical === jaUrl &&
+          state.ogUrl === jaUrl &&
+          state.ogImage === jaImage &&
+          state.twitterImage === jaImage &&
+          state.manifestHref.endsWith('/portfolio/manifest.ja.webmanifest') &&
+          view.pathname === '/portfolio/ja/projects/exifolio/' &&
+          view.search === '' &&
+          view.saved === 'ja' &&
+          view.h1 === project.name &&
+          view.text.includes(jaLoc.summary) &&
+          view.text.includes(expectedVersion) &&
+          view.projectsLink === '/portfolio/ja/#work',
+        JSON.stringify(view)
+      );
+      await page.click('.project-share');
+      await page.waitForFunction(() => window.__shared.length > 0, null, { timeout: 5000 });
+      const shared = await page.evaluate(() => window.__shared[window.__shared.length - 1]);
+      check(
+        'project page Share sends the project link for the current language',
+        shared.url === jaUrl && shared.title === jaLoc.title,
+        JSON.stringify(shared)
+      );
+      check(
+        'project language picker and Share have no browser errors',
+        errors.length === 0,
+        errors.join('; ')
+      );
+      await context.close();
+    }
+
+    // 5e. An old ?lang=fr link on a project path opens French project copy and
+    // points to the French project page.
+    {
+      const { context, page, errors } = await openPage(`${base}projects/melo/?lang=fr`);
+      await waitForLang(page, 'fr');
+      const state = await readLanguageState(page);
+      const pathname = await page.evaluate(() => window.location.pathname);
+      const frMelo = STRINGS.fr.projectPage.projects.melo;
+      check(
+        'old ?lang=fr link on a project page opens French project copy',
+        state.title === frMelo.title &&
+          state.canonical === data.projectUrlForLang('fr', 'melo') &&
+          state.ogImage === data.projectOgImageUrlForLang('fr', 'melo') &&
+          pathname === '/portfolio/projects/melo/' &&
+          errors.length === 0,
+        `${state.title} | ${state.canonical} | ${pathname}`
+      );
+      await context.close();
+    }
+
+    // 5f. Project page screenshot zoom view.
+    {
+      const { context, page, errors } = await openPage(`${base}fr/projects/sixfold/`);
+      await waitForLang(page, 'fr');
+      const trigger = page.locator('.project-hero__shot .shot-expand');
+      await trigger.click();
+      await page.waitForSelector('.shot-modal');
+      const opened = await page.evaluate(() => ({
+        role: document.querySelector('.shot-modal')?.getAttribute('role'),
+        src: document.querySelector('.shot-modal img')?.getAttribute('src'),
+        name: (document.querySelector('#shot-modal-title')?.innerText || '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+        focusClose: document.activeElement === document.querySelector('.shot-modal__close'),
+      }));
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.shot-modal', { state: 'detached' });
+      await page.waitForFunction(() => document.activeElement?.classList.contains('shot-expand'));
+      const returned = await trigger.evaluate((el) => document.activeElement === el);
+      check(
+        'project page screenshot opens the full image and closes on Esc',
+        opened.role === 'dialog' &&
+          opened.src === '/portfolio/projects/sixfold.webp' &&
+          opened.name.toLowerCase().includes('sixfold') &&
+          opened.name.toLowerCase().includes(STRINGS.fr.work.screenshot.toLowerCase()) &&
+          opened.focusClose &&
+          returned &&
+          errors.length === 0,
+        JSON.stringify({ ...opened, returned, errors: errors.join('; ') })
+      );
       await context.close();
     }
 
@@ -818,6 +1170,22 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           english.text.includes('anything fun'),
         `${english.lang} | ${english.text.slice(0, 60).replace(/\s+/g, ' ')}`
       );
+      await page.goto(`${base}fr/projects/melo/`, { waitUntil: 'load', timeout: 30000 });
+      await waitForLang(page, 'fr');
+      const projectOffline = await page.evaluate(() => ({
+        text: (document.querySelector('#root')?.innerText || '').replace(/\s+/g, ' '),
+        lang: document.documentElement.lang,
+        h1: document.querySelector('h1')?.textContent?.trim(),
+      }));
+      check(
+        'offline mode opens a project page from the cache',
+        projectOffline.lang === 'fr' &&
+          projectOffline.h1 === 'Melo' &&
+          projectOffline.text.includes(STRINGS.fr.projectPage.projects.melo.summary),
+        `${projectOffline.lang} | ${projectOffline.h1} | ${projectOffline.text
+          .slice(0, 60)
+          .replace(/\s+/g, ' ')}`
+      );
       check('offline mode has no page errors', errors.length === 0, errors.join('; '));
       await context.close();
     }
@@ -849,17 +1217,25 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       await page.close();
     }
 
-    // 13. Accessibility scan on the three language pages.
-    for (const [lang, url] of [
-      ['en', base],
-      ['fr', `${base}fr/`],
-      ['ja', `${base}ja/`],
-    ]) {
+    // 13. Accessibility scan on the three home pages and nine project pages.
+    const axePages = [
+      ...LANGS.map((lang) => ({
+        label: `${lang} home`,
+        lang,
+        url: `${base}${data.sitePathForLang(lang)}`,
+      })),
+      ...projectPages.map((spec) => ({
+        label: `${spec.lang} ${spec.project.name} project`,
+        lang: spec.lang,
+        url: `${base}${data.projectPathForLang(spec.lang, spec.project.id)}`,
+      })),
+    ];
+    for (const { label, lang, url } of axePages) {
       const { context, page } = await openPage(url);
       await waitForLang(page, lang);
       const violations = await axeViolations(page);
       check(
-        `accessibility check (${lang})`,
+        `accessibility check (${label})`,
         violations.length === 0,
         violations
           .map((violation) => `${violation.id} x${violation.nodes} [${violation.impact}]: ${violation.sample.join(', ')}`)

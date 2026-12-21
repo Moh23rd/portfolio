@@ -9,7 +9,13 @@ import {
   PROJECTS,
   SOCIALS,
   SOURCE_URL,
+  findProject,
   ogImageUrlForLang,
+  projectFromPath,
+  projectOgImageUrlForLang,
+  projectPathForLang,
+  projectUrlForLang,
+  sitePathForLang,
   siteUrlForLang,
 } from './data.js';
 import { LANGS, STRINGS, LANG_STORAGE_KEY, fill, initialLang } from './i18n.js';
@@ -283,6 +289,12 @@ function PosterWord({ text, split = false, className = '', as: Tag = 'div', labe
             if (budget > 0) size = Math.min(size, budget / HERO_WORD_BOX);
           }
         }
+        if (
+          wrap.classList.contains('poster-word--project') &&
+          window.matchMedia('(min-width: 761px)').matches
+        ) {
+          size = Math.min(size, 230);
+        }
         if (wrap.classList.contains('poster-word--hero')) {
           // A word that no longer fills the width sits centred in the hero.
           wrap.classList.toggle('is-capped', size < widthSize - 0.5);
@@ -294,7 +306,14 @@ function PosterWord({ text, split = false, className = '', as: Tag = 'div', labe
       inner.style.fontSize = '100px';
       const natural = inner.scrollWidth || inner.getBoundingClientRect().width;
       if (natural > 0) {
-        inner.style.fontSize = `${((avail / natural) * 100 * 0.992).toFixed(2)}px`;
+        let size = (avail / natural) * 100 * 0.992;
+        if (
+          wrap.classList.contains('poster-word--project') &&
+          window.matchMedia('(min-width: 761px)').matches
+        ) {
+          size = Math.min(size, 230);
+        }
+        inner.style.fontSize = `${size.toFixed(2)}px`;
       }
     };
 
@@ -392,6 +411,14 @@ const EXIFOLIO_VERSION = (
 
 // The hero top bar shows the year of the build that made the site.
 const BUILD_YEAR = new Date(__BUILD_DATE__).getUTCFullYear();
+
+function formatUpdated(lang) {
+  return new Intl.DateTimeFormat(lang, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(__BUILD_DATE__));
+}
 
 const HOBBIES = [
   { key: 'photography', tone: 'red' },
@@ -752,20 +779,25 @@ function LanguagePicker({ lang, label, onChange }) {
   );
 }
 
+function Brand({ href, label, external = false }) {
+  return (
+    <a
+      className="brand"
+      href={href}
+      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      aria-label={label}
+    >
+      <span className="brand__dot" aria-hidden="true" />
+      MOH23RD
+    </a>
+  );
+}
+
 function Hero({ copy, lang, onLangChange }) {
   return (
     <section className="hero" id="top">
       <header className="hero-top">
-        <a
-          className="brand"
-          href={GITHUB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={copy.hero.brandAria}
-        >
-          <span className="brand__dot" aria-hidden="true" />
-          MOH23RD
-        </a>
+        <Brand href={GITHUB_URL} label={copy.hero.brandAria} external />
         <span className="hero-top__label">
           {copy.hero.portfolio} <Dot /> {BUILD_YEAR}
         </span>
@@ -980,7 +1012,8 @@ function Favourites({ copy }) {
   );
 }
 
-function Work({ copy }) {
+// One screenshot dialog shared by the home project cards and project pages.
+function useScreenshotZoom() {
   const [zoom, setZoom] = useState(null);
   const zoomTrigger = useRef(null);
   const zoomClose = useRef(null);
@@ -993,8 +1026,9 @@ function Work({ copy }) {
   };
 
   // While a screenshot is open: stop the page scroll, keep the page width
-  // steady, close on Esc, and keep Tab on the close button.
-  useEffect(() => {
+  // steady, close on Esc, and keep Tab on the close button. A layout effect
+  // makes these ready before the first paint of the dialog.
+  useLayoutEffect(() => {
     if (!zoom) return undefined;
     // Move focus to the close button as the dialog opens.
     if (zoomClose.current) zoomClose.current.focus();
@@ -1019,6 +1053,62 @@ function Work({ copy }) {
     };
   }, [zoom]);
 
+  const openZoom = (project, event) => {
+    zoomTrigger.current = event.currentTarget;
+    setZoom(project);
+  };
+
+  return { zoom, openZoom, closeZoom, zoomClose };
+}
+
+function ShotModal({ zoom, copy, zoomClose, closeZoom }) {
+  if (!zoom) return null;
+  return (
+    <div
+      className="shot-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shot-modal-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeZoom();
+      }}
+    >
+      <div className="shot-modal__inner">
+        <div className="shot-modal__bar">
+          <p className="shot-modal__name" id="shot-modal-title">
+            {zoom.n} <Dot /> {zoom.name}{' '}
+            <span className="shot-modal__tag">{copy.work.screenshot}</span>
+          </p>
+          <span className="shot-modal__hint" aria-hidden="true">
+            {copy.work.escHint}
+          </span>
+          <button
+            type="button"
+            className="shot-modal__close"
+            ref={zoomClose}
+            onClick={closeZoom}
+            aria-label={copy.work.closeAria}
+          >
+            <IconClose size={22} />
+          </button>
+        </div>
+        <figure className="shot-modal__box" style={{ '--shot-accent': `var(--${zoom.theme})` }}>
+          <img
+            src={`${import.meta.env.BASE_URL}projects/${zoom.shot}`}
+            alt={copy.work.projects[zoom.id].alt}
+            width={zoom.shotWidth}
+            height={zoom.shotHeight}
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </div>
+  );
+}
+
+function Work({ copy, lang }) {
+  const { zoom, openZoom, closeZoom, zoomClose } = useScreenshotZoom();
+
   return (
     <section className="section work" id="work">
       <div className="poster-top">
@@ -1036,16 +1126,18 @@ function Work({ copy }) {
       />
 
       <p className="meta-line meta-line--dim reveal" style={{ '--i': 1 }}>
-        <span>Melo</span>
-        <Dot />
-        <span>Sixfold</span>
-        <Dot />
-        <span>EXIFolio</span>
+        {PROJECTS.map((p, i) => (
+          <Fragment key={p.id}>
+            {i > 0 && <Dot />}
+            <span>{p.name}</span>
+          </Fragment>
+        ))}
       </p>
 
       <div className="project-list">
         {PROJECTS.map((p, i) => {
           const loc = copy.work.projects[p.id];
+          const projectHref = `${import.meta.env.BASE_URL}${projectPathForLang(lang, p.id)}`;
           const shotSrc = `${import.meta.env.BASE_URL}projects/${p.shot}`;
           const shotSmallSrc = `${import.meta.env.BASE_URL}projects/${p.shotSmall}`;
           const shot = (
@@ -1078,27 +1170,18 @@ function Work({ copy }) {
               <h3 className="project-card__name">{p.name}</h3>
 
               <figure className="project-card__shot">
-                {p.live ? (
-                  <a
-                    className="project-card__shot-link"
-                    href={p.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={fill(copy.work.liveAria, { name: p.name })}
-                  >
-                    {shot}
-                  </a>
-                ) : (
-                  shot
-                )}
+                <a
+                  className="project-card__shot-link"
+                  href={projectHref}
+                  aria-label={fill(copy.work.viewProjectAria, { name: p.name })}
+                >
+                  {shot}
+                </a>
                 <button
                   type="button"
                   className="shot-expand"
                   aria-label={fill(copy.work.expandAria, { name: p.name })}
-                  onClick={(event) => {
-                    zoomTrigger.current = event.currentTarget;
-                    setZoom(p);
-                  }}
+                  onClick={(event) => openZoom(p, event)}
                 >
                   <IconExpand size={18} />
                 </button>
@@ -1140,6 +1223,14 @@ function Work({ copy }) {
                   )}
                   <a
                     className="project-card__cta project-card__cta--ghost"
+                    href={projectHref}
+                    aria-label={fill(copy.work.viewProjectAria, { name: p.name })}
+                  >
+                    {copy.work.viewProject}
+                    <IconArrowRight size={16} />
+                  </a>
+                  <a
+                    className="project-card__cta project-card__cta--ghost"
                     href={p.href}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1155,47 +1246,7 @@ function Work({ copy }) {
         })}
       </div>
 
-      {zoom && (
-        <div
-          className="shot-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="shot-modal-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeZoom();
-          }}
-        >
-          <div className="shot-modal__inner">
-            <div className="shot-modal__bar">
-              <p className="shot-modal__name" id="shot-modal-title">
-                {zoom.n} <Dot /> {zoom.name}{' '}
-                <span className="shot-modal__tag">{copy.work.screenshot}</span>
-              </p>
-              <span className="shot-modal__hint" aria-hidden="true">
-                {copy.work.escHint}
-              </span>
-              <button
-                type="button"
-                className="shot-modal__close"
-                ref={zoomClose}
-                onClick={closeZoom}
-                aria-label={copy.work.closeAria}
-              >
-                <IconClose size={22} />
-              </button>
-            </div>
-            <figure className="shot-modal__box" style={{ '--shot-accent': `var(--${zoom.theme})` }}>
-              <img
-                src={`${import.meta.env.BASE_URL}projects/${zoom.shot}`}
-                alt={copy.work.projects[zoom.id].alt}
-                width={zoom.shotWidth}
-                height={zoom.shotHeight}
-                decoding="async"
-              />
-            </figure>
-          </div>
-        </div>
-      )}
+      <ShotModal zoom={zoom} copy={copy} zoomClose={zoomClose} closeZoom={closeZoom} />
     </section>
   );
 }
@@ -1278,7 +1329,7 @@ function CopyEmailButton({ labels }) {
   );
 }
 
-function ShareButton({ labels, url }) {
+function ShareButton({ labels, url, className = '' }) {
   const [state, setState] = useState('idle');
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -1311,7 +1362,9 @@ function ShareButton({ labels, url }) {
   return (
     <button
       type="button"
-      className={`tool-btn${shared || copied ? ' is-copied' : ''}${failed ? ' is-error' : ''}`}
+      className={`tool-btn${className ? ` ${className}` : ''}${
+        shared || copied ? ' is-copied' : ''
+      }${failed ? ' is-error' : ''}`}
       onClick={share}
       aria-label={
         shared
@@ -1348,13 +1401,44 @@ function ShareButton({ labels, url }) {
   );
 }
 
-function Contact({ copy, lang }) {
-  const updated = new Intl.DateTimeFormat(lang, {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(__BUILD_DATE__));
+function SiteFooter({ copy, lang, className = '' }) {
+  const updated = formatUpdated(lang);
+  return (
+    <footer className={`site-footer${className ? ` ${className}` : ''}`}>
+      <span>
+        <span className="site-footer__chunk">
+          MOH23RD <Dot />
+        </span>{' '}
+        <span className="site-footer__chunk">
+          {copy.contact.footer.portfolio} <Dot />
+        </span>{' '}
+        <span className="site-footer__chunk">
+          {copy.contact.footer.builtForFun} <Dot />
+        </span>{' '}
+        <span className="site-footer__chunk">
+          <a
+            className="site-footer__link"
+            href={SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {copy.contact.footer.source}
+          </a>{' '}
+          <Dot />
+        </span>{' '}
+        <span className="site-footer__chunk">
+          {fill(copy.contact.footer.updated, { date: updated })}
+        </span>
+      </span>
+      <a href="#top" className="to-top">
+        {copy.contact.footer.backToTop}{' '}
+        <IconArrowDown size={16} style={{ transform: 'rotate(180deg)' }} />
+      </a>
+    </footer>
+  );
+}
 
+function Contact({ copy, lang }) {
   return (
     <section className="section contact" id="contact">
       <TornEdge fill="var(--red)" shade="var(--red-deep)" />
@@ -1433,38 +1517,247 @@ function Contact({ copy, lang }) {
         </div>
       </div>
 
-      <footer className="site-footer">
-        <span>
-          <span className="site-footer__chunk">
-            MOH23RD <Dot />
-          </span>{' '}
-          <span className="site-footer__chunk">
-            {copy.contact.footer.portfolio} <Dot />
-          </span>{' '}
-          <span className="site-footer__chunk">
-            {copy.contact.footer.builtForFun} <Dot />
-          </span>{' '}
-          <span className="site-footer__chunk">
-            <a
-              className="site-footer__link"
-              href={SOURCE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {copy.contact.footer.source}
-            </a>{' '}
-            <Dot />
-          </span>{' '}
-          <span className="site-footer__chunk">
-            {fill(copy.contact.footer.updated, { date: updated })}
-          </span>
-        </span>
-        <a href="#top" className="to-top">
-          {copy.contact.footer.backToTop}{' '}
-          <IconArrowDown size={16} style={{ transform: 'rotate(180deg)' }} />
-        </a>
-      </footer>
+      <SiteFooter copy={copy} lang={lang} />
     </section>
+  );
+}
+
+/* ---------- Project page ---------- */
+
+function ProjectPage({ project, copy, lang, onLangChange }) {
+  const { zoom, openZoom, closeZoom, zoomClose } = useScreenshotZoom();
+  const pageCopy = copy.projectPage;
+  const loc = pageCopy.projects[project.id];
+  const workLoc = copy.work.projects[project.id];
+  const homeHref = `${import.meta.env.BASE_URL}${sitePathForLang(lang)}`;
+  const projectsHref = `${homeHref}#work`;
+  const pageUrl = projectUrlForLang(lang, project.id);
+  const otherProjects = PROJECTS.filter((item) => item.id !== project.id);
+  const status = project.version
+    ? fill(copy.work.version, { version: EXIFOLIO_VERSION })
+    : copy.work.openSource;
+  const platform = pageCopy.platforms[project.platform] || project.platform;
+  const category = pageCopy.categories[project.category] || project.category;
+  const shareLabels = { ...copy.contact.share, sheetTitle: loc.title };
+
+  return (
+    <>
+      <section className={`project-hero project-hero--${project.theme}`} id="top">
+        <header className="hero-top">
+          <Brand href={homeHref} label={pageCopy.brandAria} />
+          <span className="hero-top__label">
+            {copy.hero.portfolio} <Dot /> {BUILD_YEAR}
+          </span>
+          <div className="hero-top__actions">
+            <LanguagePicker lang={lang} label={copy.langLabel} onChange={onLangChange} />
+          </div>
+        </header>
+
+        <nav className="project-crumbs" aria-label={pageCopy.breadcrumbAria}>
+          <ol>
+            <li>
+              <a href={homeHref}>{copy.contact.footer.portfolio}</a>
+            </li>
+            <li>
+              <a href={projectsHref}>{copy.nav.work}</a>
+            </li>
+            <li>
+              <span aria-current="page">{project.name}</span>
+            </li>
+          </ol>
+        </nav>
+
+        <div className="project-hero__grid" id="project-content">
+          <div className="project-hero__text">
+            <Kicker>
+              {fill(pageCopy.projectLabel, { n: project.n })} <Dot /> {platform}
+            </Kicker>
+            <PosterWord
+              text={project.name}
+              split
+              as="h1"
+              className="poster-word--project"
+              label={project.name}
+            />
+            <p className="project-hero__tagline">{workLoc.desc}</p>
+            <p className="project-hero__meta">
+              <span className="status-pill status-pill--plain">{status}</span>
+              <Dot />
+              <span>{category}</span>
+            </p>
+            <div className="btn-row project-hero__actions">
+              {project.live && (
+                <a
+                  className="btn btn--solid"
+                  href={project.live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={fill(copy.work.liveAria, { name: project.name })}
+                >
+                  {copy.work.live}
+                  <ArrowButton>
+                    <IconArrowUpRight size={18} />
+                  </ArrowButton>
+                </a>
+              )}
+              {project.download && (
+                <a
+                  className="btn btn--solid"
+                  href={project.download}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={fill(copy.work.getAppAria, { name: project.name })}
+                >
+                  {copy.work.getApp}
+                  <ArrowButton>
+                    <IconArrowDown size={18} />
+                  </ArrowButton>
+                </a>
+              )}
+              <a
+                className="btn btn--ghost"
+                href={project.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={fill(copy.work.sourceAria, { name: project.name })}
+              >
+                {copy.work.source}
+                <ArrowButton>
+                  <IconArrowUpRight size={18} />
+                </ArrowButton>
+              </a>
+              <ShareButton className="project-share" labels={shareLabels} url={pageUrl} />
+            </div>
+          </div>
+
+          <figure className="project-hero__shot">
+            <img
+              src={`${import.meta.env.BASE_URL}projects/${project.shot}`}
+              srcSet={`${import.meta.env.BASE_URL}projects/${project.shotSmall} 400w, ${
+                import.meta.env.BASE_URL
+              }projects/${project.shot} 607w`}
+              sizes="(min-width: 940px) 360px, (min-width: 761px) 440px, 80vw"
+              alt={workLoc.alt}
+              width={project.shotWidth}
+              height={project.shotHeight}
+              decoding="async"
+            />
+            <button
+              type="button"
+              className="shot-expand"
+              aria-label={fill(copy.work.expandAria, { name: project.name })}
+              onClick={(event) => openZoom(project, event)}
+            >
+              <IconExpand size={18} />
+            </button>
+          </figure>
+        </div>
+
+        <TornEdge fill="var(--cream)" shade="var(--cream-deep)" />
+      </section>
+
+      <section className="section project-details" id="details">
+        <div className="poster-top">
+          <Kicker>
+            {pageCopy.overviewKicker} <Dot /> {project.name}
+          </Kicker>
+          <Kicker className="kicker--muted">{project.n}</Kicker>
+        </div>
+
+        <h2 className="project-details__title">
+          {fill(pageCopy.overviewTitle, { name: project.name })}
+        </h2>
+        <p className="project-details__lead">{loc.summary}</p>
+
+        <div className="project-details__grid">
+          <div className="project-highlights">
+            <h3 className="project-details__label">{pageCopy.highlightsLabel}</h3>
+            <ul className="project-highlights__list">
+              {loc.highlights.map((item, i) => (
+                <li key={item}>
+                  <span
+                    className={`project-highlights__num project-highlights__num--${project.theme}`}
+                    aria-hidden="true"
+                  >
+                    0{i + 1}
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="project-facts">
+            <h3 className="project-details__label">{pageCopy.factsKicker}</h3>
+            <dl className="project-facts__list">
+              <div>
+                <dt>{pageCopy.facts.builtWith}</dt>
+                <dd>{workLoc.tech}</dd>
+              </div>
+              <div>
+                <dt>{pageCopy.facts.platform}</dt>
+                <dd>{platform}</dd>
+              </div>
+              <div>
+                <dt>{pageCopy.facts.type}</dt>
+                <dd>{category}</dd>
+              </div>
+              <div>
+                <dt>{pageCopy.facts.status}</dt>
+                <dd>{status}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section className="section project-more" id="more">
+        <div className="poster-top">
+          <Kicker className="kicker--yellow">{pageCopy.moreKicker}</Kicker>
+          <Kicker className="kicker--dim">{project.name}</Kicker>
+        </div>
+
+        <h2 className="project-more__title">{pageCopy.moreTitle}</h2>
+
+        <div className="project-more__grid">
+          {otherProjects.map((p) => (
+            <a
+              key={p.id}
+              className={`project-more__card project-more__card--${p.theme}`}
+              href={`${import.meta.env.BASE_URL}${projectPathForLang(lang, p.id)}`}
+            >
+              <span className="project-more__num">
+                {fill(pageCopy.projectLabel, { n: p.n })}
+              </span>
+              <span className="project-more__arrow" aria-hidden="true">
+                <IconArrowRight size={20} />
+              </span>
+              <span className="project-more__name">{p.name}</span>
+              <span className="project-more__desc">{copy.work.projects[p.id].desc}</span>
+            </a>
+          ))}
+        </div>
+
+        <div className="project-more__actions">
+          <a className="btn btn--solid" href={projectsHref}>
+            {pageCopy.back}
+            <ArrowButton>
+              <IconArrowRight size={18} />
+            </ArrowButton>
+          </a>
+          <a className="btn btn--ghost" href={`${homeHref}#contact`}>
+            {copy.hero.sayHi}
+            <ArrowButton>
+              <IconArrowUpRight size={18} />
+            </ArrowButton>
+          </a>
+        </div>
+
+        <SiteFooter copy={copy} lang={lang} className="site-footer--ink" />
+      </section>
+
+      <ShotModal zoom={zoom} copy={copy} zoomClose={zoomClose} closeZoom={closeZoom} />
+    </>
   );
 }
 
@@ -1473,6 +1766,8 @@ function Contact({ copy, lang }) {
 export default function App() {
   const [lang, setLang] = useState(() => initialLang(import.meta.env.BASE_URL));
   const copy = STRINGS[lang];
+  const projectId = projectFromPath(window.location.pathname, import.meta.env.BASE_URL);
+  const project = projectId ? findProject(projectId) : null;
 
   const changeLang = (next) => {
     if (!STRINGS[next]) return;
@@ -1483,7 +1778,9 @@ export default function App() {
       // Storage can be blocked.
     }
     try {
-      const page = new URL(siteUrlForLang(next));
+      const page = new URL(
+        project ? projectUrlForLang(next, project.id) : siteUrlForLang(next)
+      );
       const url = new URL(window.location.href);
       url.pathname = page.pathname;
       url.searchParams.delete('lang');
@@ -1496,30 +1793,41 @@ export default function App() {
   // Keep the document language, tab title and preview text in step with the
   // chosen language.
   useEffect(() => {
+    const projectCopy = project ? copy.projectPage.projects[project.id] : null;
+    const metaCopy = projectCopy
+      ? {
+          title: projectCopy.title,
+          description: projectCopy.description,
+          imageAlt: projectCopy.imageAlt,
+        }
+      : copy.meta;
     document.documentElement.lang = lang;
-    document.title = copy.meta.title;
+    document.title = metaCopy.title;
     const meta = (selector, content) => {
       const el = document.querySelector(selector);
       if (el) el.setAttribute('content', content);
     };
-    meta('meta[name="description"]', copy.meta.description);
-    meta('meta[property="og:title"]', copy.meta.title);
-    meta('meta[property="og:description"]', copy.meta.description);
+    meta('meta[name="description"]', metaCopy.description);
+    meta('meta[property="og:title"]', metaCopy.title);
+    meta('meta[property="og:description"]', metaCopy.description);
     meta('meta[property="og:locale"]', copy.meta.ogLocale);
-    meta('meta[name="twitter:title"]', copy.meta.title);
-    meta('meta[name="twitter:description"]', copy.meta.description);
-    // Each language is its own page for search engines and link previews.
-    // Keep the canonical link, preview image and og:url in step with it.
-    const pageUrl = siteUrlForLang(lang);
-    const imageUrl = ogImageUrlForLang(lang);
+    meta('meta[name="twitter:title"]', metaCopy.title);
+    meta('meta[name="twitter:description"]', metaCopy.description);
+    // Each language page and project page is its own address for search
+    // engines and link previews. Keep the canonical link, preview image and
+    // og:url in step with it.
+    const pageUrl = project ? projectUrlForLang(lang, project.id) : siteUrlForLang(lang);
+    const imageUrl = project
+      ? projectOgImageUrlForLang(lang, project.id)
+      : ogImageUrlForLang(lang);
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute('href', pageUrl);
     meta('meta[property="og:url"]', pageUrl);
     meta('meta[property="og:image"]', imageUrl);
     meta('meta[property="og:image:secure_url"]', imageUrl);
-    meta('meta[property="og:image:alt"]', copy.meta.imageAlt);
+    meta('meta[property="og:image:alt"]', metaCopy.imageAlt);
     meta('meta[name="twitter:image"]', imageUrl);
-    meta('meta[name="twitter:image:alt"]', copy.meta.imageAlt);
+    meta('meta[name="twitter:image:alt"]', metaCopy.imageAlt);
     const manifest = document.querySelector('link[rel="manifest"]');
     if (manifest) {
       manifest.setAttribute(
@@ -1527,7 +1835,7 @@ export default function App() {
         `${import.meta.env.BASE_URL}${MANIFEST_FILES[lang] || MANIFEST_FILES.en}`
       );
     }
-  }, [lang, copy]);
+  }, [lang, copy, project]);
 
   // Home screen shortcuts and the 404 page can open the site with a hash
   // such as #work or #contact. React draws the sections after the browser's
@@ -1675,22 +1983,29 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#about">
+      <a className="skip-link" href={project ? '#project-content' : '#about'}>
         {copy.skip}
       </a>
 
       {/* CSS fixes the pill to the right edge. In page order it comes before
           the main content, so keyboard and screen reader users reach the
-          section links near the top. */}
-      <SectionNav copy={copy} />
+          section links near the top. Project pages use the breadcrumb and
+          links instead. */}
+      {!project && <SectionNav copy={copy} />}
 
       <main>
-        <Hero copy={copy} lang={lang} onLangChange={changeLang} />
-        <About copy={copy} />
-        <Ticker copy={copy} />
-        <Favourites copy={copy} />
-        <Work copy={copy} />
-        <Contact copy={copy} lang={lang} />
+        {project ? (
+          <ProjectPage project={project} copy={copy} lang={lang} onLangChange={changeLang} />
+        ) : (
+          <>
+            <Hero copy={copy} lang={lang} onLangChange={changeLang} />
+            <About copy={copy} />
+            <Ticker copy={copy} />
+            <Favourites copy={copy} />
+            <Work copy={copy} lang={lang} />
+            <Contact copy={copy} lang={lang} />
+          </>
+        )}
       </main>
     </>
   );
