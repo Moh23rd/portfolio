@@ -6,7 +6,9 @@
 // checks that each project page shows its outcome line without overflow, and
 // checks that project hero, lead text, details rows, buttons, highlights,
 // next-project cards and footer controls stay inside the page without overlap
-// at phone, tablet, landscape and desktop widths.
+// at phone, tablet, landscape and desktop widths, and checks that the home
+// hero buttons and footer controls stay inside the page without overlap and
+// clear of the side menu at the same widths.
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -603,6 +605,187 @@ function readProjectLayout() {
   return { issues, facts: factRows.length, cards: cards.length, buttons };
 }
 
+function readHomeControls(stage) {
+  const area = stage === 'hero' ? 'hero' : 'footer';
+  const issues = [];
+  const rect = (el) => el.getBoundingClientRect();
+  const visible = (el) => {
+    if (!el) return false;
+    const r = rect(el);
+    return r.width > 0 && r.height > 0;
+  };
+  const overlaps = (a, b, tol = 0.5) =>
+    a.left < b.right - tol &&
+    a.right > b.left + tol &&
+    a.top < b.bottom - tol &&
+    a.bottom > b.top + tol;
+  const inside = (a, b, tol = 0.5) =>
+    a.left >= b.left - tol &&
+    a.right <= b.right + tol &&
+    a.top >= b.top - tol &&
+    a.bottom <= b.bottom + tol;
+  const label = (el) => {
+    const text = el.getAttribute('aria-label') || el.innerText || el.className || el.tagName;
+    return (
+      String(text).replace(/\s+/g, ' ').trim().slice(0, 28) || el.tagName.toLowerCase()
+    );
+  };
+  const inView = (el, name) => {
+    if (!visible(el)) return;
+    const r = rect(el);
+    if (r.left < -0.5 || r.right > window.innerWidth + 0.5) {
+      issues.push(`${name} leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(1)})`);
+    }
+  };
+  const fits = (el, name) => {
+    if (el && el.scrollWidth > el.clientWidth + 1) {
+      issues.push(`${name} overflows its box (${el.scrollWidth} > ${el.clientWidth})`);
+    }
+  };
+  const staysIn = (child, parent, name) => {
+    if (!visible(child) || !visible(parent)) return;
+    if (!inside(rect(child), rect(parent))) {
+      issues.push(`${name} sticks out of "${label(parent)}"`);
+    }
+  };
+  const noOverlap = (els, name) => {
+    const list = els.filter(visible);
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        if (overlaps(rect(list[i]), rect(list[j]))) {
+          issues.push(`${name}: "${label(list[i])}" overlaps "${label(list[j])}"`);
+        }
+      }
+    }
+  };
+
+  if (document.documentElement.scrollWidth > window.innerWidth + 0.5) {
+    issues.push(
+      `page: horizontal overflow of ${(
+        document.documentElement.scrollWidth - window.innerWidth
+      ).toFixed(1)}px`
+    );
+  }
+
+  // The side menu is fixed to the bottom right corner. Its resting box uses
+  // CSS right and bottom, so it is checked even when the menu is tucked away.
+  const nav = document.querySelector('.section-nav');
+  let navResting = null;
+  let navVisible = false;
+  if (!nav) {
+    issues.push(`${area}: missing side menu`);
+  } else {
+    const cs = getComputedStyle(nav);
+    const nr = rect(nav);
+    const right = parseFloat(cs.right) || 0;
+    const bottom = parseFloat(cs.bottom) || 0;
+    navResting = {
+      left: window.innerWidth - right - nav.offsetWidth,
+      right: window.innerWidth - right,
+      top: window.innerHeight - bottom - nav.offsetHeight,
+      bottom: window.innerHeight - bottom,
+    };
+    navVisible =
+      nav.offsetWidth > 0 &&
+      nr.left < window.innerWidth &&
+      nr.right > 0 &&
+      nr.top < window.innerHeight &&
+      nr.bottom > 0 &&
+      cs.visibility !== 'hidden' &&
+      parseFloat(cs.opacity) > 0;
+    if (navResting.left < -0.5 || navResting.right > window.innerWidth + 0.5) {
+      issues.push(`${area}: side menu leaves the viewport`);
+    }
+  }
+  const clearOfNav = (el, name) => {
+    if (!visible(el) || !navResting) return;
+    const r = rect(el);
+    if (overlaps(r, navResting)) {
+      issues.push(`${name} overlaps the side menu area`);
+    } else if (navVisible && overlaps(r, rect(nav))) {
+      issues.push(`${name} overlaps the visible side menu`);
+    }
+  };
+
+  let count = 0;
+  if (stage === 'hero') {
+    const hero = document.querySelector('.hero');
+    const heroInner = document.querySelector('.hero-inner');
+    const row = document.querySelector('.hero .btn-row');
+    if (!hero) issues.push('hero: missing hero section');
+    if (!row) {
+      issues.push('hero: missing hero button row');
+    } else {
+      const btns = Array.from(row.children);
+      count = btns.length;
+      if (btns.length !== 2) {
+        issues.push(`hero: expected 2 buttons, found ${btns.length}`);
+      }
+      inView(row, 'hero button row');
+      fits(row, 'hero button row');
+      if (hero) staysIn(row, hero, 'hero button row');
+      if (heroInner) staysIn(row, heroInner, 'hero button row');
+      noOverlap(btns, 'hero buttons');
+      for (const btn of btns) {
+        const name = `hero button "${label(btn)}"`;
+        if (!visible(btn)) issues.push(`${name} is hidden`);
+        staysIn(btn, row, name);
+        if (hero) staysIn(btn, hero, name);
+        inView(btn, name);
+        fits(btn, name);
+        for (const inner of Array.from(btn.children)) staysIn(inner, btn, name);
+        clearOfNav(btn, name);
+      }
+    }
+  } else {
+    const footer = document.querySelector('.site-footer');
+    if (!footer) {
+      issues.push('footer: missing footer');
+    } else {
+      inView(footer, 'footer');
+      fits(footer, 'footer');
+      const kids = Array.from(footer.children);
+      noOverlap(kids, 'footer');
+      for (const kid of kids) staysIn(kid, footer, 'footer content');
+      for (const span of Array.from(footer.querySelectorAll(':scope > span'))) {
+        staysIn(span, footer, 'footer text');
+        inView(span, 'footer text');
+        clearOfNav(span, 'footer text');
+      }
+      for (const chunk of Array.from(footer.querySelectorAll('.site-footer__chunk'))) {
+        staysIn(chunk, footer, 'footer text');
+        inView(chunk, 'footer text');
+      }
+      const actions = footer.querySelector('.site-footer__actions');
+      if (!actions) {
+        issues.push('footer: missing footer actions');
+      } else {
+        staysIn(actions, footer, 'footer actions');
+        inView(actions, 'footer actions');
+        clearOfNav(actions, 'footer actions');
+        const controls = Array.from(actions.children);
+        count = controls.length;
+        if (controls.length !== 2) {
+          issues.push(`footer: expected 2 controls, found ${controls.length}`);
+        }
+        noOverlap(controls, 'footer controls');
+        for (const control of controls) {
+          const name = `footer control "${label(control)}"`;
+          if (!visible(control)) issues.push(`${name} is hidden`);
+          staysIn(control, actions, name);
+          staysIn(control, footer, name);
+          inView(control, name);
+          fits(control, name);
+          for (const inner of Array.from(control.children)) staysIn(inner, control, name);
+          clearOfNav(control, name);
+        }
+      }
+    }
+  }
+
+  return { issues, count };
+}
+
 (async () => {
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
   let browser;
@@ -837,6 +1020,65 @@ function readProjectLayout() {
             }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
           );
         }
+      }
+      await context.close();
+    }
+
+    // Home hero buttons and footer controls: both stay inside the page, do
+    // not overlap each other, and stay clear of the side menu at phone,
+    // tablet, landscape and desktop widths in every language.
+    for (const vp of VIEWPORTS) {
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        isMobile: vp.mobile,
+        hasTouch: vp.mobile,
+        deviceScaleFactor: 1,
+        locale: 'en-US',
+        serviceWorkers: 'block',
+        reducedMotion: 'reduce',
+      });
+      const page = await context.newPage();
+      for (const lang of LANGS) {
+        const prefix = lang === 'en' ? '' : `${lang}/`;
+        const errors = [];
+        const onError = (error) => errors.push(error.message);
+        page.on('pageerror', onError);
+        await page.goto(`${base}${prefix}`, { waitUntil: 'load', timeout: 30000 });
+        await page.waitForSelector('.hero .btn-row .btn', { timeout: 15000 });
+        await page.waitForSelector('.site-footer__actions > *', { timeout: 15000 });
+        await page.evaluate(() => document.fonts && document.fonts.ready);
+        await page.evaluate(() =>
+          Promise.all(
+            document.getAnimations().map((animation) => animation.finished.catch(() => {}))
+          )
+        );
+        const hero = await page.evaluate(readHomeControls, 'hero');
+        await page.evaluate(() =>
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+        );
+        await page.waitForTimeout(350);
+        const footer = await page.evaluate(readHomeControls, 'footer');
+        page.off('pageerror', onError);
+        const heroIssues = (hero && hero.issues) || [];
+        const footerIssues = (footer && footer.issues) || [];
+        const issueText = (list) =>
+          `${list.length} issue(s): ${list.slice(0, 5).join('; ')}${
+            list.length > 5 ? '; ...' : ''
+          }`;
+        check(
+          `Home hero buttons stay clear of the side menu on ${lang} home at ${vp.name}`,
+          heroIssues.length === 0 && hero.count === 2 && errors.length === 0,
+          `${heroIssues.length ? issueText(heroIssues) : `${hero.count} buttons fit without overlap`}${
+            errors.length ? ` | errors: ${errors.join('; ')}` : ''
+          }`
+        );
+        check(
+          `Home footer controls stay clear of the side menu on ${lang} home at ${vp.name}`,
+          footerIssues.length === 0 && footer.count === 2 && errors.length === 0,
+          `${
+            footerIssues.length ? issueText(footerIssues) : `${footer.count} controls fit without overlap`
+          }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
+        );
       }
       await context.close();
     }
