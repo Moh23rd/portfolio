@@ -8,7 +8,9 @@
 // next-project cards and footer controls stay inside the page without overlap
 // at phone, tablet, landscape and desktop widths, and checks that the home
 // hero buttons and footer controls stay inside the page without overlap and
-// clear of the side menu at the same widths.
+// clear of the side menu at the same widths. It also checks the home top
+// language and scroll buttons, favourite cards, project cards and contact
+// links and buttons at the same widths.
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -786,6 +788,410 @@ function readHomeControls(stage) {
   return { issues, count };
 }
 
+function readHomeSections() {
+  const top = [];
+  const fav = [];
+  const work = [];
+  const contact = [];
+  const counts = { top: 0, fav: 0, work: 0, contact: 0 };
+  const rect = (el) => el.getBoundingClientRect();
+  const visible = (el) => {
+    if (!el) return false;
+    const r = rect(el);
+    return r.width > 0 && r.height > 0;
+  };
+  const overlaps = (a, b, tol = 0.5) =>
+    a.left < b.right - tol &&
+    a.right > b.left + tol &&
+    a.top < b.bottom - tol &&
+    a.bottom > b.top + tol;
+  const inside = (a, b, tol = 0.5) =>
+    a.left >= b.left - tol &&
+    a.right <= b.right + tol &&
+    a.top >= b.top - tol &&
+    a.bottom <= b.bottom + tol;
+  const label = (el) => {
+    const text = el.getAttribute('aria-label') || el.innerText || el.className || el.tagName;
+    return (
+      String(text).replace(/\s+/g, ' ').trim().slice(0, 28) || el.tagName.toLowerCase()
+    );
+  };
+  const one = (selector, root = document) => root.querySelector(selector);
+  const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const inView = (el, area, list) => {
+    if (!visible(el)) return;
+    const r = rect(el);
+    if (r.left < -0.5 || r.right > window.innerWidth + 0.5) {
+      list.push(`${area}: "${label(el)}" leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(1)})`);
+    }
+  };
+  const fits = (el, area, list) => {
+    if (el && el.scrollWidth > el.clientWidth + 1) {
+      list.push(`${area}: "${label(el)}" overflows its box (${el.scrollWidth} > ${el.clientWidth})`);
+    }
+  };
+  const staysIn = (child, parent, area, list) => {
+    if (!visible(child) || !visible(parent)) return;
+    if (!inside(rect(child), rect(parent))) {
+      list.push(`${area}: "${label(child)}" sticks out of "${label(parent)}"`);
+    }
+  };
+  const noOverlap = (els, area, list) => {
+    const items = els.filter(visible);
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        if (overlaps(rect(items[i]), rect(items[j]))) {
+          list.push(`${area}: "${label(items[i])}" overlaps "${label(items[j])}"`);
+        }
+      }
+    }
+  };
+
+  if (document.documentElement.scrollWidth > window.innerWidth + 0.5) {
+    const message = `page: horizontal overflow of ${(
+      document.documentElement.scrollWidth - window.innerWidth
+    ).toFixed(1)}px`;
+    top.push(message);
+    fav.push(message);
+    work.push(message);
+    contact.push(message);
+  }
+
+  // Top bar: brand, language button and scroll button stay apart and in view.
+  const heroTop = one('.hero-top');
+  if (!heroTop) {
+    top.push('top: missing hero header');
+  } else {
+    inView(heroTop, 'header', top);
+    const kids = all(':scope > *', heroTop).filter(visible);
+    noOverlap(kids, 'header', top);
+    for (const kid of kids) inView(kid, 'header', top);
+    for (const selector of ['.brand', '.lang-pill', '.round-btn']) {
+      const el = one(selector);
+      if (!el) {
+        top.push(`top: missing ${selector}`);
+        continue;
+      }
+      inView(el, 'top', top);
+      fits(el, 'top', top);
+    }
+    const actions = one('.hero-top__actions');
+    if (!actions) {
+      top.push('top: missing top actions');
+    } else {
+      inView(actions, 'top actions', top);
+      const items = all(':scope > *', actions);
+      counts.top = items.length;
+      if (items.length !== 2) {
+        top.push(`top: expected 2 top controls, found ${items.length}`);
+      }
+      noOverlap(items, 'top controls', top);
+      for (const item of items) {
+        staysIn(item, actions, 'top control', top);
+        inView(item, 'top control', top);
+        fits(item, 'top control', top);
+        for (const inner of all(':scope > *', item)) staysIn(inner, item, 'top control', top);
+      }
+      for (const pill of all('.lang-pill', actions)) {
+        staysIn(pill, actions, 'top language button', top);
+        fits(pill, 'top language button', top);
+        for (const inner of all(':scope > *', pill)) {
+          staysIn(inner, pill, 'top language button', top);
+        }
+      }
+      for (const btn of all('.round-btn', actions)) {
+        staysIn(btn, actions, 'top scroll button', top);
+        fits(btn, 'top scroll button', top);
+        for (const inner of all(':scope > *', btn)) {
+          staysIn(inner, btn, 'top scroll button', top);
+        }
+      }
+    }
+  }
+
+  // Favourite cards: each card and its top row, title and footer row stay
+  // inside the card and do not touch a neighbour.
+  const favGrid = one('.fav-grid');
+  if (!favGrid) {
+    fav.push('favourites: missing card grid');
+  } else {
+    inView(favGrid, 'favourites', fav);
+    fits(favGrid, 'favourites', fav);
+    const cells = all('.fav-cell', favGrid);
+    counts.fav = cells.length;
+    if (cells.length !== 3) {
+      fav.push(`favourites: expected 3 cards, found ${cells.length}`);
+    }
+    noOverlap(cells, 'favourite cards', fav);
+    for (const cell of cells) {
+      staysIn(cell, favGrid, 'favourite card', fav);
+      inView(cell, 'favourite card', fav);
+      const card = one('.fav-card', cell);
+      if (!card) {
+        fav.push('favourites: card is missing its link');
+        continue;
+      }
+      staysIn(card, cell, 'favourite card', fav);
+      inView(card, 'favourite card', fav);
+      fits(card, 'favourite card', fav);
+      const cardTop = one('.fav-card__top', card);
+      const title = one('.fav-card__title', card);
+      const foot = one('.fav-card__foot', card);
+      for (const [name, el] of [
+        ['top row', cardTop],
+        ['title', title],
+        ['footer row', foot],
+      ]) {
+        if (!el) {
+          fav.push(`favourites: card is missing its ${name}`);
+          continue;
+        }
+        staysIn(el, card, `favourite card ${name}`, fav);
+        inView(el, `favourite card ${name}`, fav);
+        fits(el, `favourite card ${name}`, fav);
+      }
+      noOverlap([cardTop, title, foot].filter(Boolean), 'favourite card', fav);
+      if (cardTop) {
+        const kicker = one('.kicker', cardTop);
+        const icon = one('.fav-card__icon', cardTop);
+        noOverlap([kicker, icon].filter(Boolean), 'favourite card top', fav);
+        for (const el of [kicker, icon]) {
+          if (!el) {
+            fav.push('favourites: card top row is missing an item');
+            continue;
+          }
+          staysIn(el, cardTop, 'favourite card top', fav);
+          fits(el, 'favourite card top', fav);
+        }
+      }
+      if (foot) {
+        const parts = all(':scope > *', foot);
+        noOverlap(parts, 'favourite card footer', fav);
+        for (const part of parts) {
+          staysIn(part, foot, 'favourite card footer', fav);
+          inView(part, 'favourite card footer', fav);
+          fits(part, 'favourite card footer', fav);
+        }
+      }
+    }
+  }
+
+  // Project cards: cards stay apart, and each card keeps its top row, name,
+  // screenshot panel, text and action buttons inside its own border.
+  const projectList = one('.project-list');
+  if (!projectList) {
+    work.push('work: missing project list');
+  } else {
+    inView(projectList, 'work', work);
+    fits(projectList, 'work', work);
+    const cards = all('.project-card', projectList);
+    counts.work = cards.length;
+    if (cards.length !== 3) {
+      work.push(`work: expected 3 project cards, found ${cards.length}`);
+    }
+    noOverlap(cards, 'project cards', work);
+    let cardIndex = 0;
+    for (const card of cards) {
+      cardIndex += 1;
+      const area = `work card ${cardIndex}`;
+      staysIn(card, projectList, area, work);
+      inView(card, area, work);
+      fits(card, area, work);
+      const topRow = one('.project-card__top', card);
+      const name = one('.project-card__name', card);
+      const shot = one('.project-card__shot', card);
+      const bottom = one('.project-card__bottom', card);
+      for (const [partName, el] of [
+        ['top row', topRow],
+        ['name', name],
+        ['screenshot panel', shot],
+        ['bottom row', bottom],
+      ]) {
+        if (!el) {
+          work.push(`${area}: missing ${partName}`);
+          continue;
+        }
+        staysIn(el, card, `${area} ${partName}`, work);
+        inView(el, `${area} ${partName}`, work);
+      }
+      noOverlap([topRow, name, shot, bottom].filter(Boolean), `${area} blocks`, work);
+      if (name) fits(name, `${area} name`, work);
+      if (topRow) {
+        const parts = all(':scope > *', topRow);
+        noOverlap(parts, `${area} top row`, work);
+        for (const part of parts) {
+          staysIn(part, topRow, `${area} top row`, work);
+          inView(part, `${area} top row`, work);
+          fits(part, `${area} top row`, work);
+        }
+      }
+      if (shot) {
+        const expand = one('.shot-expand', shot);
+        if (!expand) {
+          work.push(`${area}: missing screenshot button`);
+        } else {
+          staysIn(expand, shot, `${area} screenshot button`, work);
+          inView(expand, `${area} screenshot button`, work);
+          fits(expand, `${area} screenshot button`, work);
+        }
+      }
+      if (bottom) {
+        fits(bottom, `${area} bottom row`, work);
+        const built = one('.project-card__built', bottom);
+        const desc = one('.project-card__desc', bottom);
+        const actions = one('.project-card__actions', bottom);
+        for (const [partName, el] of [
+          ['built line', built],
+          ['description', desc],
+          ['actions', actions],
+        ]) {
+          if (!el) {
+            work.push(`${area}: missing ${partName}`);
+            continue;
+          }
+          staysIn(el, bottom, `${area} ${partName}`, work);
+          inView(el, `${area} ${partName}`, work);
+          fits(el, `${area} ${partName}`, work);
+        }
+        noOverlap([built, desc, actions].filter(Boolean), `${area} bottom`, work);
+        if (actions) {
+          const ctas = all(':scope > *', actions);
+          if (!ctas.length) work.push(`${area}: missing action buttons`);
+          noOverlap(ctas, `${area} actions`, work);
+          for (const cta of ctas) {
+            staysIn(cta, actions, `${area} action`, work);
+            inView(cta, `${area} action`, work);
+            fits(cta, `${area} action`, work);
+            for (const inner of all(':scope > *', cta)) {
+              staysIn(inner, cta, `${area} action`, work);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Contact links and buttons: email pill, copy button, save/share tools and
+  // social links stay inside their rows without overlap or text overflow.
+  const contactBody = one('.contact-body');
+  if (!contactBody) {
+    contact.push('contact: missing contact body');
+  } else {
+    inView(contactBody, 'contact', contact);
+    fits(contactBody, 'contact', contact);
+    const direct = one('.contact-direct', contactBody);
+    const socials = one('.socials', contactBody);
+    for (const [name, el] of [
+      ['direct links', direct],
+      ['social links', socials],
+    ]) {
+      if (!el) {
+        contact.push(`contact: missing ${name}`);
+        continue;
+      }
+      staysIn(el, contactBody, `contact ${name}`, contact);
+      inView(el, `contact ${name}`, contact);
+      fits(el, `contact ${name}`, contact);
+    }
+    noOverlap([direct, socials].filter(Boolean), 'contact body', contact);
+    if (direct) {
+      const directParts = all(':scope > *', direct);
+      noOverlap(directParts, 'contact direct', contact);
+      for (const part of directParts) {
+        staysIn(part, direct, 'contact direct', contact);
+        inView(part, 'contact direct', contact);
+        fits(part, 'contact direct', contact);
+      }
+      const emailRow = one('.email-row', direct);
+      if (!emailRow) {
+        contact.push('contact: missing email row');
+      } else {
+        fits(emailRow, 'email row', contact);
+        const emailControls = all(':scope > *', emailRow);
+        counts.contact += emailControls.length;
+        if (emailControls.length !== 2) {
+          contact.push(`contact: expected 2 email controls, found ${emailControls.length}`);
+        }
+        noOverlap(emailControls, 'email row', contact);
+        for (const control of emailControls) {
+          staysIn(control, emailRow, 'email control', contact);
+          inView(control, 'email control', contact);
+          fits(control, 'email control', contact);
+          for (const inner of all(':scope > *', control)) {
+            staysIn(inner, control, 'email control', contact);
+          }
+        }
+        const emailPill = one('.email-pill', emailRow);
+        if (!emailPill) {
+          contact.push('contact: missing email pill');
+        } else {
+          for (const selector of ['.email-pill__text', '.icon-circle']) {
+            const el = one(selector, emailPill);
+            if (!el) {
+              contact.push(`contact: email pill missing ${selector}`);
+              continue;
+            }
+            staysIn(el, emailPill, 'email pill', contact);
+            fits(el, 'email pill', contact);
+          }
+        }
+      }
+      const tools = one('.contact-tools', direct);
+      if (!tools) {
+        contact.push('contact: missing contact tools');
+      } else {
+        fits(tools, 'contact tools', contact);
+        const toolButtons = all(':scope > *', tools);
+        counts.contact += toolButtons.length;
+        if (toolButtons.length !== 2) {
+          contact.push(`contact: expected 2 contact tools, found ${toolButtons.length}`);
+        }
+        noOverlap(toolButtons, 'contact tools', contact);
+        for (const button of toolButtons) {
+          staysIn(button, tools, 'contact tool', contact);
+          inView(button, 'contact tool', contact);
+          fits(button, 'contact tool', contact);
+          for (const inner of all(':scope > *', button)) {
+            staysIn(inner, button, 'contact tool', contact);
+          }
+        }
+      }
+    }
+    if (socials) {
+      const rows = all('.social', socials);
+      counts.contact += rows.length;
+      if (rows.length !== 3) {
+        contact.push(`contact: expected 3 social links, found ${rows.length}`);
+      }
+      noOverlap(rows, 'social links', contact);
+      for (const row of rows) {
+        staysIn(row, socials, 'social link', contact);
+        inView(row, 'social link', contact);
+        fits(row, 'social link', contact);
+        const nameBlock = one('.social__name', row);
+        const icon = one('.icon-circle', row);
+        if (!nameBlock || !icon) {
+          contact.push('contact: social link is missing its name or icon');
+          continue;
+        }
+        noOverlap([nameBlock, icon], 'social link', contact);
+        for (const el of [nameBlock, icon]) {
+          staysIn(el, row, 'social link', contact);
+          fits(el, 'social link', contact);
+        }
+        const nameParts = all(':scope > *', nameBlock);
+        noOverlap(nameParts, 'social name', contact);
+        for (const part of nameParts) {
+          staysIn(part, nameBlock, 'social name', contact);
+          fits(part, 'social name', contact);
+        }
+      }
+    }
+  }
+
+  return { top, fav, work, contact, counts };
+}
+
 (async () => {
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
   let browser;
@@ -1052,6 +1458,7 @@ function readHomeControls(stage) {
             document.getAnimations().map((animation) => animation.finished.catch(() => {}))
           )
         );
+        const sections = await page.evaluate(readHomeSections);
         const hero = await page.evaluate(readHomeControls, 'hero');
         await page.evaluate(() =>
           window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
@@ -1079,6 +1486,42 @@ function readHomeControls(stage) {
             footerIssues.length ? issueText(footerIssues) : `${footer.count} controls fit without overlap`
           }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
         );
+        const sectionCounts = (sections && sections.counts) || {};
+        const sectionChecks = [
+          [
+            'Home top language and scroll buttons fit without overlap',
+            (sections && sections.top) || [],
+            sectionCounts.top,
+            'top controls',
+          ],
+          [
+            'Home favourite cards fit without overlap',
+            (sections && sections.fav) || [],
+            sectionCounts.fav,
+            'favourite cards',
+          ],
+          [
+            'Home project cards fit without overlap',
+            (sections && sections.work) || [],
+            sectionCounts.work,
+            'project cards',
+          ],
+          [
+            'Home contact links and buttons fit without overlap',
+            (sections && sections.contact) || [],
+            sectionCounts.contact,
+            'contact links and buttons',
+          ],
+        ];
+        for (const [title, list, count, noun] of sectionChecks) {
+          check(
+            `${title} on ${lang} home at ${vp.name}`,
+            list.length === 0 && errors.length === 0,
+            `${list.length ? issueText(list) : `${count} ${noun} fit without overlap`}${
+              errors.length ? ` | errors: ${errors.join('; ')}` : ''
+            }`
+          );
+        }
       }
       await context.close();
     }
