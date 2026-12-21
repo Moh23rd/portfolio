@@ -1873,10 +1873,16 @@ function ProjectPage({ project, copy, lang, onLangChange }) {
 /* ---------- App ---------- */
 
 export default function App() {
-  const [lang, setLang] = useState(() => initialLang(import.meta.env.BASE_URL));
+  const base = import.meta.env.BASE_URL;
+  const [lang, setLang] = useState(() => initialLang(base));
+  const [pathname, setPathname] = useState(() => window.location.pathname);
   const copy = STRINGS[lang];
-  const projectId = projectFromPath(window.location.pathname, import.meta.env.BASE_URL);
+  const projectId = projectFromPath(pathname, base);
   const project = projectId ? findProject(projectId) : null;
+  // The navigation effect stays mounted across page swaps, so it reads the
+  // current copy and project from a ref instead of its closure.
+  const routeRef = useRef({ copy, project });
+  routeRef.current = { copy, project };
 
   const changeLang = (next) => {
     if (!STRINGS[next]) return;
@@ -1894,29 +1900,68 @@ export default function App() {
       url.pathname = page.pathname;
       url.searchParams.delete('lang');
       window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      setPathname(page.pathname);
     } catch {
       // Keep working when history cannot change.
     }
   };
 
-  // Open project pages with a short wipe in the project colour. The wipe
-  // matches the top of the project page, so the hero content rises into the
-  // same colour after the page loads. Modifier clicks and reduced motion keep
+  // Move between the home page and project pages without a full page load.
+  // A short wipe in the target project colour covers the swap, the new page
+  // draws underneath it, then the wipe lifts to show it. The address bar and
+  // history keep the real page paths. Modifier clicks and reduced motion keep
   // the browser's normal navigation.
   useEffect(() => {
-    const base = import.meta.env.BASE_URL;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let timer = 0;
+    // Keep these times in step with the page-wipe animations in styles.css.
+    const WIPE_IN = 380;
+    const WIPE_HOLD = 70;
+    const WIPE_OUT = 460;
+    const homePaths = new Set([
+      `${base}`,
+      `${base}index.html`,
+      `${base}fr/`,
+      `${base}fr/index.html`,
+      `${base}ja/`,
+      `${base}ja/index.html`,
+    ]);
+    let busy = false;
     let wipe = null;
+    let timers = [];
 
-    const clearWipe = () => {
-      if (timer) window.clearTimeout(timer);
-      timer = 0;
+    const stopTimers = () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers = [];
+    };
+    const wait = (fn, ms) => {
+      const id = window.setTimeout(() => {
+        timers = timers.filter((item) => item !== id);
+        fn();
+      }, ms);
+      timers.push(id);
+    };
+    const finish = () => {
+      stopTimers();
       if (wipe) {
         wipe.remove();
         wipe = null;
       }
-      document.documentElement.classList.remove('is-page-leaving');
+      document.documentElement.classList.remove('is-swapping');
+      busy = false;
+    };
+    const decodeHash = (hash) => {
+      try {
+        return hash ? decodeURIComponent(hash.slice(1)) : '';
+      } catch {
+        return '';
+      }
+    };
+    const scrollToHash = (hash) => {
+      const id = decodeHash(hash);
+      const el = id ? document.getElementById(id) : null;
+      const top = el ? el.getBoundingClientRect().top + window.scrollY : 0;
+      window.scrollTo({ top, left: 0, behavior: 'instant' });
+      return el;
     };
 
     const onClick = (event) => {
@@ -1939,49 +1984,124 @@ export default function App() {
         return;
       }
       if (url.origin !== window.location.origin) return;
-      const id = projectFromPath(url.pathname, base);
-      if (!id) return;
-      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      const target = findProject(id);
-      if (!target) return;
+      // Old ?lang= links and other query links keep normal navigation.
+      if (url.search) return;
+      const targetId = projectFromPath(url.pathname, base);
+      const target = targetId ? findProject(targetId) : null;
+      const isHome = homePaths.has(url.pathname);
+      if (!target && !isHome) return;
+      // A hash link on the page that is already open keeps its smooth scroll.
+      if (url.pathname === window.location.pathname) return;
       // Let the browser handle the click when motion is reduced.
       if (reduceMotion.matches) return;
+      if (busy) {
+        event.preventDefault();
+        return;
+      }
 
       event.preventDefault();
-      clearWipe();
-      document.documentElement.classList.add('is-page-leaving');
+      const { copy: text, project: current } = routeRef.current;
+      const theme = target ? target.theme : current ? current.theme : 'red';
+      const labelText = target
+        ? `${text.work.projectLabel} ${target.n}`
+        : text.hero.portfolio;
+      busy = true;
       wipe = document.createElement('div');
-      wipe.className = `page-wipe page-wipe--${target.theme}`;
+      wipe.className = `page-wipe page-wipe--${theme}`;
       wipe.setAttribute('aria-hidden', 'true');
       const inner = document.createElement('div');
       inner.className = 'page-wipe__inner';
       const label = document.createElement('span');
       label.className = 'page-wipe__label';
-      label.textContent = `${copy.work.projectLabel} ${target.n}`;
+      label.textContent = labelText;
       const name = document.createElement('span');
       name.className = 'page-wipe__name';
-      name.textContent = target.name;
+      name.textContent = target ? target.name : 'MOH23RD';
       const bar = document.createElement('span');
       bar.className = 'page-wipe__bar';
       inner.append(label, name, bar);
       wipe.append(inner);
       document.body.append(wipe);
+      // Paint the starting position before the slide starts.
+      void wipe.offsetWidth;
+      wipe.classList.add('is-active');
+
+      wait(() => {
+        if (!wipe) return;
+        // Hold the new page entrance until the wipe starts to lift.
+        document.documentElement.classList.add('is-swapping');
+        try {
+          const state = window.history.state;
+          window.history.replaceState(
+            {
+              ...(state && typeof state === 'object' ? state : {}),
+              mohScroll: window.scrollY,
+            },
+            '',
+            window.location.href
+          );
+          window.history.pushState(
+            { mohScroll: 0 },
+            '',
+            `${url.pathname}${url.search}${url.hash}`
+          );
+        } catch {
+          // History can be blocked; show the page directly.
+          wipe.classList.remove('is-active');
+          wipe.classList.add('is-leaving');
+          document.documentElement.classList.remove('is-swapping');
+          window.location.assign(url.href);
+          return;
+        }
+        setPathname(url.pathname);
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            if (!wipe) return;
+            const jump = scrollToHash(url.hash);
+            const focusEl = jump || document.querySelector('main h1');
+            if (focusEl) {
+              if (!focusEl.hasAttribute('tabindex')) focusEl.setAttribute('tabindex', '-1');
+              focusEl.focus({ preventScroll: true });
+            }
+            wait(() => {
+              if (!wipe) return;
+              wipe.classList.add('is-leaving');
+              document.documentElement.classList.remove('is-swapping');
+              wait(finish, WIPE_OUT);
+            }, WIPE_HOLD);
+          });
+        });
+      }, WIPE_IN);
+    };
+
+    // Back and Forward swap the page in place and restore the saved scroll.
+    const onPop = (event) => {
+      finish();
+      setPathname(window.location.pathname);
+      setLang(initialLang(base));
+      const saved =
+        event.state && typeof event.state.mohScroll === 'number' ? event.state.mohScroll : null;
       window.requestAnimationFrame(() => {
-        if (wipe) wipe.classList.add('is-active');
+        window.requestAnimationFrame(() => {
+          if (window.location.hash) {
+            scrollToHash(window.location.hash);
+            return;
+          }
+          window.scrollTo({ top: saved ?? 0, left: 0, behavior: 'instant' });
+        });
       });
-      timer = window.setTimeout(() => {
-        window.location.assign(url.href);
-      }, 520);
     };
 
     document.addEventListener('click', onClick);
-    window.addEventListener('pageshow', clearWipe);
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('pageshow', finish);
     return () => {
       document.removeEventListener('click', onClick);
-      window.removeEventListener('pageshow', clearWipe);
-      clearWipe();
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('pageshow', finish);
+      finish();
     };
-  }, [copy]);
+  }, [base]);
 
   // Keep the document language, tab title and preview text in step with the
   // chosen language.
@@ -2071,7 +2191,7 @@ export default function App() {
     window.addEventListener('keydown', stop);
     window.addEventListener('pointerdown', stop);
     return stop;
-  }, []);
+  }, [pathname]);
 
   // Pause the looping word wobble and live dots while they are off screen.
   // An open page then does no drawing work for parts nobody can see.
@@ -2088,7 +2208,7 @@ export default function App() {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, []);
+  }, [pathname]);
 
   // Scroll reveal: all content stays visible until the visitor scrolls.
   // This keeps full-page captures and no-JS views complete.
@@ -2172,7 +2292,7 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', onScroll, { passive: true });
     return teardown;
-  }, []);
+  }, [pathname]);
 
   return (
     <>

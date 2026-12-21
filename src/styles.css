@@ -2119,7 +2119,8 @@ html[lang='ja'] .work-updates__meta {
   height: clamp(44px, 5.6vw, 82px);
 }
 
-/* Wipe from a project card to its page, then let the hero settle in. */
+/* Wipe from a project card to its page, then let the hero settle in. The
+   wipe runs on its own compositor layer and is removed when it leaves. */
 .page-wipe {
   position: fixed;
   inset: 0;
@@ -2129,7 +2130,10 @@ html[lang='ja'] .work-updates__meta {
   padding: clamp(20px, 6vw, 80px);
   overflow: hidden;
   pointer-events: none;
-  transform: translateY(101%);
+  transform: translate3d(0, 101%, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: paint;
 }
 .page-wipe--red {
   background: var(--red);
@@ -2189,16 +2193,29 @@ html[lang='ja'] .work-updates__meta {
 }
 @media (prefers-reduced-motion: no-preference) {
   .page-wipe.is-active {
-    animation: page-wipe-in 0.44s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+    animation: page-wipe-in 0.38s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+  .page-wipe.is-leaving {
+    animation: page-wipe-out 0.46s cubic-bezier(0.65, 0, 0.35, 1) forwards;
   }
   .page-wipe.is-active .page-wipe__label {
-    animation: page-wipe-label 0.36s var(--ease) 0.1s both;
+    animation: page-wipe-label 0.3s var(--ease) 0.05s both;
   }
   .page-wipe.is-active .page-wipe__name {
-    animation: page-wipe-name 0.42s var(--ease) 0.08s both;
+    animation: page-wipe-name 0.36s var(--ease) 0.03s both;
   }
   .page-wipe.is-active .page-wipe__bar::after {
-    animation: page-wipe-bar 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.06s forwards;
+    animation: page-wipe-bar 0.34s cubic-bezier(0.4, 0, 0.2, 1) 0.04s forwards;
+  }
+  .page-wipe.is-leaving .page-wipe__inner {
+    animation: page-wipe-content-out 0.28s ease forwards;
+  }
+
+  /* The page under the wipe waits to rise in until the wipe starts to lift. */
+  html.is-swapping .project-hero .project-crumbs,
+  html.is-swapping .project-hero__text > *,
+  html.is-swapping .project-hero__shot {
+    animation-play-state: paused;
   }
 
   .project-hero .project-crumbs {
@@ -2228,10 +2245,24 @@ html[lang='ja'] .work-updates__meta {
 }
 @keyframes page-wipe-in {
   from {
-    transform: translateY(101%);
+    transform: translate3d(0, 101%, 0);
   }
   to {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes page-wipe-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -101%, 0);
+  }
+}
+@keyframes page-wipe-content-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
   }
 }
 @keyframes page-wipe-label {
