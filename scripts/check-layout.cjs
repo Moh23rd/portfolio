@@ -9,8 +9,9 @@
 // at phone, tablet, landscape and desktop widths, and checks that the home
 // hero buttons and footer controls stay inside the page without overlap and
 // clear of the side menu at the same widths. It also checks the home top
-// language and scroll buttons, favourite cards, project cards and contact
-// links and buttons at the same widths.
+// language and scroll buttons, favourite cards, project cards, about rows,
+// hobby chips, poster text, contact heading, contact links and buttons, and
+// the screenshot view at the same widths.
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -99,129 +100,9 @@ function startServer() {
   });
 }
 
-function readCards() {
-  return (async () => {
-    const rows = Array.from(document.querySelectorAll('.work-updates__row')).map((row) => {
-      const r = row.getBoundingClientRect();
-      const meta = row.querySelector('.work-updates__meta');
-      const name = row.querySelector('.work-updates__name');
-      const arrow = row.querySelector('svg');
-      const mr = meta.getBoundingClientRect();
-      const nr = name.getBoundingClientRect();
-      const ar = arrow.getBoundingClientRect();
-      const overlaps = (a, b) =>
-        !(
-          a.left >= b.right - 0.5 ||
-          a.right <= b.left + 0.5 ||
-          a.bottom <= b.top + 0.5 ||
-          a.top >= b.bottom + 0.5
-        );
-      const inside = (a, b) =>
-        a.left >= b.left - 1 &&
-        a.right <= b.right + 1 &&
-        a.top >= b.top - 1 &&
-        a.bottom <= b.bottom + 1;
-      return {
-        width: r.width,
-        height: r.height,
-        left: r.left,
-        right: r.right,
-        metaHeight: mr.height,
-        metaClipped: meta.scrollWidth > meta.clientWidth + 1,
-        fitsRow: inside(mr, r) && inside(nr, r) && inside(ar, r),
-        overlap:
-          overlaps(ar, mr) || overlaps(ar, nr) || overlaps(mr, nr),
-        text: meta.innerText.trim(),
-      };
-    });
-    return { rows, scrollWidth: document.documentElement.scrollWidth, innerWidth };
-  })();
-}
-
-function readContactOverlap() {
-  return (async () => {
-    const nav = document.querySelector('.section-nav');
-    if (!nav) return { hasNav: false, overlaps: [] };
-    const nr = nav.getBoundingClientRect();
-    const targets = Array.from(document.querySelectorAll('#contact a, #contact button')).map(
-      (el) => {
-        const r = el.getBoundingClientRect();
-        return {
-          name: (el.innerText || el.getAttribute('aria-label') || el.tagName)
-            .trim()
-            .replace(/\s+/g, ' ')
-            .slice(0, 28),
-          left: r.left,
-          right: r.right,
-          top: r.top,
-          bottom: r.bottom,
-          width: r.width,
-          height: r.height,
-        };
-      }
-    );
-    const overlaps = targets
-      .filter(
-        (t) =>
-          t.width > 0 &&
-          t.height > 0 &&
-          t.right > nr.left &&
-          t.left < nr.right &&
-          t.bottom > nr.top &&
-          t.top < nr.bottom
-      )
-      .map((t) => t.name);
-    return { hasNav: true, overlaps };
-  })();
-}
-
-function readHighlights() {
-  const list = document.querySelector('.project-highlights__list');
-  const block = document.querySelector('.project-highlights');
-  if (!list || !block) return { error: 'missing highlights block' };
-  const items = Array.from(list.querySelectorAll(':scope > li')).map((li) => {
-    const badge = li.querySelector('.project-highlights__num');
-    const text = li.querySelector('span:last-child');
-    if (!badge || !text) return { error: 'missing badge or text' };
-    const row = li.getBoundingClientRect();
-    const num = badge.getBoundingClientRect();
-    const txt = text.getBoundingClientRect();
-    return {
-      label: (text.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 28),
-      centerOffset: +Math.abs(
-        (txt.top + txt.bottom) / 2 - (num.top + num.bottom) / 2
-      ).toFixed(2),
-      gap: +(txt.left - num.right).toFixed(2),
-      insideRow:
-        txt.left >= row.left - 0.5 &&
-        txt.right <= row.right + 0.5 &&
-        txt.top >= row.top - 0.5 &&
-        txt.bottom <= row.bottom + 0.5 &&
-        num.left >= row.left - 0.5 &&
-        num.right <= row.right + 0.5 &&
-        num.top >= row.top - 0.5 &&
-        num.bottom <= row.bottom + 0.5,
-      textOverflow: text.scrollWidth > text.clientWidth + 1,
-      rowOverflow: li.scrollWidth > li.clientWidth + 1,
-    };
-  });
-  const blockRect = block.getBoundingClientRect();
-  const listRect = list.getBoundingClientRect();
-  return {
-    items,
-    count: items.length,
-    pageOverflow: +(document.documentElement.scrollWidth - window.innerWidth).toFixed(2),
-    listOverflow: +(list.scrollWidth - list.clientWidth).toFixed(2),
-    blockInView:
-      blockRect.left >= -0.5 &&
-      blockRect.right <= window.innerWidth + 0.5 &&
-      listRect.left >= -0.5 &&
-      listRect.right <= window.innerWidth + 0.5,
-  };
-}
-
-function readProjectLayout() {
-  const issues = [];
+// One shared geometry helper set for every page check. It is installed in the
+// page before each load, so every reader measures boxes the same way.
+function installLayoutGeometry() {
   const rect = (el) => el.getBoundingClientRect();
   const visible = (el) => {
     if (!el) return false;
@@ -246,48 +127,163 @@ function readProjectLayout() {
   };
   const one = (selector, root = document) => root.querySelector(selector);
   const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const inView = (el, area) => {
-    if (!visible(el)) return;
-    const r = rect(el);
-    if (r.left < -0.5 || r.right > window.innerWidth + 0.5) {
-      issues.push(
-        `${area}: "${label(el)}" leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(
-          1
-        )})`
-      );
-    }
-  };
-  const fits = (el, area) => {
-    if (el && el.scrollWidth > el.clientWidth + 1) {
-      issues.push(
-        `${area}: "${label(el)}" overflows its box (${el.scrollWidth} > ${el.clientWidth})`
-      );
-    }
-  };
-  const staysIn = (child, parent, area) => {
-    if (!visible(child) || !visible(parent)) return;
-    if (!inside(rect(child), rect(parent))) {
-      issues.push(`${area}: "${label(child)}" sticks out of "${label(parent)}"`);
-    }
-  };
-  const noOverlap = (els, area) => {
-    const list = els.filter(visible);
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        if (overlaps(rect(list[i]), rect(list[j]))) {
-          issues.push(`${area}: "${label(list[i])}" overlaps "${label(list[j])}"`);
+  const inViewport = (r, tol = 0.5) =>
+    r.left >= -tol && r.right <= window.innerWidth + tol;
+  const onScreen = (r, tol = 0.5) =>
+    inViewport(r, tol) && r.top >= -tol && r.bottom <= window.innerHeight + tol;
+  const pageOverflow = () =>
+    +(document.documentElement.scrollWidth - window.innerWidth).toFixed(2);
+  const checker = (issues) => {
+    const inView = (el, area) => {
+      if (!visible(el)) return;
+      const r = rect(el);
+      if (!inViewport(r)) {
+        issues.push(
+          `${area}: "${label(el)}" leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(
+            1
+          )})`
+        );
+      }
+    };
+    const inFrame = (el, area) => {
+      if (!visible(el)) return;
+      const r = rect(el);
+      if (!onScreen(r)) {
+        issues.push(
+          `${area}: "${label(el)}" leaves the screen (${r.left.toFixed(1)}, ${r.top.toFixed(
+            1
+          )} to ${r.right.toFixed(1)}, ${r.bottom.toFixed(1)})`
+        );
+      }
+    };
+    const fits = (el, area) => {
+      if (el && el.scrollWidth > el.clientWidth + 1) {
+        issues.push(
+          `${area}: "${label(el)}" overflows its box (${el.scrollWidth} > ${el.clientWidth})`
+        );
+      }
+    };
+    const staysIn = (child, parent, area) => {
+      if (!visible(child) || !visible(parent)) return;
+      if (!inside(rect(child), rect(parent))) {
+        issues.push(`${area}: "${label(child)}" sticks out of "${label(parent)}"`);
+      }
+    };
+    const noOverlap = (els, area) => {
+      const list = els.filter(visible);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          if (overlaps(rect(list[i]), rect(list[j]))) {
+            issues.push(`${area}: "${label(list[i])}" overlaps "${label(list[j])}"`);
+          }
         }
       }
-    }
+    };
+    const page = (area = 'page') => {
+      const overflow = pageOverflow();
+      if (overflow > 0.5) {
+        issues.push(`${area}: horizontal overflow of ${overflow.toFixed(1)}px`);
+      }
+    };
+    return { issues, inView, inFrame, fits, staysIn, noOverlap, page };
   };
+  window.__layoutGeometry = {
+    rect,
+    visible,
+    overlaps,
+    inside,
+    label,
+    one,
+    all,
+    inViewport,
+    onScreen,
+    pageOverflow,
+    checker,
+  };
+}
 
-  if (document.documentElement.scrollWidth > window.innerWidth + 0.5) {
-    issues.push(
-      `page: horizontal overflow of ${(
-        document.documentElement.scrollWidth - window.innerWidth
-      ).toFixed(1)}px`
-    );
-  }
+function readCards() {
+  return (async () => {
+    const g = window.__layoutGeometry;
+    const rows = g.all('.work-updates__row').map((row) => {
+      const r = g.rect(row);
+      const meta = g.one('.work-updates__meta', row);
+      const name = g.one('.work-updates__name', row);
+      const arrow = g.one('svg', row);
+      const mr = g.rect(meta);
+      const nr = g.rect(name);
+      const ar = g.rect(arrow);
+      return {
+        width: r.width,
+        height: r.height,
+        left: r.left,
+        right: r.right,
+        metaHeight: mr.height,
+        metaClipped: meta.scrollWidth > meta.clientWidth + 1,
+        fitsRow: g.inside(mr, r, 1) && g.inside(nr, r, 1) && g.inside(ar, r, 1),
+        overlap:
+          g.overlaps(ar, mr) || g.overlaps(ar, nr) || g.overlaps(mr, nr),
+        text: meta.innerText.trim(),
+      };
+    });
+    return { rows, scrollWidth: document.documentElement.scrollWidth, innerWidth };
+  })();
+}
+
+function readContactOverlap() {
+  return (async () => {
+    const g = window.__layoutGeometry;
+    const nav = g.one('.section-nav');
+    if (!nav) return { hasNav: false, overlaps: [] };
+    const nr = g.rect(nav);
+    const overlaps = g
+      .all('#contact a, #contact button')
+      .filter((el) => g.visible(el) && g.overlaps(g.rect(el), nr))
+      .map((el) => g.label(el));
+    return { hasNav: true, overlaps };
+  })();
+}
+
+function readHighlights() {
+  const g = window.__layoutGeometry;
+  const list = g.one('.project-highlights__list');
+  const block = g.one('.project-highlights');
+  if (!list || !block) return { error: 'missing highlights block' };
+  const items = g.all(':scope > li', list).map((li) => {
+    const badge = g.one('.project-highlights__num', li);
+    const text = g.one('span:last-child', li);
+    if (!badge || !text) return { error: 'missing badge or text' };
+    const row = g.rect(li);
+    const num = g.rect(badge);
+    const txt = g.rect(text);
+    return {
+      label: (text.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 28),
+      centerOffset: +Math.abs(
+        (txt.top + txt.bottom) / 2 - (num.top + num.bottom) / 2
+      ).toFixed(2),
+      gap: +(txt.left - num.right).toFixed(2),
+      insideRow: g.inside(txt, row) && g.inside(num, row),
+      textOverflow: text.scrollWidth > text.clientWidth + 1,
+      rowOverflow: li.scrollWidth > li.clientWidth + 1,
+    };
+  });
+  const blockRect = g.rect(block);
+  const listRect = g.rect(list);
+  return {
+    items,
+    count: items.length,
+    pageOverflow: g.pageOverflow(),
+    listOverflow: +(list.scrollWidth - list.clientWidth).toFixed(2),
+    blockInView: g.inViewport(blockRect) && g.inViewport(listRect),
+  };
+}
+
+function readProjectLayout() {
+  const issues = [];
+  const g = window.__layoutGeometry;
+  const { rect, visible, overlaps, inside, label, one, all } = g;
+  const { inView, fits, staysIn, noOverlap, page: checkPage } = g.checker(issues);
+  checkPage('page');
 
   const blocks = [
     ['.hero-top', 'header'],
@@ -610,64 +606,10 @@ function readProjectLayout() {
 function readHomeControls(stage) {
   const area = stage === 'hero' ? 'hero' : 'footer';
   const issues = [];
-  const rect = (el) => el.getBoundingClientRect();
-  const visible = (el) => {
-    if (!el) return false;
-    const r = rect(el);
-    return r.width > 0 && r.height > 0;
-  };
-  const overlaps = (a, b, tol = 0.5) =>
-    a.left < b.right - tol &&
-    a.right > b.left + tol &&
-    a.top < b.bottom - tol &&
-    a.bottom > b.top + tol;
-  const inside = (a, b, tol = 0.5) =>
-    a.left >= b.left - tol &&
-    a.right <= b.right + tol &&
-    a.top >= b.top - tol &&
-    a.bottom <= b.bottom + tol;
-  const label = (el) => {
-    const text = el.getAttribute('aria-label') || el.innerText || el.className || el.tagName;
-    return (
-      String(text).replace(/\s+/g, ' ').trim().slice(0, 28) || el.tagName.toLowerCase()
-    );
-  };
-  const inView = (el, name) => {
-    if (!visible(el)) return;
-    const r = rect(el);
-    if (r.left < -0.5 || r.right > window.innerWidth + 0.5) {
-      issues.push(`${name} leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(1)})`);
-    }
-  };
-  const fits = (el, name) => {
-    if (el && el.scrollWidth > el.clientWidth + 1) {
-      issues.push(`${name} overflows its box (${el.scrollWidth} > ${el.clientWidth})`);
-    }
-  };
-  const staysIn = (child, parent, name) => {
-    if (!visible(child) || !visible(parent)) return;
-    if (!inside(rect(child), rect(parent))) {
-      issues.push(`${name} sticks out of "${label(parent)}"`);
-    }
-  };
-  const noOverlap = (els, name) => {
-    const list = els.filter(visible);
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        if (overlaps(rect(list[i]), rect(list[j]))) {
-          issues.push(`${name}: "${label(list[i])}" overlaps "${label(list[j])}"`);
-        }
-      }
-    }
-  };
-
-  if (document.documentElement.scrollWidth > window.innerWidth + 0.5) {
-    issues.push(
-      `page: horizontal overflow of ${(
-        document.documentElement.scrollWidth - window.innerWidth
-      ).toFixed(1)}px`
-    );
-  }
+  const g = window.__layoutGeometry;
+  const { rect, visible, overlaps, label } = g;
+  const { inView, fits, staysIn, noOverlap, page: checkPage } = g.checker(issues);
+  checkPage('page');
 
   // The side menu is fixed to the bottom right corner. Its resting box uses
   // CSS right and bottom, so it is checked even when the menu is tucked away.
@@ -793,68 +735,31 @@ function readHomeSections() {
   const fav = [];
   const work = [];
   const contact = [];
-  const counts = { top: 0, fav: 0, work: 0, contact: 0 };
-  const rect = (el) => el.getBoundingClientRect();
-  const visible = (el) => {
-    if (!el) return false;
-    const r = rect(el);
-    return r.width > 0 && r.height > 0;
-  };
-  const overlaps = (a, b, tol = 0.5) =>
-    a.left < b.right - tol &&
-    a.right > b.left + tol &&
-    a.top < b.bottom - tol &&
-    a.bottom > b.top + tol;
-  const inside = (a, b, tol = 0.5) =>
-    a.left >= b.left - tol &&
-    a.right <= b.right + tol &&
-    a.top >= b.top - tol &&
-    a.bottom <= b.bottom + tol;
-  const label = (el) => {
-    const text = el.getAttribute('aria-label') || el.innerText || el.className || el.tagName;
-    return (
-      String(text).replace(/\s+/g, ' ').trim().slice(0, 28) || el.tagName.toLowerCase()
-    );
-  };
-  const one = (selector, root = document) => root.querySelector(selector);
-  const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const inView = (el, area, list) => {
-    if (!visible(el)) return;
-    const r = rect(el);
-    if (r.left < -0.5 || r.right > window.innerWidth + 0.5) {
-      list.push(`${area}: "${label(el)}" leaves the viewport (${r.left.toFixed(1)} to ${r.right.toFixed(1)})`);
-    }
-  };
-  const fits = (el, area, list) => {
-    if (el && el.scrollWidth > el.clientWidth + 1) {
-      list.push(`${area}: "${label(el)}" overflows its box (${el.scrollWidth} > ${el.clientWidth})`);
-    }
-  };
-  const staysIn = (child, parent, area, list) => {
-    if (!visible(child) || !visible(parent)) return;
-    if (!inside(rect(child), rect(parent))) {
-      list.push(`${area}: "${label(child)}" sticks out of "${label(parent)}"`);
-    }
-  };
-  const noOverlap = (els, area, list) => {
-    const items = els.filter(visible);
-    for (let i = 0; i < items.length; i++) {
-      for (let j = i + 1; j < items.length; j++) {
-        if (overlaps(rect(items[i]), rect(items[j]))) {
-          list.push(`${area}: "${label(items[i])}" overlaps "${label(items[j])}"`);
-        }
-      }
-    }
-  };
+  const about = [];
+  const poster = [];
+  const heading = [];
+  const counts = { top: 0, fav: 0, work: 0, contact: 0, about: 0, chips: 0, poster: 0 };
+  const g = window.__layoutGeometry;
+  const { visible, overlaps, one, all, label } = g;
+  const checkers = new Map([
+    [top, g.checker(top)],
+    [fav, g.checker(fav)],
+    [work, g.checker(work)],
+    [contact, g.checker(contact)],
+    [about, g.checker(about)],
+    [poster, g.checker(poster)],
+    [heading, g.checker(heading)],
+  ]);
+  const inView = (el, area, list) => checkers.get(list).inView(el, area);
+  const fits = (el, area, list) => checkers.get(list).fits(el, area);
+  const staysIn = (child, parent, area, list) =>
+    checkers.get(list).staysIn(child, parent, area);
+  const noOverlap = (els, area, list) => checkers.get(list).noOverlap(els, area);
 
-  if (document.documentElement.scrollWidth > window.innerWidth + 0.5) {
-    const message = `page: horizontal overflow of ${(
-      document.documentElement.scrollWidth - window.innerWidth
-    ).toFixed(1)}px`;
-    top.push(message);
-    fav.push(message);
-    work.push(message);
-    contact.push(message);
+  const overflow = g.pageOverflow();
+  if (overflow > 0.5) {
+    const message = `page: horizontal overflow of ${overflow.toFixed(1)}px`;
+    for (const list of [top, fav, work, contact, about, poster, heading]) list.push(message);
   }
 
   // Top bar: brand, language button and scroll button stay apart and in view.
@@ -1189,7 +1094,260 @@ function readHomeSections() {
     }
   }
 
-  return { top, fav, work, contact, counts };
+  // About rows and chips: the lead, three rows, numbers, labels, values and
+  // hobby chips stay inside the section and apart from each other.
+  const aboutSection = one('.about');
+  if (!aboutSection) {
+    about.push('about: missing section');
+  } else {
+    inView(aboutSection, 'about', about);
+    const lead = one('.about-lead', aboutSection);
+    const rowsWrap = one('.rows', aboutSection);
+    for (const [name, el] of [
+      ['lead', lead],
+      ['rows', rowsWrap],
+    ]) {
+      if (!el) {
+        about.push(`about: missing ${name}`);
+        continue;
+      }
+      staysIn(el, aboutSection, `about ${name}`, about);
+      inView(el, `about ${name}`, about);
+      fits(el, `about ${name}`, about);
+    }
+    noOverlap([lead, rowsWrap].filter(Boolean), 'about lead and rows', about);
+    if (rowsWrap) {
+      fits(rowsWrap, 'about rows', about);
+      const rows = all(':scope > .row', rowsWrap);
+      counts.about = rows.length;
+      if (rows.length !== 3) {
+        about.push(`about: expected 3 rows, found ${rows.length}`);
+      }
+      noOverlap(rows, 'about rows', about);
+      let rowIndex = 0;
+      for (const row of rows) {
+        rowIndex += 1;
+        const area = `about row ${rowIndex}`;
+        staysIn(row, rowsWrap, area, about);
+        inView(row, area, about);
+        fits(row, area, about);
+        const num = one('.row__num', row);
+        const body = one('.row__body', row);
+        if (!num || !body) {
+          about.push(`${area}: missing number or body`);
+          continue;
+        }
+        noOverlap([num, body], area, about);
+        for (const [name, el] of [
+          ['number', num],
+          ['body', body],
+        ]) {
+          staysIn(el, row, `${area} ${name}`, about);
+          inView(el, `${area} ${name}`, about);
+          fits(el, `${area} ${name}`, about);
+        }
+        fits(body, `${area} body`, about);
+        const bodyParts = all(':scope > *', body);
+        noOverlap(bodyParts, `${area} body`, about);
+        for (const part of bodyParts) {
+          staysIn(part, body, `${area} body`, about);
+          inView(part, `${area} body`, about);
+          fits(part, `${area} body`, about);
+        }
+        const value = one('.row__value', body);
+        if (value) {
+          const valueParts = all(':scope > *', value);
+          noOverlap(valueParts, `${area} value`, about);
+          for (const part of valueParts) {
+            staysIn(part, value, `${area} value`, about);
+            inView(part, `${area} value`, about);
+            fits(part, `${area} value`, about);
+          }
+        }
+        const chips = one('.chips', body);
+        if (chips) {
+          fits(chips, `${area} chips`, about);
+          const chipList = all(':scope > .chip', chips);
+          counts.chips += chipList.length;
+          if (chipList.length !== 6) {
+            about.push(`${area}: expected 6 chips, found ${chipList.length}`);
+          }
+          noOverlap(chipList, `${area} chips`, about);
+          for (const chip of chipList) {
+            staysIn(chip, chips, `${area} chip`, about);
+            inView(chip, `${area} chip`, about);
+            fits(chip, `${area} chip`, about);
+          }
+        }
+      }
+    }
+  }
+
+  // Poster text: every large poster word stays inside its section and the
+  // viewport, its fitted word and letters stay inside it, and it does not
+  // touch other content in the same section.
+  const posters = all('.poster-word');
+  counts.poster = posters.length;
+  if (posters.length !== 5) {
+    poster.push(`poster: expected 5 poster words, found ${posters.length}`);
+  }
+  for (const word of posters) {
+    const section = word.closest('section');
+    if (!section) {
+      poster.push('poster: word is outside a section');
+      continue;
+    }
+    staysIn(word, section, 'poster word', poster);
+    inView(word, 'poster word', poster);
+    fits(word, 'poster word', poster);
+    const inner = one('.poster-word__inner', word);
+    if (!inner) {
+      poster.push('poster: word is missing its inner text');
+      continue;
+    }
+    staysIn(inner, word, 'poster word inner', poster);
+    fits(inner, 'poster word inner', poster);
+    const letters = all('.ch', inner);
+    noOverlap(letters, 'poster word letters', poster);
+    for (const letter of letters) {
+      staysIn(letter, inner, 'poster word letter', poster);
+      inView(letter, 'poster word letter', poster);
+    }
+    for (const el of all(
+      '.poster-top, .kicker, .hero-top, .hero-tagline, .hero-meta, .about-lead, .meta-line, .rows, .fav-grid, .project-list, .work-updates, .contact-body, .btn-row',
+      section
+    )) {
+      if (!visible(el)) continue;
+      if (overlaps(g.rect(word), g.rect(el))) {
+        poster.push(
+          `poster: "${label(word)}" overlaps "${label(el)}" in ${label(section)}`
+        );
+      }
+    }
+  }
+
+  // Contact heading: kickers, big poster word, meta line and contact body
+  // stay apart and inside the Contact section.
+  const contactSection = one('.contact');
+  if (!contactSection) {
+    heading.push('heading: missing contact section');
+  } else {
+    const topBlock = one('.poster-top', contactSection);
+    const posterWord = one('.poster-word', contactSection);
+    const metaLine = one('.meta-line', contactSection);
+    for (const [name, el] of [
+      ['kickers', topBlock],
+      ['poster word', posterWord],
+      ['meta line', metaLine],
+      ['contact body', contactBody],
+    ]) {
+      if (!el) {
+        heading.push(`heading: missing ${name}`);
+        continue;
+      }
+      staysIn(el, contactSection, `contact heading ${name}`, heading);
+      inView(el, `contact heading ${name}`, heading);
+      fits(el, `contact heading ${name}`, heading);
+    }
+    noOverlap(
+      [topBlock, posterWord, metaLine, contactBody].filter(Boolean),
+      'contact heading',
+      heading
+    );
+    if (topBlock) {
+      const kickers = all(':scope > *', topBlock);
+      noOverlap(kickers, 'contact heading kickers', heading);
+      for (const kicker of kickers) {
+        staysIn(kicker, topBlock, 'contact heading kicker', heading);
+        inView(kicker, 'contact heading kicker', heading);
+        fits(kicker, 'contact heading kicker', heading);
+      }
+    }
+    if (metaLine) {
+      const metaParts = all(':scope > *', metaLine);
+      noOverlap(metaParts, 'contact heading meta line', heading);
+      for (const part of metaParts) {
+        staysIn(part, metaLine, 'contact heading meta line', heading);
+        fits(part, 'contact heading meta line', heading);
+      }
+    }
+  }
+
+  return { top, fav, work, contact, about, poster, heading, counts };
+}
+
+function readHomeModal() {
+  const g = window.__layoutGeometry;
+  const { visible, one, all } = g;
+  const issues = [];
+  const { inFrame, fits, staysIn, noOverlap } = g.checker(issues);
+  const modal = one('.shot-modal');
+  if (!modal) return { issues: ['modal: screenshot view did not open'] };
+  inFrame(modal, 'modal');
+  const inner = one('.shot-modal__inner', modal);
+  const bar = one('.shot-modal__bar', modal);
+  const name = one('.shot-modal__name', modal);
+  const hint = one('.shot-modal__hint', modal);
+  const close = one('.shot-modal__close', modal);
+  const box = one('.shot-modal__box', modal);
+  const img = box ? one('img', box) : null;
+  for (const [partName, el] of [
+    ['inner', inner],
+    ['bar', bar],
+    ['name', name],
+    ['hint', hint],
+    ['close', close],
+    ['box', box],
+    ['image', img],
+  ]) {
+    if (!el) {
+      if (partName !== 'hint') issues.push(`modal: missing ${partName}`);
+      continue;
+    }
+    if (partName === 'hint' && !visible(el)) continue;
+    inFrame(el, `modal ${partName}`);
+  }
+  if (inner) {
+    staysIn(inner, modal, 'modal inner');
+    fits(inner, 'modal inner');
+  }
+  if (bar && inner) {
+    staysIn(bar, inner, 'modal bar');
+    fits(bar, 'modal bar');
+  }
+  if (name && bar) {
+    staysIn(name, bar, 'modal name');
+    fits(name, 'modal name');
+  }
+  if (close && bar) {
+    staysIn(close, bar, 'modal close');
+    fits(close, 'modal close');
+    for (const innerIcon of all(':scope > *', close)) {
+      staysIn(innerIcon, close, 'modal close');
+    }
+  }
+  const hintVisible = hint && visible(hint);
+  if (hint && bar && hintVisible) {
+    staysIn(hint, bar, 'modal hint');
+    fits(hint, 'modal hint');
+  }
+  noOverlap([name, hintVisible ? hint : null, close].filter(Boolean), 'modal bar');
+  if (name) {
+    const nameParts = all(':scope > *', name);
+    noOverlap(nameParts, 'modal name');
+    for (const part of nameParts) {
+      staysIn(part, name, 'modal name');
+      fits(part, 'modal name');
+    }
+  }
+  if (box && inner) {
+    staysIn(box, inner, 'modal box');
+    fits(box, 'modal box');
+  }
+  if (img && box) {
+    staysIn(img, box, 'modal image');
+  }
+  return { issues };
 }
 
 (async () => {
@@ -1216,6 +1374,7 @@ function readHomeSections() {
         locale: 'en-US',
         serviceWorkers: 'block',
       });
+      await context.addInitScript(installLayoutGeometry);
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
@@ -1342,6 +1501,7 @@ function readHomeSections() {
         serviceWorkers: 'block',
         reducedMotion: 'reduce',
       });
+      await context.addInitScript(installLayoutGeometry);
       const page = await context.newPage();
       for (const lang of LANGS) {
         const prefix = lang === 'en' ? '' : `${lang}/`;
@@ -1443,6 +1603,7 @@ function readHomeSections() {
         serviceWorkers: 'block',
         reducedMotion: 'reduce',
       });
+      await context.addInitScript(installLayoutGeometry);
       const page = await context.newPage();
       for (const lang of LANGS) {
         const prefix = lang === 'en' ? '' : `${lang}/`;
@@ -1465,6 +1626,35 @@ function readHomeSections() {
         );
         await page.waitForTimeout(350);
         const footer = await page.evaluate(readHomeControls, 'footer');
+        // Screenshot modal: open each project card screenshot and check that
+        // its title bar, close button and image stay on screen.
+        const modalIssues = [];
+        let modalCount = 0;
+        const modalButtons = page.locator('.project-card .shot-expand');
+        const modalButtonCount = await modalButtons.count();
+        for (let i = 0; i < modalButtonCount; i++) {
+          await modalButtons.nth(i).click();
+          await page.waitForSelector('.shot-modal', { timeout: 15000 });
+          await page.waitForFunction(
+            () => {
+              const img = document.querySelector('.shot-modal img');
+              return img && img.complete && img.naturalWidth > 0;
+            },
+            { timeout: 15000 }
+          );
+          await page.evaluate(() =>
+            Promise.all(
+              document.getAnimations().map((animation) => animation.finished.catch(() => {}))
+            )
+          );
+          const modal = await page.evaluate(readHomeModal);
+          modalCount += 1;
+          for (const issue of (modal && modal.issues) || []) {
+            modalIssues.push(`shot ${i + 1}: ${issue}`);
+          }
+          await page.locator('.shot-modal__close').click();
+          await page.waitForSelector('.shot-modal', { state: 'detached', timeout: 15000 });
+        }
         page.off('pageerror', onError);
         const heroIssues = (hero && hero.issues) || [];
         const footerIssues = (footer && footer.issues) || [];
@@ -1491,37 +1681,57 @@ function readHomeSections() {
           [
             'Home top language and scroll buttons fit without overlap',
             (sections && sections.top) || [],
-            sectionCounts.top,
-            'top controls',
+            `${sectionCounts.top} top controls fit without overlap`,
           ],
           [
             'Home favourite cards fit without overlap',
             (sections && sections.fav) || [],
-            sectionCounts.fav,
-            'favourite cards',
+            `${sectionCounts.fav} favourite cards fit without overlap`,
           ],
           [
             'Home project cards fit without overlap',
             (sections && sections.work) || [],
-            sectionCounts.work,
-            'project cards',
+            `${sectionCounts.work} project cards fit without overlap`,
           ],
           [
             'Home contact links and buttons fit without overlap',
             (sections && sections.contact) || [],
-            sectionCounts.contact,
-            'contact links and buttons',
+            `${sectionCounts.contact} contact links and buttons fit without overlap`,
+          ],
+          [
+            'Home about rows and chips fit without overlap',
+            (sections && sections.about) || [],
+            `${sectionCounts.about} about rows and ${sectionCounts.chips} chips fit without overlap`,
+          ],
+          [
+            'Home poster text fits without overlap',
+            (sections && sections.poster) || [],
+            `${sectionCounts.poster} poster words fit without overlap`,
+          ],
+          [
+            'Home contact heading fits without overlap',
+            (sections && sections.heading) || [],
+            'contact heading fits without overlap',
           ],
         ];
-        for (const [title, list, count, noun] of sectionChecks) {
+        for (const [title, list, passDetail] of sectionChecks) {
           check(
             `${title} on ${lang} home at ${vp.name}`,
             list.length === 0 && errors.length === 0,
-            `${list.length ? issueText(list) : `${count} ${noun} fit without overlap`}${
+            `${list.length ? issueText(list) : passDetail}${
               errors.length ? ` | errors: ${errors.join('; ')}` : ''
             }`
           );
         }
+        check(
+          `Home screenshot modal fits without overlap on ${lang} home at ${vp.name}`,
+          modalIssues.length === 0 && modalCount === 3 && errors.length === 0,
+          `${
+            modalIssues.length
+              ? issueText(modalIssues)
+              : `${modalCount} screenshot modals fit without overlap`
+          }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
+        );
       }
       await context.close();
     }
