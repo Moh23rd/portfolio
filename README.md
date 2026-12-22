@@ -1,8 +1,7 @@
 # MOH23RD — Portfolio
 
 Personal site for **Moh23rd**: "I build pretty much anything fun".
-A public page about me: my projects, favourites, hobbies and ways to say hi.
-A fully static site with no backend. Built with Vite and Preact, and deployed to GitHub Pages with GitHub Actions. It is also an installable PWA that works offline.
+It shows my projects, favourites, hobbies and ways to say hi. The site is fully static, with no backend. It uses Vite and Preact, deploys to GitHub Pages with GitHub Actions, and installs as a PWA that works offline.
 
 **Live site:** https://moh23rd.github.io/portfolio/
 
@@ -24,7 +23,7 @@ npm run build
 npm run preview
 ```
 
-The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so the site works from the project-repo URL `https://moh23rd.github.io/portfolio/`. The production JavaScript file is about 80 KB (about 25 KB gzipped). The build also writes `dist/fr/index.html`, `dist/ja/index.html` and one page for each project in each language (`dist/projects/<id>/index.html`, `dist/fr/projects/<id>/index.html`, `dist/ja/projects/<id>/index.html`); see [Language pages and link previews](#language-pages-and-link-previews).
+The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so the site works from the project-repo URL `https://moh23rd.github.io/portfolio/`. The production JavaScript file is about 90 KB (about 28 KB gzipped). The build also writes `dist/fr/index.html`, `dist/ja/index.html` and one page for each project in each language (`dist/projects/<id>/index.html`, `dist/fr/projects/<id>/index.html`, `dist/ja/projects/<id>/index.html`); see [Language pages and link previews](#language-pages-and-link-previews).
 
 `public/404.html` is a standalone custom 404 page (inline CSS, no app bundle). It copies to `dist/404.html`, so GitHub Pages shows it for missing paths under `/portfolio/`. It uses absolute `/portfolio/` links so it works at any path depth.
 
@@ -44,15 +43,20 @@ npm run og:rebuild
 
 The rebuild needs `playwright-core` and a Chrome or Chromium binary (set `CHROME_PATH` if needed).
 
-## Check before deploy
+## Checks before deploy
 
 ```bash
 npm run check
+npm run layout:check
 ```
 
 `scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the fixed HTML and preview tags for the three home pages and nine project pages, and that the search data matches `src/data.js` and `src/i18n.js`. It also checks the English default for first-time visitors, the French and Japanese pages at `/fr/` and `/ja/`, all project pages in three languages, old `?lang=` links, the language picker with mouse and keyboard, Copy email, the Share link on home and project pages, project links from the home cards, the screenshot zoom view, the app install file and contact card per language, the custom 404 page in three languages, the no-JavaScript fallback, the sitemap and preview image sizes, the project version tags and the Latest updates block, that the Japanese copy fits the font subsets, and that each small project card shot matches its full image.
 
-The check also loads the French page with the offline cache turned on, turns the network off, reloads and confirms that the French page, the home page and a project page still show. An axe scan with WCAG 2 A and AA rules runs on the three home pages and nine project pages; any problem fails the check. The deploy workflow runs it after the build and stops before upload if a check fails.
+The check also loads the French page with the offline cache turned on, turns the network off, reloads and confirms that the French page, the home page and a project page still show. An axe scan with WCAG 2 A and AA rules runs on the three home pages and nine project pages; any problem fails the check.
+
+`scripts/check-layout.cjs` serves `dist/` the same way and checks the layout in headless Chrome at five screen sizes (320x700 and 390x844 phones, 768x1024 tablet, 800x357 landscape and 1440x900 desktop) in English, French and Japanese. It checks that the Latest Updates cards, about rows, hobby chips, favourite cards, project cards, contact heading and controls, home hero buttons, footer controls, side menu, top language and scroll buttons, poster words, project pages and screenshot view stay inside the page without overlap.
+
+The deploy workflow runs `npm run check` and `npm run layout:check` after the build and stops before upload if either check fails.
 
 Run `npm run build` first. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary.
 
@@ -64,7 +68,7 @@ Run `npm run build` first. On a computer with Google Chrome installed, the scrip
 npm run links:check
 ```
 
-`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. A failed request, a 404 or a 500 fails the run, and the run summary lists every link. Some sites, such as Pexels, show a challenge page to computer checks; those links show `BLOCKED` and do not fail the run.
+`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. The check retries a temporary rate limit or server error first. A failed request, a 404 or a 500 fails the run, and the run summary lists every link. Some sites, such as Pexels, show a challenge page to computer checks or rate-limit the check; those links show `BLOCKED` and do not fail the run.
 
 ## Project screenshots
 
@@ -111,7 +115,7 @@ Icons live in `public/icons/`. Manifest and service worker settings are in `vite
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds the site and deploys `dist/` with GitHub Pages (`actions/deploy-pages`). Pages is set to build with **GitHub Actions**.
 
-The workflow reads the latest project values and passes them to the build: the latest commit on `Moh23rd/Melo`, the latest release of `Moh23rd/Sixfold` and the latest release of `Moh23rd/EXIFolio`. These are `VITE_MELO_COMMIT`, `VITE_MELO_DATE`, `VITE_SIXFOLD_VERSION`, `VITE_SIXFOLD_DATE`, `VITE_EXIFOLIO_VERSION` and `VITE_EXIFOLIO_DATE`. Local builds fall back to `DEFAULT_RELEASES` in `src/data.js`. The build writes the values into the `melo-commit`, `sixfold-version` and `exifolio-version` meta tags on every page. The Sixfold and EXIFolio cards and pages show their current version, and the Latest updates block under the project cards shows each project with its version, or its update date for Melo, and links to the release page or commit list. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` before upload.
+The workflow reads the latest project values and passes them to the build: the latest commit on `Moh23rd/Melo`, the latest release of `Moh23rd/Sixfold` and the latest release of `Moh23rd/EXIFolio`. These are `VITE_MELO_COMMIT`, `VITE_MELO_DATE`, `VITE_SIXFOLD_VERSION`, `VITE_SIXFOLD_DATE`, `VITE_EXIFOLIO_VERSION` and `VITE_EXIFOLIO_DATE`. Local builds fall back to `DEFAULT_RELEASES` in `src/data.js`. The build writes the values into the `melo-commit`, `sixfold-version` and `exifolio-version` meta tags on every page. The Sixfold and EXIFolio cards and pages show their current version, and the Latest updates block under the project cards shows each project with its version, or its update date for Melo, and links to the release page or commit list. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` and `npm run layout:check` before upload.
 
 The workflow also runs each Monday. On that run it compares the latest Melo commit and the latest Sixfold and EXIFolio releases with the matching meta tags on the live home page. It builds and deploys only when at least one value is different. A push to `main` or a manual run always deploys.
 
@@ -153,7 +157,7 @@ pyftsubset /tmp/DelaGothicOne-Regular.ttf --text-file=/tmp/jp-display.txt --flav
 python3 scripts/jp-font-manifest.py
 ```
 
-The last line writes `scripts/jp-font-glyphs.json` from the new font files. Run it after every rebuild, or `npm run check` will fail on the new characters. The first subset holds every Japanese character on the site and loads with the body text. The second holds only the four Japanese poster words (`about.poster`, `favourites.poster`, `work.poster`, `contact.poster`) and loads with the display face. If you change those poster words in `src/i18n.js`, the `node` command picks up the new text. After you rebuild the files, run `npm run build` and check the Japanese pages. Keep the `unicode-range` values in `src/styles.css` as they are: they stop the Japanese fonts from loading on English and French pages.
+The last line writes `scripts/jp-font-glyphs.json` from the new font files. Run it after every rebuild, or `npm run check` will fail on the new characters. The first subset holds every Japanese character on the site and loads with the body text. The second holds only the four Japanese poster words (`about.poster`, `favourites.poster`, `work.poster`, `contact.poster`) and loads with the display face. If you change those poster words in `src/i18n.js`, the `node` command picks up the new text. Display text falls back to the body subset for Japanese characters outside the poster words, such as the ticker items; keep `'MOH Sans JP'` in the `--display` font list in `src/styles.css`. After you rebuild the files, run `npm run build` and check the Japanese pages. Keep the `unicode-range` values in `src/styles.css` as they are: they stop the Japanese fonts from loading on English and French pages.
 
 ## Search engines
 

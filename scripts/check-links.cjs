@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Check every link that leaves the site. Run it here:
 //   npm run links:check
-// A weekly workflow also runs it. The check fails for a broken link (for
-// example 404 or no connection). Some sites show a challenge page to computer
-// checks; those links show BLOCKED and do not fail the run.
+// A weekly workflow also runs it. The check retries a temporary rate limit or
+// server error, then fails for a broken link (for example 404 or no
+// connection). Some sites show a challenge page to computer checks or
+// rate-limit them; those links show BLOCKED and do not fail the run.
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -62,7 +63,17 @@ async function readSnippet(res) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-async function checkOne(url) {
+const RETRY_DELAYS_MS = [600, 1600];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isRateLimited = (res) =>
+  res.status === 429 ||
+  (res.status === 403 &&
+    (res.headers.get('x-ratelimit-remaining') === '0' ||
+      Boolean(res.headers.get('retry-after'))));
+
+async function requestOne(url) {
   try {
     const res = await fetch(url, {
       redirect: 'follow',
@@ -72,6 +83,10 @@ async function checkOne(url) {
     if (res.status >= 200 && res.status < 400) {
       if (res.body) await res.body.cancel().catch(() => {});
       return { state: 'ok', status: res.status, finalUrl: res.url };
+    }
+    if (isRateLimited(res) || [502, 503, 504].includes(res.status)) {
+      if (res.body) await res.body.cancel().catch(() => {});
+      return { state: 'retry', status: res.status, rateLimited: isRateLimited(res) };
     }
     let body = '';
     const type = res.headers.get('content-type') || '';
@@ -95,6 +110,21 @@ async function checkOne(url) {
     else if (code === 'ENOTFOUND') note = 'address not found';
     else if (code) note = String(code);
     return { state: 'fail', note };
+  }
+}
+
+async function checkOne(url) {
+  for (let attempt = 0; ; attempt += 1) {
+    const result = await requestOne(url);
+    if (result.state !== 'retry') return result;
+    if (attempt < RETRY_DELAYS_MS.length) {
+      await sleep(RETRY_DELAYS_MS[attempt]);
+      continue;
+    }
+    if (result.rateLimited) {
+      return { state: 'blocked', status: result.status, note: 'site rate-limits computer checks' };
+    }
+    return { state: 'fail', status: result.status, note: `HTTP ${result.status}` };
   }
 }
 
@@ -136,7 +166,7 @@ async function main() {
       ...rows,
       '',
       counts.blocked
-        ? 'Blocked links open in a browser, but the site shows a challenge page to computer checks.'
+        ? 'Blocked links open in a browser, but the site shows a challenge page or rate limit to computer checks.'
         : '',
     ];
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`);

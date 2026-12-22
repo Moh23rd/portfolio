@@ -92,7 +92,8 @@
   --paper: #f5f0df;
   --grey: #a6a89f;
   --display: 'Bagel Fat One', 'Bagel Fallback', 'Bagel Fallback Bold', 'MOH Display JP',
-    'Arial Black', 'Helvetica Neue', sans-serif;
+    'MOH Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', 'Arial Black', 'Helvetica Neue',
+    sans-serif;
   --sans: 'DM Sans', 'DM Sans Fallback', 'MOH Sans JP', 'Hiragino Sans', 'Yu Gothic',
     'Meiryo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --pad: clamp(20px, 4.6vw, 72px);
