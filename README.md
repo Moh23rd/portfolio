@@ -1,9 +1,11 @@
 # MOH23RD — Portfolio
 
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
 Personal site for **Moh23rd**: "I build pretty much anything fun".
 It shows my projects, favourites, hobbies and ways to say hi. The site is fully static, with no backend. It uses Vite and Preact, deploys to GitHub Pages with GitHub Actions, and installs as a PWA that works offline.
 
-**Live site:** https://moh23rd.github.io/portfolio/
+**Live site:** [moh23rd.github.io/portfolio](https://moh23rd.github.io/portfolio/)
 
 ## Style
 
@@ -11,10 +13,14 @@ Acid-pop liquid brutalism: flat racing red, neon green, acid yellow, deep black 
 
 ## Run locally
 
+You need Node.js 22.12 or newer. The GitHub Actions workflows use Node 22.
+
 ```bash
 npm install
 npm run dev
 ```
+
+`npm run dev` starts Vite with the `/portfolio/` base path. Open the local URL it prints.
 
 ## Build
 
@@ -23,7 +29,7 @@ npm run build
 npm run preview
 ```
 
-The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so the site works from the project-repo URL `https://moh23rd.github.io/portfolio/`. The production JavaScript file is about 90 KB (about 28 KB gzipped). The build also writes `dist/fr/index.html`, `dist/ja/index.html` and one page for each project in each language (`dist/projects/<id>/index.html`, `dist/fr/projects/<id>/index.html`, `dist/ja/projects/<id>/index.html`); see [Language pages and link previews](#language-pages-and-link-previews).
+The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so the site works from the project-repo URL `https://moh23rd.github.io/portfolio/`. The main production JavaScript file is about 90 KB (about 28 KB gzipped). The build also writes `dist/fr/index.html`, `dist/ja/index.html` and one page for each project in each language (`dist/projects/<id>/index.html`, `dist/fr/projects/<id>/index.html`, `dist/ja/projects/<id>/index.html`); see [Language pages and link previews](#language-pages-and-link-previews).
 
 `public/404.html` is a standalone custom 404 page (inline CSS, no app bundle). It copies to `dist/404.html`, so GitHub Pages shows it for missing paths under `/portfolio/`. It uses absolute `/portfolio/` links so it works at any path depth.
 
@@ -31,11 +37,11 @@ The built site goes to `dist/`. `vite.config.js` sets `base: '/portfolio/'` so t
 
 ## Language pages and link previews
 
-Each language has its own home page: `/portfolio/` for English, `/portfolio/fr/` for French and `/portfolio/ja/` for Japanese. Each project also has its own page in each language: `/portfolio/projects/melo/`, `/portfolio/fr/projects/melo/`, `/portfolio/ja/projects/melo/`, and the same for `sixfold` and `exifolio`. The build fills the fixed HTML for English from `src/data.js` and `src/i18n.js`, then writes the French, Japanese and project pages with `scripts/site-pages.mjs`. Each page has its own title, description, canonical link, language links, search data and link preview image. Link preview bots do not run JavaScript, so these tags must be in the fixed files.
+Each language has its own home page: `/portfolio/` for English, `/portfolio/fr/` for French and `/portfolio/ja/` for Japanese. Each project also has its own page in each language, such as `/portfolio/projects/melo/`, `/portfolio/fr/projects/melo/` and `/portfolio/ja/projects/melo/`; the same pattern applies to `sixfold` and `exifolio`. The build fills the fixed English HTML from `src/data.js` and `src/i18n.js`, then `scripts/site-pages.mjs` writes the French, Japanese and project pages. Each page has its own title, description, canonical link, language links, search data and link preview image. Link preview bots do not run JavaScript, so these tags must be in the fixed files.
 
-The home project cards link to the project pages. Each project page shows the project description, highlights, facts and links, plus a Share button for that project page. The Share button sends the link to the current page and language. Old `?lang=fr` and `?lang=ja` links still work and point to the page for that language. When a visitor picks a language, the address changes to that language page and keeps the section at the end, such as `#work`, or keeps the same project page.
+The home project cards link to the project pages. Each project page shows the project description, highlights, facts and links, plus a Share button for that project page. The Share button sends the link to the current page and language. Old `?lang=fr` and `?lang=ja` links still work and open the page for that language. When a visitor picks a language, the address changes to the page for that language and keeps the section at the end, such as `#work`, or keeps the same project page.
 
-The home preview images are `public/og-image.png` (English), `public/og-image-fr.png` (French) and `public/og-image-ja.png` (Japanese), all 1200 x 630. Each project page also has its own preview image: `public/og-<id>.png` for English, `public/og-<id>-fr.png` for French and `public/og-<id>-ja.png` for Japanese, for example `og-melo.png`, `og-melo-fr.png` and `og-melo-ja.png`. `scripts/build-og-images.cjs` draws all 12 images from the site copy, fonts, colours and project screenshots. Rebuild them after you change a tagline, project copy or the year:
+The home preview images are `public/og-image.png` (English), `public/og-image-fr.png` (French) and `public/og-image-ja.png` (Japanese), all 1200 x 630. Each project page also has its own preview image: `public/og-<id>.png` for English, `public/og-<id>-fr.png` for French and `public/og-<id>-ja.png` for Japanese, for example `og-melo.png`, `og-melo-fr.png` and `og-melo-ja.png`. `scripts/build-og-images.cjs` draws all 12 images from the site copy, fonts, colours and project screenshots. Rebuild them after you change the hero text, a project card description, a project name, label, platform or category, a project screenshot, or the year. Rebuild them too after you change the fonts or theme colours used by the script:
 
 ```bash
 npm run og:rebuild
@@ -50,43 +56,50 @@ npm run check
 npm run layout:check
 ```
 
-`scripts/check-site.cjs` serves `dist/` under `/portfolio/` on a local port and opens it in headless Chrome through `playwright-core`. It checks the fixed HTML and preview tags for the three home pages and nine project pages, and that the search data matches `src/data.js` and `src/i18n.js`. It also checks the English default for first-time visitors, the French and Japanese pages at `/fr/` and `/ja/`, all project pages in three languages, old `?lang=` links, the language picker with mouse and keyboard, Copy email, the Share link on home and project pages, project links from the home cards, the screenshot zoom view, the app install file and contact card per language, the custom 404 page in three languages, the no-JavaScript fallback, the sitemap and preview image sizes, the project version tags and the Latest updates block, that the Japanese copy fits the font subsets, and that each small project card shot matches its full image.
+Run `npm run build` first. Both checks serve `dist/` under `/portfolio/` and drive headless Chrome through `playwright-core`. If Google Chrome is installed, they find it. If not, set `CHROME_PATH` to a Chrome or Chromium binary.
 
-The check also loads the French page with the offline cache turned on, turns the network off, reloads and confirms that the French page, the home page and a project page still show. An axe scan with WCAG 2 A and AA rules runs on the three home pages and nine project pages; any problem fails the check.
+`scripts/check-site.cjs` opens the built site in headless Chrome and checks the fixed HTML and preview tags for the three home pages and nine project pages. It also checks:
 
-`scripts/check-layout.cjs` serves `dist/` the same way and checks the layout in headless Chrome at five screen sizes (320x700 and 390x844 phones, 768x1024 tablet, 800x357 landscape and 1440x900 desktop) in English, French and Japanese. It checks that the Latest Updates cards, about rows, hobby chips, favourite cards, project cards, contact heading and controls, home hero buttons, footer controls, side menu, top language and scroll buttons, poster words, project pages and screenshot view stay inside the page without overlap.
+- that the search data matches `src/data.js` and `src/i18n.js`
+- the English default for first-time visitors, the French and Japanese pages at `/fr/` and `/ja/`, and all project pages in three languages
+- old `?lang=` links, the language picker with mouse and keyboard, Copy email, and Share on the home and project pages
+- links from the home cards to project pages, the screenshot zoom view, the install manifest and contact card for each language, and the custom 404 page in three languages
+- the no-JavaScript fallback, the sitemap, preview image dimensions, project version tags and the Latest updates block
+- that the Japanese copy fits the font subsets, and that each small project card shot matches its full image
+
+The check also loads the French page with the offline cache turned on, turns the network off, reloads, and confirms that the French page, the home page and a project page still open. An axe scan runs on the three home pages and nine project pages with the WCAG A and AA rules from versions 2.0, 2.1 and 2.2. Any problem fails the check.
+
+`scripts/check-layout.cjs` checks the layout in headless Chrome at five screen sizes (320x700 and 390x844 phones, 768x1024 tablet, 800x357 landscape and 1440x900 desktop) in English, French and Japanese. It checks that the Latest Updates cards, about rows, hobby chips, favourite cards, project cards, contact heading and controls, home hero buttons, footer controls, side menu, top language and scroll buttons, poster words, project pages and screenshot view stay inside the page without overlap.
 
 The deploy workflow runs `npm run check` and `npm run layout:check` after the build and stops before upload if either check fails.
 
-Run `npm run build` first. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary.
-
 ## Links that leave the site
 
-`scripts/check-links.cjs` requests every link that leaves the site: the Melo live demo, the Sixfold live demo and Android download, the EXIFolio Android download, the release and update pages, the GitHub repos, the favourites, the social profiles and the site source. It reads the addresses from `src/data.js`. Run it here:
+`scripts/check-links.cjs` reads every external link from `src/data.js`: project source, live demo, download and update links, favourites, social profiles and the site source. It checks each unique URL once. Run it here:
 
 ```bash
 npm run links:check
 ```
 
-`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. The check retries a temporary rate limit or server error first. A failed request, a 404 or a 500 fails the run, and the run summary lists every link. Some sites, such as Pexels, show a challenge page to computer checks or rate-limit the check; those links show `BLOCKED` and do not fail the run.
+`.github/workflows/link-check.yml` runs it every Monday and can also be started by hand from the Actions tab. The check retries a temporary rate limit or a 502, 503 or 504 error first. A dead address, a 404 or a 500 fails the run, and the run summary lists every link. Some sites, such as Pexels, show a challenge page to computer checks or rate-limit the check; those links show `BLOCKED` and do not fail the run.
 
 ## Project screenshots
 
 Each project card shows a small preview image from `public/projects/` (`melo-sm.webp`, `sixfold-sm.webp`, `exifolio-sm.webp`) and opens the full image (`melo.webp`, `sixfold.webp`, `exifolio.webp`) in the large view. Do not crop the small images by hand. The script makes them from the full images, keeps the whole frame and the same proportions, and puts them on a white background.
 
-Rebuild all three small images after you change a full image:
+Rebuild the small images after you change a full image:
 
 ```bash
 npm run shots:rebuild
 ```
 
-`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. On a computer with Google Chrome installed, the script finds Chrome itself; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, writes the `-sm.webp` file in `public/projects/`, and checks the saved width and height.
+`scripts/rebuild-project-shots.cjs` needs `playwright-core` (installed by `npm ci` or `npm install`) and a Chrome or Chromium binary. If Google Chrome is installed, the script finds it; on other systems, set `CHROME_PATH` to a Chrome or Chromium binary. The script opens each full image in headless Chrome, draws it at 400 px wide, checks the new image width and height in memory, and writes the `-sm.webp` file in `public/projects/`.
 
-`npm run check` rebuilds each small image in memory from its full image and compares the pixels with the built small image. A missing small image, wrong size or changed image fails the check, so the deploy stops before upload.
+`npm run check` rebuilds each small image in memory from its full image and compares the pixels with the saved small image. A missing small image, wrong size or changed image fails the check, so the deploy stops before upload.
 
 ## Demo videos
 
-`video/` holds the tools for the 30-second demo films. The finished films are in `video/out/`: `moh23rd-demo-16x9.mp4` (landscape) and `moh23rd-demo-9x16.mp4` (portrait). Both are real captures of the site at 60 fps, with the "Pop Track 03" soundtrack (credits and licence are in `video/audio/README.md`).
+`video/` holds the tools for the 30-second demo films. The finished films are in `video/out/`: `moh23rd-demo-16x9.mp4` (landscape) and `moh23rd-demo-9x16.mp4` (portrait). Both are real captures of the site at 60 fps, with the "Pop Track 03" soundtrack. Credits and license terms are in `video/audio/README.md`.
 
 Rebuild both films with:
 
@@ -98,32 +111,36 @@ The rebuild needs `ffmpeg` and `ffprobe` (set `FFMPEG` and `FFPROBE` if they are
 
 ## Install as an app (PWA)
 
-Every production build writes `sw.js` and `manifest.webmanifest` with `vite-plugin-pwa` (Workbox).
+Every production build writes the web app manifest (`manifest.webmanifest`) and service worker (`sw.js`) with `vite-plugin-pwa` (Workbox).
 
 - On Android and desktop Chrome, use the install icon in the address bar.
 - On iPhone and iPad, open Share and choose **Add to Home Screen**.
 - After the first visit, the page and its fonts open offline.
 
-Icons live in `public/icons/`. Manifest and service worker settings are in `vite.config.js`.
+App icons live in `public/icons/`. Manifest and service worker settings are in `vite.config.js`.
 
 - Long-press the installed app icon for shortcuts. Their icons are `public/icons/shortcut-*.png`. The shortcut names, install text and screenshot labels follow the site language: English uses the manifest from `vite.config.js`; French and Japanese use `public/manifest.fr.webmanifest` and `public/manifest.ja.webmanifest`. The French and Japanese install files start at `/portfolio/fr/` and `/portfolio/ja/`. `src/App.jsx` switches the manifest link when the visitor picks a language.
 - Chrome's install dialog shows app screenshots from `public/screenshots/` (two phone shots and one wide shot, real captures of the site).
 - iPhones show a red launch screen with the M mark from `public/splash/`. `index.html` links one image for each common screen size, portrait and landscape.
-- The offline cache holds only what the page needs to open without a network: the app shell, the fonts and the small project shots. Home pages and project pages open offline from the cached app shell. Full-size project shots are saved only when the layout asks for them (at most three, refreshed in the background). Icons, the link preview images, the 404 page, launch screens and install screenshots stay out of the cache. Cache settings are in `vite.config.js`.
+- The offline cache holds only the app shell (HTML, JavaScript, CSS, favicon and manifest), the fonts and the small project shots. It does not hold the app icons in `public/icons/`, the link preview images, the 404 page, launch screens or install screenshots. Home pages and project pages open offline from the cached app shell. Full-size project shots are saved only when the layout asks for them (at most three, refreshed in the background). Cache settings are in `vite.config.js`.
 
 ## Deploy
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds the site and deploys `dist/` with GitHub Pages (`actions/deploy-pages`). Pages is set to build with **GitHub Actions**.
 
-The workflow reads the latest project values and passes them to the build: the latest commit on `Moh23rd/Melo`, the latest release of `Moh23rd/Sixfold` and the latest release of `Moh23rd/EXIFolio`. These are `VITE_MELO_COMMIT`, `VITE_MELO_DATE`, `VITE_SIXFOLD_VERSION`, `VITE_SIXFOLD_DATE`, `VITE_EXIFOLIO_VERSION` and `VITE_EXIFOLIO_DATE`. Local builds fall back to `DEFAULT_RELEASES` in `src/data.js`. The build writes the values into the `melo-commit`, `sixfold-version` and `exifolio-version` meta tags on every page. The Sixfold and EXIFolio cards and pages show their current version, and the Latest updates block under the project cards shows each project with its version, or its update date for Melo, and links to the release page or commit list. The workflow also sets every sitemap date to the deploy day and shows it as "Updated" in the footer. It runs `npm run check` and `npm run layout:check` before upload.
+The workflow reads the latest project values and passes them to the build: the latest commit on `Moh23rd/Melo`, the latest release of `Moh23rd/Sixfold` and the latest release of `Moh23rd/EXIFolio`. These are `VITE_MELO_COMMIT`, `VITE_MELO_DATE`, `VITE_SIXFOLD_VERSION`, `VITE_SIXFOLD_DATE`, `VITE_EXIFOLIO_VERSION` and `VITE_EXIFOLIO_DATE`. Local builds fall back to `DEFAULT_RELEASES` in `src/data.js`. The build writes the values into the `melo-commit`, `sixfold-version` and `exifolio-version` meta tags on every page. The Sixfold and EXIFolio cards and pages show their current version. The Latest updates block under the project cards shows each project with its latest version and date, or its update date for Melo, and links to the release page or commit list. The workflow also sets every `<lastmod>` date in `dist/sitemap.xml` to the deploy day. The build uses the build date for the year in the top bar and the "Updated" month and year in the footer. It runs `npm run check` and `npm run layout:check` before upload.
 
 The workflow also runs each Monday. On that run it compares the latest Melo commit and the latest Sixfold and EXIFolio releases with the matching meta tags on the live home page. It builds and deploys only when at least one value is different. A push to `main` or a manual run always deploys.
 
 ## Edit content
 
-All copy for the main page and project pages in English, French and Japanese is in `src/i18n.js`: home copy at the top of each language, project card text under `work.projects`, and project page text under `projectPage`. The custom 404 page keeps its own copy in `public/404.html`. Site facts are in `src/data.js`: the current project, email, social links, favourites, the fallback release values and the project list (names, links, screenshot files, app type, platform, update link and which projects show a release version). Project page paths and preview image names are built from the same project list. The page, the generated language and project pages, the sitemap, the search data and the link check all use those facts. Hobby order is in `src/App.jsx`. If you add a project, add its entry to `src/data.js`, its copy and screenshots, and its URLs to `public/sitemap.xml`.
+All copy for the main page and project pages in English, French and Japanese is in `src/i18n.js`: home copy at the top of each language, project card text under `work.projects`, and project page text under `projectPage`. The custom 404 page keeps its own copy in `public/404.html`.
 
-`src/App.jsx` and `scripts/site-pages.mjs` write the title, description and preview tags for each home page and project page; the page updates those tags when the visitor picks another language. The language picker sits in the top bar. The page reads the language from the URL `?lang=fr` or `?lang=ja` when present, then the page folder (`/fr/`, `/ja/`), then a saved choice, and otherwise English, so first-time visitors always start in English. The Share button sends the link to the current home page or project page in the current language. Colours and type are in `src/styles.css`. Fonts are self-hosted in `public/fonts/`: Latin files of Bagel Fat One and DM Sans, plus small Japanese subsets for the text on the site. The "Save contact" button downloads `public/moh23rd.vcf` in English, `public/moh23rd-fr.vcf` in French or `public/moh23rd-ja.vcf` in Japanese.
+Site facts are in `src/data.js`: the current project, email, social links, favourites, fallback release values and the project list (names, links, screenshot files, app type, platform, update link and which projects show a release version). Project page paths and preview image names are built from the same project list. The page, the generated language and project pages, the search data and the link check all use those facts. Hobby order is in `src/App.jsx`.
+
+If you add a project, add its entry to `src/data.js`, its copy in `src/i18n.js`, its full screenshot in `public/projects/` (then run `npm run shots:rebuild`), its link preview images (`npm run og:rebuild`), and its URLs to `public/sitemap.xml`. In `scripts/check-layout.cjs`, add the project id to `PROJECT_IDS` and update the fixed counts for project cards, Latest Updates rows and screenshot modals (they assume three projects). Then run all checks.
+
+`scripts/site-pages.mjs` writes the title, description and preview tags for each home page and project page into the fixed HTML. `src/App.jsx` updates those tags when the visitor picks another language. The language picker sits in the top bar. The page reads the language from the URL `?lang=fr` or `?lang=ja` when present, then the page folder (`/fr/`, `/ja/`), then a saved choice, and otherwise English, so a first-time visitor at `/portfolio/` starts in English unless the URL sets a language. The Share button sends the link to the current home page or project page in the current language. Colours and type are in `src/styles.css`. Fonts are self-hosted in `public/fonts/`: Latin files of Bagel Fat One and DM Sans, plus small Japanese subsets for the text on the site. The "Save contact" button downloads `public/moh23rd.vcf` in English, `public/moh23rd-fr.vcf` in French or `public/moh23rd-ja.vcf` in Japanese.
 
 The page uses Preact instead of React to keep the JavaScript file small. `vite.config.js` maps the `react` and `react-dom` imports to `preact/compat` and sets Preact as the JSX runtime, so `src/App.jsx` keeps the usual hooks and JSX style.
 
@@ -135,8 +152,8 @@ To rebuild the subsets after you change Japanese copy:
 
 ```bash
 pip install fonttools brotli
-curl -L -o /tmp/NotoSansJP.ttf 'https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf'
-curl -L -o /tmp/DelaGothicOne-Regular.ttf 'https://github.com/google/fonts/raw/main/ofl/delagothicone/DelaGothicOne-Regular.ttf'
+curl -fL -o /tmp/NotoSansJP.ttf 'https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf'
+curl -fL -o /tmp/DelaGothicOne-Regular.ttf 'https://github.com/google/fonts/raw/main/ofl/delagothicone/DelaGothicOne-Regular.ttf'
 python3 - <<'PY'
 import pathlib
 
@@ -161,13 +178,20 @@ The last line writes `scripts/jp-font-glyphs.json` from the new font files. Run 
 
 ## Search engines
 
-The build writes the page data for search engines into each page, built from `src/data.js` and `src/i18n.js` by `scripts/site-pages.mjs`. Each home page has a `Person` block and an `ItemList` of the three projects that links to their pages. Each project page has a `Person` block, a `WebPage`, a `SoftwareApplication` and a `BreadcrumbList`. Each page has `hreflang` links for its English, French and Japanese versions, and its own canonical URL and preview image. When the visitor picks a language, the page updates the canonical URL, `og:url` and preview image to match its page folder, or its project page folder. `public/sitemap.xml` lists the three home URLs (`/`, `/fr/` and `/ja/`) and the nine project URLs with the same alternate links, and the deploy workflow sets every `<lastmod>` date to the deploy day.
+The build writes page data for search engines into each page from `src/data.js` and `src/i18n.js` with `scripts/site-pages.mjs`. Each home page has a `Person` block and an `ItemList` of the three projects that links to their pages. Each project page has a `Person` block, a `WebPage`, a `SoftwareApplication` and a `BreadcrumbList`. Each page has `hreflang` links for its English, French and Japanese versions, plus its own canonical URL and preview image. When the visitor picks a language, the page updates the canonical URL, `og:url` and preview image to match its page folder or project page folder. `public/sitemap.xml` lists all 12 pages (three home pages and nine project pages) with alternate links; the deploy workflow sets every `<lastmod>` date to the deploy day. `public/robots.txt` points to the sitemap.
 
 `public/google1806c06f5ed10d73.html` is the Google Search Console verification file. Keep it in the site, or Google may lose ownership verification. The sitemap `https://moh23rd.github.io/portfolio/sitemap.xml` is submitted in Google Search Console. After big changes, use **URL Inspection → Request indexing** there.
 
-## Credits and licences
+## License
 
-- **Code:** GNU General Public License v3.0 (see `LICENSE`).
-- **Fonts:** Bagel Fat One and DM Sans (Latin), plus subsets of Noto Sans JP and Dela Gothic One (Japanese). All are self-hosted from `public/fonts/` under the SIL Open Font License 1.1.
-- **Icons:** interface icons come from [Lucide](https://lucide.dev/) (ISC licence); a few shapes are adjusted for the layout.
+The code in this repository is licensed under the **GNU General Public License v3.0**. See [`LICENSE`](LICENSE) for the full terms.
+
+GPL-3.0 is a copyleft license. You can use, share and change the code. If you share the code or a changed version, you must keep the same license and the license notices. If you share a binary or other non-source form, you must also provide the corresponding source code.
+
+The fonts, icons and music used by the site have their own licenses. See [Credits](#credits) below.
+
+## Credits
+
+- **Fonts:** Bagel Fat One and DM Sans (Latin), plus subsets of Noto Sans JP and Dela Gothic One (Japanese). All are self-hosted from `public/fonts/` under the SIL Open Font License 1.1; the license texts are in `public/fonts/OFL-*.txt`.
+- **Icons:** Interface icons come from [Lucide](https://lucide.dev/) (ISC license). A few shapes are adjusted for the layout.
 - **Demo video music:** "Pop Track 03" by Lily J from Mixkit, under the Mixkit Stock Music Free License. See `video/audio/README.md`.
