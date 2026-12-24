@@ -101,7 +101,7 @@ function personNode(lang) {
     url: SITE_URL,
     image: `${SITE_URL}${OG_IMAGES.en}`,
     description: copy.meta.description,
-    knowsAbout: ['Flutter', 'JavaScript', 'CSS', 'UI/UX'],
+    knowsAbout: ['CSS', 'Flutter', 'JavaScript', 'Kotlin', 'UI/UX'],
     sameAs: SOCIALS.map((social) => social.href),
   };
 }
