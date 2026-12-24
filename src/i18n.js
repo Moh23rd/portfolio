@@ -6,7 +6,7 @@ export const LANG_STORAGE_KEY = 'moh23rd-lang';
 export const LANGS = [
   { code: 'en', label: 'EN', name: 'English' },
   { code: 'fr', label: 'FR', name: 'Français' },
-  { code: 'ja', label: 'JA', name: '日本語' },
+  { code: 'ja', label: '日本語', name: 'Japanese' },
 ];
 
 export const STRINGS = {
