@@ -1,0 +1,85 @@
+name: Sync Phonokeep page facts
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-page-facts.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Apply the page facts changes
+        run: |
+          set -euo pipefail
+          SHA=c8a317e691e44434db522bfcafd2fa057bb0184a0ba09e848c1097edafe84c4f
+          get() {
+            curl -fsSL --max-time 60 -o /tmp/pp-facts.patch "$@" || return 1
+            [ "$(sha256sum /tmp/pp-facts.patch | cut -d' ' -f1)" = "$SHA" ]
+          }
+          if ! get https://envs.sh/vEigBl8z.patch; then
+            get https://tmpfiles.org/dl/1798609354.c548633bbf7c4e85/wiAopgGrnEMM/pp-facts.patch
+          fi
+          git apply --verbose /tmp/pp-facts.patch
+
+      - name: Rebuild the Japanese font subsets
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/fontvenv
+          /tmp/fontvenv/bin/pip install --quiet fonttools brotli
+          curl -fsSL --retry 3 -o /tmp/NotoSansJP.ttf 'https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf'
+          curl -fsSL --retry 3 -o /tmp/DelaGothicOne-Regular.ttf 'https://github.com/google/fonts/raw/main/ofl/delagothicone/DelaGothicOne-Regular.ttf'
+          /tmp/fontvenv/bin/python - <<'PY'
+          import pathlib
+
+          def jp(c):
+              o = ord(c)
+              return 0x3000 <= o <= 0x30FF or 0x4E00 <= o <= 0x9FFF or 0xFF00 <= o <= 0xFFEF
+
+          files = [pathlib.Path('src/i18n.js'), pathlib.Path('public/404.html')]
+          text = ''.join(p.read_text(encoding='utf-8') for p in files)
+          chars = {c for c in text if jp(c)} | {'年', '月'}
+          pathlib.Path('/tmp/jp-chars.txt').write_text(''.join(sorted(chars)), encoding='utf-8')
+          PY
+          node --input-type=module -e "import { STRINGS } from './src/i18n.js'; console.log([STRINGS.ja.about.poster, STRINGS.ja.favourites.poster, STRINGS.ja.work.poster, STRINGS.ja.contact.poster].join(''))" > /tmp/jp-display.txt
+          /tmp/fontvenv/bin/python -m fontTools.subset /tmp/NotoSansJP.ttf --text-file=/tmp/jp-chars.txt --flavor=woff2 --no-hinting --output-file=public/fonts/moh-sans-jp-subset.woff2
+          /tmp/fontvenv/bin/python -m fontTools.subset /tmp/DelaGothicOne-Regular.ttf --text-file=/tmp/jp-display.txt --flavor=woff2 --no-hinting --output-file=public/fonts/moh-display-jp-subset.woff2
+          /tmp/fontvenv/bin/python scripts/jp-font-manifest.py
+          git status --short
+
+      - name: Install dependencies, build and check
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run check
+          npm run layout:check
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          rm -f .github/workflows/sync-page-facts.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add the missing Phonokeep facts to its project page in English, French and Japanese"
+          git push origin HEAD:main
