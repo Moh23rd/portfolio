@@ -67,6 +67,7 @@ export const PROJECTS = [
     theme: 'red',
     category: 'MultimediaApplication',
     platform: 'Web browser',
+    license: 'GPL-3.0',
   },
   {
     id: 'sixfold',
@@ -78,6 +79,7 @@ export const PROJECTS = [
     download: 'https://github.com/Moh23rd/Sixfold/releases/latest',
     updates: 'https://github.com/Moh23rd/Sixfold/releases/latest',
     version: true,
+    license: 'GPL-3.0',
     shot: 'sixfold.webp',
     shotSmall: 'sixfold-sm.webp',
     shotWidth: 607,
@@ -101,6 +103,8 @@ export const PROJECTS = [
     category: 'MultimediaApplication',
     platform: 'Android',
     version: true,
+    requires: 'Android 7.0+',
+    license: 'GPL-3.0',
   },
   {
     id: 'phonokeep',

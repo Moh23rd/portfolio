@@ -171,10 +171,13 @@ export const STRINGS = {
           outcome:
             "Plays your own music files in the browser and keeps your library on your device.",
           summary:
-            'Melo is a local-first music player for files on your own device. It plays your music in the browser with HTML, CSS and JavaScript.',
+            'Melo is a local-first music player for files on your own device. It plays your music in the browser with HTML, CSS and JavaScript, installs like an app, and opens offline. There are no accounts, no uploads and no tracking; your songs and library data stay on your device.',
           highlights: [
             'Plays music files from your own device',
-            'Runs in a web browser',
+            'Installs like an app from the browser and opens offline',
+            'No account, no uploads and no tracking',
+            'Supermix, smart mixes, crossfade, lyrics, queue, sleep timer and listening stats',
+            'Backup and restore your settings, playlists, favourites and history',
             'Open source code on GitHub',
           ],
         },
@@ -187,10 +190,13 @@ export const STRINGS = {
           outcome:
             "Gives you six quick puzzle games that work offline, at home or on the go.",
           summary:
-            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in a web browser and as an Android APK, and uses JavaScript and CSS.',
+            'Sixfold packs six offline puzzle games into one pocket arcade. It runs in a web browser and as an Android APK, and uses JavaScript and CSS. There are no accounts, no ads and no tracking, and the interface works in 12 languages.',
           highlights: [
             'Six offline puzzle games in one place',
-            'Runs in a web browser and as an Android APK',
+            'Merge, Sudoku, Tic Tac Toe, Minesweeper, Water Sort and Fruit Merge',
+            'Installable web app and Android APK, with local saves and offline play',
+            'Daily challenge, Daily Gauntlet, streaks, badges and a local profile',
+            'No accounts, no ads and no tracking, with 12 interface languages',
             'Open source code on GitHub',
           ],
         },
@@ -203,10 +209,13 @@ export const STRINGS = {
           outcome:
             "Turns photos into paper-style prints and removes photo data from shared copies.",
           summary:
-            'EXIFolio turns photos into paper frames and removes photo data from copies. It is an Android app built with Flutter.',
+            'EXIFolio turns photos into paper frames and removes photo data from copies. It is an Android app built with Flutter, with 17 frame designs and captions you can edit by hand. It has no account, no server, no ads and no analytics, and your photos never leave the phone.',
           highlights: [
-            'Turns photos into paper frames',
-            'Removes photo data from copies',
+            'Turns photos into paper frames in 17 designs',
+            'Camera, lens, exposure, date and place set in type',
+            'Remove photo data: a clean copy with pixels only',
+            'Paper colours, blur, adaptive palettes, shapes and saved templates',
+            'No account, no server, no ads and no analytics; photos never leave the phone',
             'Android app built with Flutter',
           ],
         },
@@ -439,10 +448,13 @@ export const STRINGS = {
           outcome:
             "Lit vos propres fichiers de musique dans le navigateur et garde votre bibliothèque sur votre appareil.",
           summary:
-            "Melo est un lecteur de musique qui fonctionne d'abord en local, pour les fichiers de votre appareil. Il lit votre musique dans le navigateur avec HTML, CSS et JavaScript.",
+            "Melo est un lecteur de musique qui fonctionne d'abord en local, pour les fichiers de votre appareil. Il lit votre musique dans le navigateur avec HTML, CSS et JavaScript, s'installe comme une application et fonctionne hors ligne. Il n'y a ni compte, ni envoi de fichiers, ni suivi : vos morceaux restent sur votre appareil et les données de votre bibliothèque restent dans votre navigateur.",
           highlights: [
             'Lit les fichiers de votre appareil',
-            'Fonctionne dans un navigateur web',
+            "S'installe comme une application depuis le navigateur et fonctionne hors ligne",
+            'Aucun compte, aucun envoi de fichiers, aucun suivi',
+            "Supermix, mixes personnalisés, fondu enchaîné, paroles, file d'attente, minuteur de sommeil et statistiques d'écoute",
+            'Sauvegarde et restauration de vos paramètres, listes de lecture, favoris et historique',
             'Code source sur GitHub',
           ],
         },
@@ -455,10 +467,13 @@ export const STRINGS = {
           outcome:
             "Six jeux de réflexion rapides à jouer hors ligne, à la maison ou en déplacement.",
           summary:
-            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il fonctionne dans un navigateur web et en APK sur Android. Il utilise JavaScript et CSS.",
+            "Sixfold réunit six jeux de réflexion hors ligne dans une seule arcade de poche. Il fonctionne dans un navigateur web et en APK sur Android, et utilise JavaScript et CSS. Il n'y a ni compte, ni publicité, ni suivi, et l'interface est disponible en 12 langues.",
           highlights: [
             'Six jeux de réflexion hors ligne',
-            'Fonctionne dans un navigateur web et en APK sur Android',
+            'Merge, Sudoku, Tic Tac Toe, Minesweeper, Water Sort et Fruit Merge',
+            "Application web installable et APK Android, avec sauvegardes locales et mode hors ligne",
+            'Défi quotidien, Daily Gauntlet, séries, badges et profil local',
+            'Aucun compte, aucune publicité, aucun suivi, et une interface en 12 langues',
             'Code source sur GitHub',
           ],
         },
@@ -471,10 +486,13 @@ export const STRINGS = {
           outcome:
             "Transforme vos photos en tirages papier et retire les données photo des copies partagées.",
           summary:
-            "EXIFolio transforme les photos en cadres papier et retire les données des photos sur les copies. C'est une application Android créée avec Flutter.",
+            "EXIFolio transforme les photos en cadres papier et retire les données des photos sur les copies. C'est une application Android créée avec Flutter, avec 17 modèles de cadre et des textes que vous pouvez modifier à la main. Il n'y a ni compte, ni serveur, ni publicité, ni outil d'analyse : vos photos ne quittent jamais le téléphone.",
           highlights: [
-            'Transforme les photos en cadres papier',
-            'Retire les données des photos sur les copies',
+            'Transforme les photos en cadres papier, avec 17 modèles',
+            'Appareil, objectif, réglages, date et lieu mis en page',
+            'Retire les données des photos : seuls les pixels restent',
+            'Couleurs du papier, flou, palettes adaptatives, formes et modèles enregistrés',
+            "Aucun compte, aucun serveur, aucune publicité, aucun outil d'analyse ; les photos restent sur le téléphone",
             'Application Android créée avec Flutter',
           ],
         },
@@ -707,10 +725,13 @@ export const STRINGS = {
           outcome:
             "端末内の音楽ファイルをブラウザで再生し、ライブラリは端末に保存されます。",
           summary:
-            'Meloは、端末内の音楽ファイルを再生するローカルファーストの音楽プレーヤーです。ブラウザで音楽を再生し、HTML、CSS、JavaScriptを使っています。',
+            'Meloは、端末内の音楽ファイルを再生するローカルファーストの音楽プレーヤーです。ブラウザで音楽を再生し、HTML、CSS、JavaScriptを使っています。アプリとしてインストールでき、オフラインでも開けます。アカウント、アップロード、トラッキングはありません。曲は端末から読み込み、ライブラリのデータはブラウザ内に保存されます。',
           highlights: [
             '端末内の音楽ファイルを再生',
-            'ウェブブラウザで動作',
+            'ブラウザからアプリとしてインストールでき、オフラインでも開ける',
+            'アカウント、アップロード、トラッキングなし',
+            'Supermix、おすすめミックス、クロスフェード、歌詞、キュー、スリープタイマー、再生統計',
+            '設定、プレイリスト、お気に入り、履歴をファイルにバックアップして復元',
             'GitHubでソースを公開',
           ],
         },
@@ -723,10 +744,13 @@ export const STRINGS = {
           outcome:
             "6つのオフラインパズルゲームを、いつでも楽しめます。",
           summary:
-            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ウェブブラウザとAndroid APKで動作し、JavaScriptとCSSを使っています。',
+            'Sixfoldは、6つのオフラインパズルゲームを1つにまとめたポケットアーケードです。ウェブブラウザとAndroid APKで動作し、JavaScriptとCSSを使っています。アカウント、広告、トラッキングはありません。インターフェースは12言語に対応しています。',
           highlights: [
             '6つのオフラインパズルゲーム',
-            'ウェブブラウザとAndroid APKで動作',
+            'Merge、Sudoku、Tic Tac Toe、Minesweeper、Water Sort、Fruit Merge',
+            'インストールできるウェブアプリとAndroid APK、ローカル保存、オフラインプレイ',
+            'デイリーチャレンジ、Daily Gauntlet、連続記録、バッジ、ローカルプロフィール',
+            'アカウント、広告、トラッキングはなく、12言語に対応',
             'GitHubでソースを公開',
           ],
         },
@@ -739,10 +763,13 @@ export const STRINGS = {
           outcome:
             "紙のフレームに変えた写真を共有しやすくし、コピーから写真データを取り除きます。",
           summary:
-            'EXIFolioは、写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリです。Flutterで作られています。',
+            'EXIFolioは、写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリです。Flutterで作られています。17種類のフレームデザインがあり、キャプションは手で編集できます。アカウント、サーバー、広告、アクセス解析はありません。写真が端末の外に出ることはありません。',
           highlights: [
-            '写真を紙のフレームに変換',
-            'コピーから写真データを取り除く',
+            '17種類のデザインで写真を紙のフレームに変換',
+            'カメラ、レンズ、露出、日付、場所を文字でフレームに配置',
+            '写真データを取り除き、ピクセルだけが残るコピーを保存',
+            '紙の色、ぼかし、写真に合わせた配色、形、保存したテンプレート',
+            'アカウント、サーバー、広告、アクセス解析はなく、写真は端末内で完結',
             'Flutterで作ったAndroidアプリ',
           ],
         },
