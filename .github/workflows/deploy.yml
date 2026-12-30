@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # Once a week, look for a new Melo commit and new Sixfold and EXIFolio
-    # releases. The build runs only when the live site has older values.
+    # Once a week, look for a new Melo commit and new Sixfold, EXIFolio and
+    # Phonokeep releases. The build runs only when the live site has older values.
     - cron: '17 5 * * 1'
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
           MELO=$(gh api repos/Moh23rd/Melo/commits/main --jq '.sha[0:7]' 2>/dev/null || true)
           SIXFOLD=$(gh api repos/Moh23rd/Sixfold/releases/latest --jq '.tag_name | ltrimstr("v")' 2>/dev/null || true)
           EXIFOLIO=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq '.tag_name | ltrimstr("v")' 2>/dev/null || true)
+          PHONOKEEP=$(gh api repos/Moh23rd/Phonokeep/releases/latest --jq '.tag_name | ltrimstr("v")' 2>/dev/null || true)
           PAGE=$(curl -fsSL --max-time 20 --retry 2 https://moh23rd.github.io/portfolio/ 2>/dev/null || true)
           meta() {
             printf '%s' "$PAGE" | grep -o "<meta name=\"$1\" content=\"[^\"]*\"" | head -1 | sed 's/.*content=\"\([^\"]*\)\".*/\1/' || true
@@ -44,12 +45,15 @@ jobs:
           LIVE_MELO=$(meta melo-commit)
           LIVE_SIXFOLD=$(meta sixfold-version)
           LIVE_EXIFOLIO=$(meta exifolio-version)
+          LIVE_PHONOKEEP=$(meta phonokeep-version)
           echo "Latest Melo commit: ${MELO:-unknown}; live site: ${LIVE_MELO:-unknown}"
           echo "Latest Sixfold release: ${SIXFOLD:-unknown}; live site: ${LIVE_SIXFOLD:-unknown}"
           echo "Latest EXIFolio release: ${EXIFOLIO:-unknown}; live site: ${LIVE_EXIFOLIO:-unknown}"
+          echo "Latest Phonokeep release: ${PHONOKEEP:-unknown}; live site: ${LIVE_PHONOKEEP:-unknown}"
           if { [ -n "$MELO" ] && [ "$MELO" != "$LIVE_MELO" ]; } || \
              { [ -n "$SIXFOLD" ] && [ "$SIXFOLD" != "$LIVE_SIXFOLD" ]; } || \
-             { [ -n "$EXIFOLIO" ] && [ "$EXIFOLIO" != "$LIVE_EXIFOLIO" ]; }; then
+             { [ -n "$EXIFOLIO" ] && [ "$EXIFOLIO" != "$LIVE_EXIFOLIO" ]; } || \
+             { [ -n "$PHONOKEEP" ] && [ "$PHONOKEEP" != "$LIVE_PHONOKEEP" ]; }; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
@@ -79,12 +83,15 @@ jobs:
           MELO=$(gh api repos/Moh23rd/Melo/commits/main --jq '.sha[0:7] + " " + .commit.committer.date[0:10]' 2>/dev/null || true)
           SIXFOLD=$(gh api repos/Moh23rd/Sixfold/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
           EXIFOLIO=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
+          PHONOKEEP=$(gh api repos/Moh23rd/Phonokeep/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
           echo "melo_commit=${MELO%% *}" >> "$GITHUB_OUTPUT"
           echo "melo_date=${MELO##* }" >> "$GITHUB_OUTPUT"
           echo "sixfold_version=${SIXFOLD%% *}" >> "$GITHUB_OUTPUT"
           echo "sixfold_date=${SIXFOLD##* }" >> "$GITHUB_OUTPUT"
           echo "exifolio_version=${EXIFOLIO%% *}" >> "$GITHUB_OUTPUT"
           echo "exifolio_date=${EXIFOLIO##* }" >> "$GITHUB_OUTPUT"
+          echo "phonokeep_version=${PHONOKEEP%% *}" >> "$GITHUB_OUTPUT"
+          echo "phonokeep_date=${PHONOKEEP##* }" >> "$GITHUB_OUTPUT"
 
       - name: Build the static site
         env:
@@ -94,6 +101,8 @@ jobs:
           VITE_SIXFOLD_DATE: ${{ steps.versions.outputs.sixfold_date }}
           VITE_EXIFOLIO_VERSION: ${{ steps.versions.outputs.exifolio_version }}
           VITE_EXIFOLIO_DATE: ${{ steps.versions.outputs.exifolio_date }}
+          VITE_PHONOKEEP_VERSION: ${{ steps.versions.outputs.phonokeep_version }}
+          VITE_PHONOKEEP_DATE: ${{ steps.versions.outputs.phonokeep_date }}
         run: npm run build
 
       - name: Update the sitemap date
@@ -107,6 +116,8 @@ jobs:
           VITE_SIXFOLD_DATE: ${{ steps.versions.outputs.sixfold_date }}
           VITE_EXIFOLIO_VERSION: ${{ steps.versions.outputs.exifolio_version }}
           VITE_EXIFOLIO_DATE: ${{ steps.versions.outputs.exifolio_date }}
+          VITE_PHONOKEEP_VERSION: ${{ steps.versions.outputs.phonokeep_version }}
+          VITE_PHONOKEEP_DATE: ${{ steps.versions.outputs.phonokeep_date }}
         run: npm run check
 
       - name: Check phone, landscape and desktop layout
