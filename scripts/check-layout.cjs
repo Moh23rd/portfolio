@@ -46,7 +46,7 @@ const VIEWPORTS = [
   { name: '1440x900 desktop', width: 1440, height: 900, mobile: false },
 ];
 const LANGS = ['en', 'fr', 'ja'];
-const PROJECT_IDS = ['melo', 'sixfold', 'exifolio'];
+const PROJECT_IDS = ['melo', 'sixfold', 'exifolio', 'phonokeep'];
 
 let pass = 0;
 let fail = 0;
@@ -521,8 +521,8 @@ function readProjectLayout() {
   }
   if (moreGrid) fits(moreGrid, 'cards');
   const cards = all('.project-more__card');
-  if (cards.length !== 2) {
-    issues.push(`cards: expected 2 next-project cards, found ${cards.length}`);
+  if (cards.length !== 3) {
+    issues.push(`cards: expected 3 next-project cards, found ${cards.length}`);
   }
   for (let i = 0; i < cards.length; i++) {
     const card = cards[i];
@@ -891,8 +891,8 @@ function readHomeSections() {
     fits(projectList, 'work', work);
     const cards = all('.project-card', projectList);
     counts.work = cards.length;
-    if (cards.length !== 3) {
-      work.push(`work: expected 3 project cards, found ${cards.length}`);
+    if (cards.length !== 4) {
+      work.push(`work: expected 4 project cards, found ${cards.length}`);
     }
     noOverlap(cards, 'project cards', work);
     let cardIndex = 0;
@@ -1386,7 +1386,7 @@ function readHomeModal() {
       const cards = await page.evaluate(readCards);
       const heights = cards.rows.map((row) => row.height);
       const uniform =
-        cards.rows.length === 3 &&
+        cards.rows.length === 4 &&
         Math.max(...heights) - Math.min(...heights) <= 1.5;
       const fit = cards.rows.every(
         (row) => !row.metaClipped && row.fitsRow && !row.overlap && row.metaHeight <= 24
@@ -1576,7 +1576,7 @@ function readHomeModal() {
           const shownIssues = layoutIssues.slice(0, 5).join('; ');
           check(
             `Project page content fits without overlap on ${lang}/${id} at ${vp.name}`,
-            layoutIssues.length === 0 && layout.facts === 4 && layout.cards === 2 && errors.length === 0,
+            layoutIssues.length === 0 && layout.facts === 4 && layout.cards === 3 && errors.length === 0,
             `${
               layoutIssues.length
                 ? `${layoutIssues.length} issue(s): ${shownIssues}${
@@ -1725,7 +1725,7 @@ function readHomeModal() {
         }
         check(
           `Home screenshot modal fits without overlap on ${lang} home at ${vp.name}`,
-          modalIssues.length === 0 && modalCount === 3 && errors.length === 0,
+          modalIssues.length === 0 && modalCount === 4 && errors.length === 0,
           `${
             modalIssues.length
               ? issueText(modalIssues)

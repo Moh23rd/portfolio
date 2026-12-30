@@ -120,4 +120,34 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/exifolio/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/exifolio/"/>
   </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/projects/phonokeep/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/phonokeep/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/fr/projects/phonokeep/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/phonokeep/"/>
+  </url>
+  <url>
+    <loc>https://moh23rd.github.io/portfolio/ja/projects/phonokeep/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://moh23rd.github.io/portfolio/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://moh23rd.github.io/portfolio/fr/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://moh23rd.github.io/portfolio/ja/projects/phonokeep/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://moh23rd.github.io/portfolio/projects/phonokeep/"/>
+  </url>
 </urlset>

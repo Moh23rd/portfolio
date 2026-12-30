@@ -90,7 +90,7 @@ export default defineConfig({
           {
             name: 'Projects',
             short_name: 'Projects',
-            description: 'Melo, Sixfold and EXIFolio',
+            description: 'Melo, Sixfold, EXIFolio and Phonokeep',
             url: '/portfolio/#work',
             icons: [
               { src: 'icons/shortcut-projects-96.png', sizes: '96x96', type: 'image/png' },
@@ -189,7 +189,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Full-size project shots load only when the layout asks for them
         // (large screens, the zoom view) and are kept back for offline use.
-        // At most three on file, refreshed in the background, so the cache
+        // At most four on file, refreshed in the background, so the cache
         // stays small and never grows.
         runtimeCaching: [
           {
@@ -197,7 +197,7 @@ export default defineConfig({
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'project-shots',
-              expiration: { maxEntries: 3, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
         ],

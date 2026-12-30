@@ -16,6 +16,7 @@ export const DEFAULT_RELEASES = {
   melo: { commit: '6529e5c', date: '2026-12-19' },
   sixfold: { version: '7.0.7', date: '2026-12-11' },
   exifolio: { version: '1.0.4', date: '2026-12-15' },
+  phonokeep: { version: '1.0', date: '2026-12-30' },
 };
 
 // Link preview image for each language.
@@ -97,6 +98,22 @@ export const PROJECTS = [
     shotWidth: 607,
     shotHeight: 1080,
     theme: 'yellow',
+    category: 'MultimediaApplication',
+    platform: 'Android',
+    version: true,
+  },
+  {
+    id: 'phonokeep',
+    n: '04',
+    name: 'Phonokeep',
+    href: 'https://github.com/Moh23rd/Phonokeep',
+    download: 'https://github.com/Moh23rd/Phonokeep/releases/latest',
+    updates: 'https://github.com/Moh23rd/Phonokeep/releases/latest',
+    shot: 'phonokeep.webp',
+    shotSmall: 'phonokeep-sm.webp',
+    shotWidth: 607,
+    shotHeight: 1080,
+    theme: 'red',
     category: 'MultimediaApplication',
     platform: 'Android',
     version: true,

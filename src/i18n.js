@@ -14,7 +14,7 @@ export const STRINGS = {
     meta: {
       title: 'MOH23RD — I build pretty much anything fun',
       description:
-        'The personal site of Moh23rd: I build pretty much anything fun with CSS, Flutter, JavaScript and Kotlin. Projects: Melo, Sixfold and EXIFolio.',
+        'The personal site of Moh23rd: I build pretty much anything fun with CSS, Flutter, JavaScript and Kotlin. Projects: Melo, Sixfold, EXIFolio and Phonokeep.',
       ogLocale: 'en_US',
       imageAlt:
         'MOH in big cream bubble letters on red, under the MOH23RD brand pill, with the tagline: I build pretty much anything fun, and a torn cream edge at the bottom.',
@@ -83,7 +83,7 @@ export const STRINGS = {
     work: {
       kicker: 'Projects',
       listName: 'Projects by Moh23rd',
-      muted: 'Three builds',
+      muted: 'Four builds',
       poster: 'WORK',
       posterLabel: 'Work',
       projectLabel: 'Project',
@@ -125,6 +125,11 @@ export const STRINGS = {
           tech: 'Flutter',
           desc: 'An Android app that turns photos into paper frames and removes photo data from copies.',
           alt: 'EXIFolio Adaptive editor in a phone frame, with a bokeh bird photo as an Instax print, template choices and the bottom toolbar.',
+        },
+        phonokeep: {
+          tech: 'Kotlin, Jetpack Compose and Media3',
+          desc: 'A calm, local music player for the audio files on your Android phone.',
+          alt: 'Phonokeep Home screen in a phone frame, with Top Picks, Recommended for You, Recently Played, a floating mini player and the Home, Explore and Library tabs.',
         },
       },
     },
@@ -203,6 +208,22 @@ export const STRINGS = {
             'Android app built with Flutter',
           ],
         },
+        phonokeep: {
+          title: 'Phonokeep — calm offline music player · MOH23RD',
+          description:
+            'Phonokeep is a calm, local music player for Android. It plays the audio files on your phone and keeps playlists, likes, lyrics and stats on the device.',
+          imageAlt:
+            'Red preview card with the word Phonokeep in cream, a short project line and a phone screenshot of the Phonokeep home screen.',
+          outcome:
+            'Turns the audio files on your Android phone into a calm, private music library that works offline.',
+          summary:
+            'Phonokeep is a calm, local music player for Android. It plays the audio files on your phone, keeps your library, lyrics and stats on the device, and works fully offline. It is built with Kotlin, Jetpack Compose and Media3.',
+          highlights: [
+            'Plays the music files on your phone, fully offline',
+            'Smart playlists, equaliser, crossfade and synced lyrics',
+            'Open source Android app built with Kotlin and Jetpack Compose',
+          ],
+        },
       },
     },
     contact: {
@@ -256,7 +277,7 @@ export const STRINGS = {
     meta: {
       title: 'MOH23RD — Je crée à peu près tout ce qui est fun',
       description:
-        'Le site personnel de Moh23rd : je crée à peu près tout ce qui est fun avec CSS, Flutter, JavaScript et Kotlin. Projets : Melo, Sixfold et EXIFolio.',
+        'Le site personnel de Moh23rd : je crée à peu près tout ce qui est fun avec CSS, Flutter, JavaScript et Kotlin. Projets : Melo, Sixfold, EXIFolio et Phonokeep.',
       ogLocale: 'fr_FR',
       imageAlt:
         'MOH en grandes lettres crème sur fond rouge, sous la pastille MOH23RD, avec la phrase « Je crée à peu près tout ce qui est fun » et une bande crème déchirée en bas.',
@@ -325,7 +346,7 @@ export const STRINGS = {
     work: {
       kicker: 'Projets',
       listName: 'Projets de Moh23rd',
-      muted: 'Trois créations',
+      muted: 'Quatre créations',
       poster: 'PROJETS',
       posterLabel: 'Projets',
       projectLabel: 'Projet',
@@ -367,6 +388,11 @@ export const STRINGS = {
           tech: 'Flutter',
           desc: 'Une application Android qui transforme les photos en cadres papier et retire les données des photos sur les copies.',
           alt: "Éditeur Adaptive d'EXIFolio dans un cadre de téléphone, avec une photo d'oiseau en bokeh en tirage Instax, des choix de modèles et la barre d'outils du bas.",
+        },
+        phonokeep: {
+          tech: 'Kotlin, Jetpack Compose et Media3',
+          desc: 'Un lecteur de musique local et serein pour les fichiers audio de votre téléphone Android.',
+          alt: "Écran d'accueil de Phonokeep dans un cadre de téléphone, avec Top Picks, Recommended for You, Recently Played, un mini-lecteur flottant et les onglets Home, Explore et Library.",
         },
       },
     },
@@ -445,6 +471,22 @@ export const STRINGS = {
             'Application Android créée avec Flutter',
           ],
         },
+        phonokeep: {
+          title: 'Phonokeep — lecteur de musique local et serein · MOH23RD',
+          description:
+            "Phonokeep est un lecteur de musique local et serein pour Android. Il lit les fichiers audio de votre téléphone. Listes de lecture, favoris, paroles et statistiques restent sur l'appareil.",
+          imageAlt:
+            "Carte d'aperçu rouge avec le mot Phonokeep en crème, une courte phrase sur le projet et une capture d'un téléphone avec l'écran d'accueil de Phonokeep.",
+          outcome:
+            "Transforme les fichiers audio de votre téléphone Android en une bibliothèque musicale sereine et privée, qui fonctionne hors ligne.",
+          summary:
+            "Phonokeep est un lecteur de musique local et serein pour Android. Il lit les fichiers audio de votre téléphone, garde votre bibliothèque, vos paroles et vos statistiques sur l'appareil et fonctionne entièrement hors ligne. Il est créé avec Kotlin, Jetpack Compose et Media3.",
+          highlights: [
+            'Lit les fichiers de musique de votre téléphone, entièrement hors ligne',
+            'Listes de lecture intelligentes, égaliseur, fondu enchaîné et paroles synchronisées',
+            'Application Android open source créée avec Kotlin et Jetpack Compose',
+          ],
+        },
       },
     },
     contact: {
@@ -498,7 +540,7 @@ export const STRINGS = {
     meta: {
       title: 'MOH23RD — 楽しいものなら、だいたい作れます',
       description:
-        'Moh23rdの個人サイト。CSS、Flutter、JavaScript、Kotlinで、楽しいものならだいたい作ります。プロジェクト：Melo、Sixfold、EXIFolio。',
+        'Moh23rdの個人サイト。CSS、Flutter、JavaScript、Kotlinで、楽しいものならだいたい作ります。プロジェクト：Melo、Sixfold、EXIFolio、Phonokeep。',
       ogLocale: 'ja_JP',
       imageAlt:
         '赤い背景に大きなクリーム色のMOH、上部にMOH23RDのブランド表示、キャッチコピー「楽しいものなら、だいたい作れます」、下部にちぎれたクリーム色の縁。',
@@ -567,7 +609,7 @@ export const STRINGS = {
     work: {
       kicker: 'プロジェクト',
       listName: 'Moh23rdのプロジェクト',
-      muted: '3つの作品',
+      muted: '4つの作品',
       poster: '作品',
       posterLabel: '作品',
       projectLabel: 'プロジェクト',
@@ -609,6 +651,11 @@ export const STRINGS = {
           tech: 'Flutter',
           desc: '写真を紙のフレームに変え、コピーから写真データを取り除くAndroidアプリ。',
           alt: 'スマートフォンのフレームに入ったEXIFolioのAdaptiveエディター。ボケた鳥の写真をInstaxプリントとして表示し、テンプレートの選択肢と下部ツールバーを配置。',
+        },
+        phonokeep: {
+          tech: 'Kotlin、Jetpack Compose、Media3',
+          desc: 'Androidスマートフォンにある音楽ファイルを再生する、落ち着いたローカル音楽プレーヤー。',
+          alt: 'スマートフォンのフレームに入ったPhonokeepのホーム画面。Top Picks、Recommended for You、Recently Played、フローティングのミニプレーヤー、Home・Explore・Libraryのタブを表示。',
         },
       },
     },
@@ -685,6 +732,22 @@ export const STRINGS = {
             '写真を紙のフレームに変換',
             'コピーから写真データを取り除く',
             'Flutterで作ったAndroidアプリ',
+          ],
+        },
+        phonokeep: {
+          title: 'Phonokeep — Android向けのオフライン音楽プレーヤー · MOH23RD',
+          description:
+            'Phonokeepは、Android向けの落ち着いたローカル音楽プレーヤーです。スマートフォンにある音声ファイルを再生し、プレイリスト、お気に入り、歌詞、統計を端末内に保存します。',
+          imageAlt:
+            '赤いプレビューカード。クリーム色のPhonokeepの文字、プロジェクトの短い説明、Phonokeepのホーム画面のスマートフォン画面。',
+          outcome:
+            'スマートフォンにある音楽ファイルを、完全にオフラインで使える落ち着いたプライベートな音楽ライブラリにします。',
+          summary:
+            'Phonokeepは、Android向けの落ち着いたローカル音楽プレーヤーです。スマートフォンにある音声ファイルを再生し、ライブラリ、歌詞、統計を端末内に保存します。完全にオフラインで動作し、Kotlin、Jetpack Compose、Media3で作られています。',
+          highlights: [
+            'スマートフォンにある音楽ファイルを完全オフラインで再生',
+            'スマートプレイリスト、イコライザー、クロスフェード、同期歌詞',
+            'KotlinとJetpack Composeで作ったオープンソースのAndroidアプリ',
           ],
         },
       },

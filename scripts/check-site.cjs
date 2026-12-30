@@ -98,7 +98,6 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
   );
   const LANGS = ['en', 'fr', 'ja'];
   const expectedReleases = resolveReleases(process.env);
-  const expectedVersion = expectedReleases.exifolio.version;
 
   const homePages = {
     en: { lang: 'en', file: 'index.html', url: ORIGIN, image: `${ORIGIN}og-image.png` },
@@ -206,7 +205,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     badImages.map(([file]) => file).join(', ') || `${Object.keys(previewImages).length} files`
   );
 
-  // Fixed HTML for the three home pages and nine project pages. Link preview
+  // Fixed HTML for the three home pages and twelve project pages. Link preview
   // bots do not run JavaScript, so these tags must already be right in the
   // files.
   const pageFiles = {};
@@ -251,7 +250,14 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         'sixfold-version',
         readMeta(html, 'name', 'sixfold-version') === expectedReleases.sixfold.version,
       ],
-      ['exifolio-version', readMeta(html, 'name', 'exifolio-version') === expectedVersion],
+      [
+        'exifolio-version',
+        readMeta(html, 'name', 'exifolio-version') === expectedReleases.exifolio.version,
+      ],
+      [
+        'phonokeep-version',
+        readMeta(html, 'name', 'phonokeep-version') === expectedReleases.phonokeep.version,
+      ],
     ];
     const wrong = tags.filter(([, ok]) => !ok).map(([name]) => name);
     check(`fixed preview tags match the ${label}`, wrong.length === 0, wrong.join(', '));
@@ -383,6 +389,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     ['melo-commit', expectedReleases.melo.commit],
     ['sixfold-version', expectedReleases.sixfold.version],
     ['exifolio-version', expectedReleases.exifolio.version],
+    ['phonokeep-version', expectedReleases.phonokeep.version],
   ];
   const badMetaVersions = [];
   for (const [label, html] of Object.entries(pageFiles)) {
@@ -419,7 +426,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     )
   );
   check(
-    'sitemap lists the 3 home pages and 9 project pages with alternates',
+    'sitemap lists the 3 home pages and 12 project pages with alternates',
     locs.length === sitemapUrls.length &&
       sitemapUrls.every((url) => sitemap.includes(`<loc>${url}</loc>`)) &&
       projectAlternatesInSitemap &&
@@ -657,7 +664,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
       );
       check(
-        'English home links to the three project pages',
+        'English home links to every project page',
         PROJECTS.every((project) =>
           projectLinks.includes(`${PREFIX}${data.projectPathForLang('en', project.id)}`)
         ),
@@ -701,7 +708,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
       );
       check(
-        'French home links to the three project pages in French',
+        'French home links to every project page in French',
         PROJECTS.every((project) =>
           projectLinks.includes(`${PREFIX}${data.projectPathForLang('fr', project.id)}`)
         ),
@@ -745,7 +752,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
       );
       check(
-        'Japanese home links to the three project pages in Japanese',
+        'Japanese home links to every project page in Japanese',
         PROJECTS.every((project) =>
           projectLinks.includes(`${PREFIX}${data.projectPathForLang('ja', project.id)}`)
         ),
@@ -1033,7 +1040,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           view.saved === 'ja' &&
           view.h1 === project.name &&
           view.text.includes(jaLoc.summary) &&
-          view.text.includes(expectedVersion) &&
+          view.text.includes(expectedReleases.exifolio.version) &&
           view.projectsLink === '/portfolio/ja/#work',
         JSON.stringify(view)
       );
@@ -1411,7 +1418,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
       await page.close();
     }
 
-    // 13. Accessibility scan on the three home pages and nine project pages.
+    // 13. Accessibility scan on the three home pages and twelve project pages.
     const axePages = [
       ...LANGS.map((lang) => ({
         label: `${lang} home`,

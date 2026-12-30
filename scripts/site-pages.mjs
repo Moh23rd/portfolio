@@ -48,6 +48,10 @@ export function resolveReleases(env = process.env) {
       version: normalizeVersion(env.VITE_EXIFOLIO_VERSION, DEFAULT_RELEASES.exifolio.version),
       date: normalizeDate(env.VITE_EXIFOLIO_DATE, DEFAULT_RELEASES.exifolio.date),
     },
+    phonokeep: {
+      version: normalizeVersion(env.VITE_PHONOKEEP_VERSION, DEFAULT_RELEASES.phonokeep.version),
+      date: normalizeDate(env.VITE_PHONOKEEP_DATE, DEFAULT_RELEASES.phonokeep.date),
+    },
   };
 }
 
@@ -280,6 +284,7 @@ export function localizeHtml(html, lang, options = {}) {
   out = setMeta(out, 'name', 'melo-commit', releases.melo.commit);
   out = setMeta(out, 'name', 'sixfold-version', releases.sixfold.version);
   out = setMeta(out, 'name', 'exifolio-version', releases.exifolio.version);
+  out = setMeta(out, 'name', 'phonokeep-version', releases.phonokeep.version);
   // The install file is injected by vite-plugin-pwa. Fill the language link
   // when it is present; the English root file already points to the right one.
   out = out.replace(

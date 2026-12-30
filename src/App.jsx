@@ -449,8 +449,16 @@ const RELEASES = {
     version: cleanVersion(import.meta.env.VITE_EXIFOLIO_VERSION, DEFAULT_RELEASES.exifolio.version),
     date: cleanDate(import.meta.env.VITE_EXIFOLIO_DATE, DEFAULT_RELEASES.exifolio.date),
   },
+  phonokeep: {
+    version: cleanVersion(import.meta.env.VITE_PHONOKEEP_VERSION, DEFAULT_RELEASES.phonokeep.version),
+    date: cleanDate(import.meta.env.VITE_PHONOKEEP_DATE, DEFAULT_RELEASES.phonokeep.date),
+  },
 };
-const VERSIONS = { sixfold: RELEASES.sixfold.version, exifolio: RELEASES.exifolio.version };
+const VERSIONS = {
+  sixfold: RELEASES.sixfold.version,
+  exifolio: RELEASES.exifolio.version,
+  phonokeep: RELEASES.phonokeep.version,
+};
 
 function formatReleaseDate(lang, iso) {
   return new Intl.DateTimeFormat(lang, {
