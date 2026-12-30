@@ -6,7 +6,7 @@ export const SOURCE_URL = 'https://github.com/Moh23rd/portfolio';
 export const GITHUB_URL = 'https://github.com/Moh23rd';
 export const EMAIL = 'mohrd9685@gmail.com';
 export const PROFILE = {
-  building: 'EXIFolio',
+  building: 'Phonokeep',
 };
 
 // The deploy workflow reads the latest project versions and sets the VITE_*
