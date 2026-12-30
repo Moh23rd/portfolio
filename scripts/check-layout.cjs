@@ -46,7 +46,6 @@ const VIEWPORTS = [
   { name: '1440x900 desktop', width: 1440, height: 900, mobile: false },
 ];
 const LANGS = ['en', 'fr', 'ja'];
-const PROJECT_IDS = ['melo', 'sixfold', 'exifolio', 'phonokeep'];
 
 let pass = 0;
 let fail = 0;
@@ -278,7 +277,7 @@ function readHighlights() {
   };
 }
 
-function readProjectLayout() {
+function readProjectLayout(expected = {}) {
   const issues = [];
   const g = window.__layoutGeometry;
   const { rect, visible, overlaps, inside, label, one, all } = g;
@@ -493,6 +492,58 @@ function readProjectLayout() {
     }
   }
 
+  // Download block (Android project pages only): the block stays clear of the
+  // details grid, and every APK link stays inside its card.
+  const download = one('.project-download');
+  const downloadLinks = download ? all('.project-download__link', download) : [];
+  if (download) {
+    fits(download, 'download');
+    inView(download, 'download');
+    staysIn(download, detailsSection, 'download');
+    if (detailsGrid && overlaps(rect(detailsGrid), rect(download))) {
+      issues.push('download: block overlaps the details grid');
+    }
+    const downloadHead = one('.project-download__head', download);
+    const downloadList = one('.project-download__list', download);
+    if (!downloadHead) issues.push('download: missing note block');
+    if (!downloadList) issues.push('download: missing file list');
+    for (const el of [downloadHead, downloadList]) {
+      if (!el) continue;
+      staysIn(el, download, 'download');
+      fits(el, 'download');
+      inView(el, 'download');
+    }
+    if (downloadHead && downloadList && overlaps(rect(downloadHead), rect(downloadList))) {
+      issues.push('download: note block overlaps the file list');
+    }
+    if (downloadHead) {
+      const parts = all(':scope > *', downloadHead);
+      noOverlap(parts, 'download note block');
+      for (const part of parts) {
+        staysIn(part, downloadHead, 'download');
+        fits(part, 'download');
+      }
+    }
+    noOverlap(downloadLinks, 'download links');
+    for (let i = 0; i < downloadLinks.length; i++) {
+      const link = downloadLinks[i];
+      staysIn(link, downloadList, 'download');
+      fits(link, 'download');
+      inView(link, 'download');
+      const parts = all(':scope > *', link).filter(
+        (part) => !part.classList.contains('sr-only')
+      );
+      noOverlap(parts, 'download link');
+      for (const part of parts) {
+        staysIn(part, link, 'download');
+        fits(part, 'download');
+      }
+      if (i > 0 && overlaps(rect(downloadLinks[i - 1]), rect(link))) {
+        issues.push(`download: links ${i} and ${i + 1} overlap`);
+      }
+    }
+  }
+
   // Next-project cards: title, cards and action buttons do not collide; each
   // card keeps its number, arrow, name and description inside its border.
   const moreTitle = one('.project-more__title');
@@ -521,8 +572,9 @@ function readProjectLayout() {
   }
   if (moreGrid) fits(moreGrid, 'cards');
   const cards = all('.project-more__card');
-  if (cards.length !== 3) {
-    issues.push(`cards: expected 3 next-project cards, found ${cards.length}`);
+  const wantCards = Number.isFinite(expected.cards) ? expected.cards : 0;
+  if (cards.length !== wantCards) {
+    issues.push(`cards: expected ${wantCards} next-project cards, found ${cards.length}`);
   }
   for (let i = 0; i < cards.length; i++) {
     const card = cards[i];
@@ -600,7 +652,7 @@ function readProjectLayout() {
     }
   }
 
-  return { issues, facts: factRows.length, cards: cards.length, buttons };
+  return { issues, facts: factRows.length, cards: cards.length, downloads: downloadLinks.length, buttons };
 }
 
 function readHomeControls(stage) {
@@ -730,7 +782,7 @@ function readHomeControls(stage) {
   return { issues, count };
 }
 
-function readHomeSections() {
+function readHomeSections(expectedProjects) {
   const top = [];
   const fav = [];
   const work = [];
@@ -891,8 +943,8 @@ function readHomeSections() {
     fits(projectList, 'work', work);
     const cards = all('.project-card', projectList);
     counts.work = cards.length;
-    if (cards.length !== 4) {
-      work.push(`work: expected 4 project cards, found ${cards.length}`);
+    if (cards.length !== expectedProjects) {
+      work.push(`work: expected ${expectedProjects} project cards, found ${cards.length}`);
     }
     noOverlap(cards, 'project cards', work);
     let cardIndex = 0;
@@ -928,6 +980,14 @@ function readHomeSections() {
           staysIn(part, topRow, `${area} top row`, work);
           inView(part, `${area} top row`, work);
           fits(part, `${area} top row`, work);
+        }
+        for (const tags of all('.project-card__tags', topRow)) {
+          const pills = all(':scope > *', tags);
+          noOverlap(pills, `${area} top row tags`, work);
+          for (const pill of pills) {
+            staysIn(pill, tags, `${area} top row tags`, work);
+            fits(pill, `${area} top row tags`, work);
+          }
         }
       }
       if (shot) {
@@ -1352,7 +1412,9 @@ function readHomeModal() {
 
 (async () => {
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
-  const { PROJECTS } = await import(pathToFileURL(path.join(ROOT, 'src', 'data.js')).href);
+  const data = await import(pathToFileURL(path.join(ROOT, 'src', 'data.js')).href);
+  const { PROJECTS, downloadsFromEnv } = data;
+  const projectIds = PROJECTS.map((project) => project.id);
   let browser;
   let server;
   try {
@@ -1387,7 +1449,7 @@ function readHomeModal() {
       const cards = await page.evaluate(readCards);
       const heights = cards.rows.map((row) => row.height);
       const uniform =
-        cards.rows.length === 4 &&
+        cards.rows.length === PROJECTS.length &&
         Math.max(...heights) - Math.min(...heights) <= 1.5;
       const fit = cards.rows.every(
         (row) => !row.metaClipped && row.fitsRow && !row.overlap && row.metaHeight <= 24
@@ -1453,7 +1515,7 @@ function readHomeModal() {
     const page = await pageContext.newPage();
     for (const lang of LANGS) {
       const prefix = lang === 'en' ? '' : `${lang}/`;
-      for (const id of PROJECT_IDS) {
+      for (const id of projectIds) {
         const errors = [];
         const onError = (error) => errors.push(error.message);
         page.on('pageerror', onError);
@@ -1506,10 +1568,11 @@ function readHomeModal() {
       const page = await context.newPage();
       for (const lang of LANGS) {
         const prefix = lang === 'en' ? '' : `${lang}/`;
-        for (const id of PROJECT_IDS) {
+        for (const id of projectIds) {
           const project = PROJECTS.find((item) => item.id === id);
           const expectedHighlights = STRINGS[lang].projectPage.projects[id].highlights.length;
           const expectedFacts = 4 + (project.requires ? 1 : 0) + (project.license ? 1 : 0);
+          const expectedDownloads = downloadsFromEnv(id, process.env).length;
           const errors = [];
           const onError = (error) => errors.push(error.message);
           page.on('pageerror', onError);
@@ -1527,7 +1590,7 @@ function readHomeModal() {
             )
           );
           const info = await page.evaluate(readHighlights);
-          const layout = await page.evaluate(readProjectLayout);
+          const layout = await page.evaluate(readProjectLayout, { cards: PROJECTS.length - 1 });
           page.off('pageerror', onError);
           const items = info.items || [];
           const centered =
@@ -1586,14 +1649,15 @@ function readHomeModal() {
             `Project page content fits without overlap on ${lang}/${id} at ${vp.name}`,
             layoutIssues.length === 0 &&
               layout.facts === expectedFacts &&
-              layout.cards === 3 &&
+              layout.cards === PROJECTS.length - 1 &&
+              layout.downloads === expectedDownloads &&
               errors.length === 0,
             `${
               layoutIssues.length
                 ? `${layoutIssues.length} issue(s): ${shownIssues}${
                     layoutIssues.length > 5 ? '; ...' : ''
                   }`
-                : `${factsSummary}, ${layout.cards} next-project cards and ${layout.buttons} buttons fit`
+                : `${factsSummary}, ${layout.downloads} download links, ${layout.cards} next-project cards and ${layout.buttons} buttons fit`
             }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
           );
         }
@@ -1630,7 +1694,7 @@ function readHomeModal() {
             document.getAnimations().map((animation) => animation.finished.catch(() => {}))
           )
         );
-        const sections = await page.evaluate(readHomeSections);
+        const sections = await page.evaluate(readHomeSections, PROJECTS.length);
         const hero = await page.evaluate(readHomeControls, 'hero');
         await page.evaluate(() =>
           window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
@@ -1736,7 +1800,7 @@ function readHomeModal() {
         }
         check(
           `Home screenshot modal fits without overlap on ${lang} home at ${vp.name}`,
-          modalIssues.length === 0 && modalCount === 4 && errors.length === 0,
+          modalIssues.length === 0 && modalCount === PROJECTS.length && errors.length === 0,
           `${
             modalIssues.length
               ? issueText(modalIssues)

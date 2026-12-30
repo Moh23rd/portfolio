@@ -7,6 +7,7 @@ export const GITHUB_URL = 'https://github.com/Moh23rd';
 export const EMAIL = 'mohrd9685@gmail.com';
 export const PROFILE = {
   building: 'Phonokeep',
+  buildingId: 'phonokeep',
 };
 
 // The deploy workflow reads the latest project versions and sets the VITE_*
@@ -18,6 +19,135 @@ export const DEFAULT_RELEASES = {
   exifolio: { version: '1.0.4', date: '2026-12-15' },
   phonokeep: { version: '1.0', date: '2026-12-30' },
 };
+
+// APK files from the latest releases. The Download block on each Android
+// project page reads these. The deploy workflow gets the current links from
+// GitHub and sets the VITE_* values; local builds use these fallbacks.
+export const DEFAULT_RELEASE_ASSETS = {
+  exifolio: [
+    {
+      name: 'EXIFolio.apk',
+      url: 'https://github.com/Moh23rd/EXIFolio/releases/download/v1.0.6/EXIFolio.apk',
+    },
+    {
+      name: 'EXIFolio-arm64-v8a.apk',
+      url: 'https://github.com/Moh23rd/EXIFolio/releases/download/v1.0.6/EXIFolio-arm64-v8a.apk',
+    },
+    {
+      name: 'EXIFolio-armeabi-v7a.apk',
+      url: 'https://github.com/Moh23rd/EXIFolio/releases/download/v1.0.6/EXIFolio-armeabi-v7a.apk',
+    },
+    {
+      name: 'EXIFolio-x86_64.apk',
+      url: 'https://github.com/Moh23rd/EXIFolio/releases/download/v1.0.6/EXIFolio-x86_64.apk',
+    },
+  ],
+  phonokeep: [
+    {
+      name: 'Phonokeep-1.0-arm64-v8a.apk',
+      url: 'https://github.com/Moh23rd/Phonokeep/releases/download/v1.0/Phonokeep-1.0-arm64-v8a.apk',
+    },
+    {
+      name: 'Phonokeep-1.0-armeabi-v7a.apk',
+      url: 'https://github.com/Moh23rd/Phonokeep/releases/download/v1.0/Phonokeep-1.0-armeabi-v7a.apk',
+    },
+    {
+      name: 'Phonokeep-1.0-compat-android13-arm64-v8a.apk',
+      url: 'https://github.com/Moh23rd/Phonokeep/releases/download/v1.0/Phonokeep-1.0-compat-android13-arm64-v8a.apk',
+    },
+    {
+      name: 'Phonokeep-1.0-compat-android13-armeabi-v7a.apk',
+      url: 'https://github.com/Moh23rd/Phonokeep/releases/download/v1.0/Phonokeep-1.0-compat-android13-armeabi-v7a.apk',
+    },
+  ],
+};
+
+// The environment variable that carries each project's release assets.
+export const RELEASE_ASSET_VARS = {
+  exifolio: 'VITE_EXIFOLIO_ASSETS',
+  phonokeep: 'VITE_PHONOKEEP_ASSETS',
+};
+
+// Each APK link keeps a fixed order and label key. The file name picks the
+// kind; the Android 14+ match skips the compat files.
+export const APK_KINDS = {
+  phonokeep: [
+    {
+      id: 'android14Arm64',
+      test: (name) => /^phonokeep-(?!.*compat).*-arm64-v8a\.apk$/i.test(name),
+    },
+    {
+      id: 'android14Arm32',
+      test: (name) => /^phonokeep-(?!.*compat).*-armeabi-v7a\.apk$/i.test(name),
+    },
+    { id: 'android13Arm64', test: (name) => /compat-android13-arm64-v8a\.apk$/i.test(name) },
+    { id: 'android13Arm32', test: (name) => /compat-android13-armeabi-v7a\.apk$/i.test(name) },
+  ],
+  exifolio: [
+    { id: 'universal', test: (name) => /^exifolio\.apk$/i.test(name) },
+    { id: 'arm64', test: (name) => /^exifolio-arm64-v8a\.apk$/i.test(name) },
+    { id: 'arm32', test: (name) => /^exifolio-armeabi-v7a\.apk$/i.test(name) },
+    { id: 'x86_64', test: (name) => /^exifolio-x86_64\.apk$/i.test(name) },
+  ],
+};
+
+// Keep only a real GitHub release asset link for this site's owner. The URL
+// must end in the same file name as the asset.
+function cleanAsset(asset) {
+  const name = String((asset && asset.name) || '').trim();
+  const url = String((asset && asset.url) || '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.apk$/i.test(name)) return null;
+  if (
+    !/^https:\/\/github\.com\/Moh23rd\/[A-Za-z0-9._-]+\/releases\/download\/[A-Za-z0-9._%/-]+$/.test(
+      url
+    )
+  ) {
+    return null;
+  }
+  try {
+    if (decodeURIComponent(url.split('/').pop()) !== name) return null;
+  } catch {
+    return null;
+  }
+  return { name, url };
+}
+
+function releaseAssetsFor(projectId, raw) {
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map(cleanAsset).filter(Boolean);
+      }
+    } catch {
+      // Bad JSON falls back to the last known files below.
+    }
+  }
+  return (DEFAULT_RELEASE_ASSETS[projectId] || []).map(cleanAsset).filter(Boolean);
+}
+
+// APK links for the Download block on one Android project page, in display
+// order. raw is the JSON asset list from the deploy workflow, if any.
+export function downloadsFor(projectId, raw) {
+  const assets = releaseAssetsFor(projectId, raw);
+  const kinds = APK_KINDS[projectId] || [];
+  const used = new Set();
+  const files = [];
+  for (const kind of kinds) {
+    const asset = assets.find((item) => !used.has(item.url) && kind.test(item.name));
+    if (!asset) continue;
+    used.add(asset.url);
+    files.push({ id: kind.id, name: asset.name, url: asset.url });
+  }
+  return files;
+}
+
+// Read the asset list for one project from an environment object (for the
+// build checks and other Node scripts).
+export function downloadsFromEnv(projectId, env = {}) {
+  const name = RELEASE_ASSET_VARS[projectId];
+  return downloadsFor(projectId, name ? env[name] : undefined);
+}
 
 // Link preview image for each language.
 export const OG_IMAGES = {

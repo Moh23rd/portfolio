@@ -88,6 +88,7 @@ export const STRINGS = {
       posterLabel: 'Work',
       projectLabel: 'Project',
       openSource: 'Open source',
+      buildingMark: 'Currently building',
       version: 'Version {version}',
       expandAria: 'Expand {name} screenshot',
       liveAria: 'Live demo: {name} (opens in a new tab)',
@@ -142,6 +143,7 @@ export const STRINGS = {
       overviewTitle: 'About {name}',
       highlightsLabel: 'Highlights',
       factsKicker: 'Details',
+      downloadTitle: 'Download',
       facts: {
         builtWith: 'Built with',
         platform: 'Platform',
@@ -218,6 +220,15 @@ export const STRINGS = {
             'No account, no server, no ads and no analytics; photos never leave the phone',
             'Android app built with Flutter',
           ],
+          download: {
+            note: 'Requires Android 7.0+. EXIFolio.apk fits every phone. The smaller APKs match one processor type each.',
+            labels: {
+              universal: 'All phones',
+              arm64: 'Most phones',
+              arm32: 'Older 32-bit phones',
+              x86_64: 'x86_64',
+            },
+          },
         },
         phonokeep: {
           title: 'Phonokeep — calm offline music player · MOH23RD',
@@ -237,6 +248,15 @@ export const STRINGS = {
             '15 languages, with a language picker in the app',
             'Open source Android app built with Kotlin and Jetpack Compose',
           ],
+          download: {
+            note: 'Requires Android 13+. Use the standard APK on Android 14 and newer and the compat APK on Android 13. arm64-v8a is for most phones; armeabi-v7a is for older 32-bit phones.',
+            labels: {
+              android14Arm64: 'Android 14+ · arm64-v8a',
+              android14Arm32: 'Android 14+ · armeabi-v7a (32-bit)',
+              android13Arm64: 'Android 13 compat · arm64-v8a',
+              android13Arm32: 'Android 13 compat · armeabi-v7a (32-bit)',
+            },
+          },
         },
       },
     },
@@ -365,6 +385,7 @@ export const STRINGS = {
       posterLabel: 'Projets',
       projectLabel: 'Projet',
       openSource: 'Open source',
+      buildingMark: 'En cours de création',
       version: 'Version {version}',
       expandAria: 'Agrandir la capture de {name}',
       liveAria: "Démo en ligne : {name} (s'ouvre dans un nouvel onglet)",
@@ -419,6 +440,7 @@ export const STRINGS = {
       overviewTitle: 'À propos de {name}',
       highlightsLabel: 'À retenir',
       factsKicker: 'Détails',
+      downloadTitle: 'Télécharger',
       facts: {
         builtWith: 'Créé avec',
         platform: 'Plateforme',
@@ -495,6 +517,15 @@ export const STRINGS = {
             "Aucun compte, aucun serveur, aucune publicité, aucun outil d'analyse ; les photos restent sur le téléphone",
             'Application Android créée avec Flutter',
           ],
+          download: {
+            note: "Nécessite Android 7.0+. EXIFolio.apk convient à tous les téléphones. Les APK plus petits correspondent chacun à un type de processeur.",
+            labels: {
+              universal: 'Tous les téléphones',
+              arm64: 'La plupart des téléphones',
+              arm32: 'Téléphones 32 bits plus anciens',
+              x86_64: 'x86_64',
+            },
+          },
         },
         phonokeep: {
           title: 'Phonokeep — lecteur de musique local et serein · MOH23RD',
@@ -514,6 +545,15 @@ export const STRINGS = {
             "15 langues, avec le choix de la langue dans l'application",
             'Application Android open source créée avec Kotlin et Jetpack Compose',
           ],
+          download: {
+            note: "Nécessite Android 13+. Utilisez l'APK standard sur Android 14 et plus récent, et l'APK compat sur Android 13. arm64-v8a convient à la plupart des téléphones ; armeabi-v7a est pour les téléphones 32 bits plus anciens.",
+            labels: {
+              android14Arm64: 'Android 14+ · arm64-v8a',
+              android14Arm32: 'Android 14+ · armeabi-v7a (32 bits)',
+              android13Arm64: 'Android 13 compat · arm64-v8a',
+              android13Arm32: 'Android 13 compat · armeabi-v7a (32 bits)',
+            },
+          },
         },
       },
     },
@@ -642,6 +682,7 @@ export const STRINGS = {
       posterLabel: '作品',
       projectLabel: 'プロジェクト',
       openSource: 'オープンソース',
+      buildingMark: '現在制作中',
       version: 'バージョン {version}',
       expandAria: '{name} のスクリーンショットを拡大',
       liveAria: 'ライブデモ：{name}（新しいタブで開きます）',
@@ -696,6 +737,7 @@ export const STRINGS = {
       overviewTitle: '{name} について',
       highlightsLabel: 'ポイント',
       factsKicker: '詳細',
+      downloadTitle: 'ダウンロード',
       facts: {
         builtWith: '使用技術',
         platform: 'プラットフォーム',
@@ -772,6 +814,15 @@ export const STRINGS = {
             'アカウント、サーバー、広告、アクセス解析はなく、写真は端末内で完結',
             'Flutterで作ったAndroidアプリ',
           ],
+          download: {
+            note: 'Android 7.0+が必要です。EXIFolio.apkはすべてのスマートフォンで使えます。小さなAPKはそれぞれのプロセッサ向けです。',
+            labels: {
+              universal: 'すべてのスマートフォン',
+              arm64: 'ほとんどのスマートフォン',
+              arm32: '古い32ビット端末',
+              x86_64: 'x86_64',
+            },
+          },
         },
         phonokeep: {
           title: 'Phonokeep — Android向けのオフライン音楽プレーヤー · MOH23RD',
@@ -791,6 +842,15 @@ export const STRINGS = {
             '15言語に対応し、アプリ内で言語を選べます',
             'KotlinとJetpack Composeで作ったオープンソースのAndroidアプリ',
           ],
+          download: {
+            note: 'Android 13+が必要です。Android 14以降は標準APK、Android 13は互換APKを使ってください。arm64-v8aはほとんどのスマートフォン向け、armeabi-v7aは古い32ビット端末向けです。',
+            labels: {
+              android14Arm64: 'Android 14+・arm64-v8a',
+              android14Arm32: 'Android 14+・armeabi-v7a（32ビット）',
+              android13Arm64: 'Android 13 互換版・arm64-v8a',
+              android13Arm32: 'Android 13 互換版・armeabi-v7a（32ビット）',
+            },
+          },
         },
       },
     },

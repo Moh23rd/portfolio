@@ -849,6 +849,16 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           href: a.getAttribute('href'),
           text: (a.innerText || '').replace(/\s+/g, ' ').trim(),
         })),
+        downloads: [...document.querySelectorAll('.project-download__link')].map((a) => ({
+          href: a.getAttribute('href'),
+          text: (a.innerText || '').replace(/\s+/g, ' ').trim(),
+        })),
+        downloadNote: (document.querySelector('.project-download__note')?.innerText || '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+        downloadTitle: (document.querySelector('.project-download .project-details__label')?.innerText || '')
+          .replace(/\s+/g, ' ')
+          .trim(),
       }));
       const langCopy = STRINGS[spec.lang];
       const loc = spec.copy;
@@ -877,6 +887,26 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
             action.href === spec.project.live &&
             action.text.toLowerCase().includes(liveLabel.toLowerCase())
         );
+      const expectedDownloads = data.downloadsFromEnv(spec.project.id, process.env);
+      const downloadLoc = loc.download || null;
+      const downloadsOk =
+        view.downloads.length === expectedDownloads.length &&
+        expectedDownloads.every((file, index) => {
+          const row = view.downloads[index];
+          return (
+            row &&
+            row.href === file.url &&
+            row.text.includes(file.name) &&
+            Boolean(downloadLoc) &&
+            row.text.includes(downloadLoc.labels[file.id])
+          );
+        }) &&
+        (expectedDownloads.length === 0
+          ? !view.downloadNote && !view.downloadTitle
+          : Boolean(downloadLoc) &&
+            view.downloadNote === downloadLoc.note &&
+            view.downloadTitle.toLowerCase() ===
+              langCopy.projectPage.downloadTitle.toLowerCase());
       const ok =
         response?.status() === 200 &&
         state.lang === spec.lang &&
@@ -907,6 +937,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         (!projectVersion || view.text.includes(projectVersion)) &&
         primaryActionOk &&
         liveActionOk &&
+        downloadsOk &&
         view.homeLink === homePath &&
         view.projectsLink === `${homePath}#work` &&
         errors.length === 0;
@@ -914,6 +945,76 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
         `${spec.lang} ${spec.project.name} project page loads with the right content and tags`,
         ok,
         `${response?.status()} | ${state.title} | ${state.canonical} | ${state.ogImage} | h1 ${view.h1} | errors ${errors.length}`
+      );
+      await context.close();
+    }
+
+    // 5b2. The home page links the building name to its project page and
+    // marks its card.
+    for (const lang of LANGS) {
+      const { context, page, errors } = await openPage(`${base}${data.sitePathForLang(lang)}`);
+      await waitForLang(page, lang);
+      const expectedHref = `${PREFIX}${data.projectPathForLang(lang, data.PROFILE.buildingId)}`;
+      const info = await page.evaluate(() => {
+        const buildingCard = [...document.querySelectorAll('.project-card')].find(
+          (card) => card.querySelector('.project-card__name')?.textContent?.trim() === 'Phonokeep'
+        );
+        const mark = buildingCard ? buildingCard.querySelector('.status-pill--live') : null;
+        return {
+          hero: [...document.querySelectorAll('.hero-meta a')].map((a) => ({
+            href: a.getAttribute('href'),
+            text: (a.textContent || '').trim(),
+          })),
+          about: [...document.querySelectorAll('.about .row__value a')].map((a) => ({
+            href: a.getAttribute('href'),
+            text: (a.textContent || '').trim(),
+          })),
+          ticker: [...document.querySelectorAll('.ticker a')].map((a) => ({
+            href: a.getAttribute('href'),
+            text: (a.textContent || '').trim(),
+            tabIndex: a.tabIndex,
+            hidden: a.closest('[aria-hidden="true"]') !== null,
+          })),
+          mark: mark
+            ? {
+                text: (mark.innerText || '').replace(/\s+/g, ' ').trim(),
+                dot: Boolean(mark.querySelector('.live-dot')),
+              }
+            : null,
+          liveMarks: document.querySelectorAll('.project-card .status-pill--live').length,
+        };
+      });
+      const copy = STRINGS[lang];
+      const buildingLinks = info.hero.concat(info.about);
+      const tickerOk =
+        info.ticker.length > 0 &&
+        info.ticker.every(
+          (link) =>
+            link.href === expectedHref &&
+            link.text === 'Phonokeep' &&
+            (link.hidden ? link.tabIndex === -1 : link.tabIndex >= 0)
+        ) &&
+        info.ticker.some((link) => !link.hidden && link.tabIndex >= 0);
+      const ok =
+        info.hero.length === 1 &&
+        info.about.length === 1 &&
+        buildingLinks.every((link) => link.href === expectedHref && link.text === 'Phonokeep') &&
+        Boolean(info.mark) &&
+        info.mark.text.toLowerCase() === copy.work.buildingMark.toLowerCase() &&
+        info.mark.dot &&
+        info.liveMarks === 1 &&
+        tickerOk &&
+        errors.length === 0;
+      check(
+        `home links the building name to Phonokeep and marks its card (${lang})`,
+        ok,
+        JSON.stringify({
+          hero: info.hero.length,
+          about: info.about.length,
+          ticker: info.ticker.length,
+          mark: info.mark,
+          liveMarks: info.liveMarks,
+        })
       );
       await context.close();
     }

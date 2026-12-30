@@ -9,6 +9,7 @@ import {
   PROJECTS,
   SOCIALS,
   SOURCE_URL,
+  downloadsFor,
   findProject,
   ogImageUrlForLang,
   projectFromPath,
@@ -459,6 +460,17 @@ const VERSIONS = {
   exifolio: RELEASES.exifolio.version,
   phonokeep: RELEASES.phonokeep.version,
 };
+
+// Release asset lists for the Android Download block. The deploy workflow sets
+// these; local builds fall back to the files in src/data.js.
+const RELEASE_ASSET_ENV = {
+  exifolio: import.meta.env.VITE_EXIFOLIO_ASSETS,
+  phonokeep: import.meta.env.VITE_PHONOKEEP_ASSETS,
+};
+
+// The home page links the name in "Currently building" to its project page.
+const buildingHrefForLang = (lang) =>
+  `${import.meta.env.BASE_URL}${projectPathForLang(lang, PROFILE.buildingId)}`;
 
 function formatReleaseDate(lang, iso) {
   return new Intl.DateTimeFormat(lang, {
@@ -919,7 +931,10 @@ function Hero({ copy, lang, onLangChange, reduceMotion }) {
 
         <p className="hero-meta reveal" style={{ '--i': 2 }}>
           <span>
-            {copy.hero.building} {PROFILE.building}
+            {copy.hero.building}{' '}
+            <a className="inline-link" href={buildingHrefForLang(lang)}>
+              {PROFILE.building}
+            </a>
           </span>
         </p>
 
@@ -944,7 +959,7 @@ function Hero({ copy, lang, onLangChange, reduceMotion }) {
   );
 }
 
-function About({ copy }) {
+function About({ copy, lang }) {
   return (
     <section className="section about" id="about" tabIndex={-1}>
       <div className="poster-top">
@@ -969,7 +984,9 @@ function About({ copy }) {
             <Kicker className="row__label">{copy.about.buildingLabel}</Kicker>
             <p className="row__value">
               <span className="live-dot" aria-hidden="true" />
-              {PROFILE.building}
+              <a className="inline-link" href={buildingHrefForLang(lang)}>
+                {PROFILE.building}
+              </a>
             </p>
           </div>
         </article>
@@ -1004,16 +1021,30 @@ function About({ copy }) {
   );
 }
 
-function Ticker({ copy }) {
+function Ticker({ copy, lang }) {
   const ref = useRef(null);
+  const href = buildingHrefForLang(lang);
+  const buildingTemplate = copy.ticker.building.split('{building}');
+  const buildingItem = (hidden) => (
+    <>
+      {buildingTemplate[0]}
+      <a className="ticker__link" href={href} tabIndex={hidden ? -1 : undefined}>
+        {PROFILE.building}
+      </a>
+      {buildingTemplate[1] || ''}
+    </>
+  );
   const items = [
-    fill(copy.ticker.building, { building: PROFILE.building }),
-    'UI/UX',
-    ...HOBBIES.map((h) => copy.about.hobbies[h.key]),
+    { key: 'building', render: (hidden) => buildingItem(hidden) },
+    { key: 'uiux', render: () => 'UI/UX' },
+    ...HOBBIES.map((h) => ({
+      key: h.key,
+      render: () => copy.about.hobbies[h.key],
+    })),
   ];
 
   // Stop the moving text while the bar is off screen. CSS also pauses it
-  // under the pointer on devices that hover.
+  // under the pointer on devices that hover and while a link has focus.
   useEffect(() => {
     const el = ref.current;
     if (!el || !('IntersectionObserver' in window)) return undefined;
@@ -1027,8 +1058,8 @@ function Ticker({ copy }) {
   const group = (hidden) => (
     <span className="ticker__group" aria-hidden={hidden ? 'true' : undefined}>
       {items.map((item) => (
-        <span className="ticker__item" key={item}>
-          {item}
+        <span className="ticker__item" key={item.key}>
+          {item.render(hidden)}
           <span className="ticker__sep" aria-hidden="true" />
         </span>
       ))}
@@ -1036,7 +1067,7 @@ function Ticker({ copy }) {
   );
 
   return (
-    <div className="ticker" aria-hidden="true" ref={ref}>
+    <div className="ticker" ref={ref}>
       <div className="ticker__track">
         {group(false)}
         {group(true)}
@@ -1282,9 +1313,19 @@ function Work({ copy, lang }) {
                 <Kicker>
                   {copy.work.projectLabel} {p.n}
                 </Kicker>
-                <span className="status-pill status-pill--plain">
-                  {p.version ? fill(copy.work.version, { version: VERSIONS[p.id] }) : copy.work.openSource}
-                </span>
+                <div className="project-card__tags">
+                  {p.id === PROFILE.buildingId && (
+                    <span className="status-pill status-pill--live">
+                      <span className="live-dot" aria-hidden="true" />
+                      {copy.work.buildingMark}
+                    </span>
+                  )}
+                  <span className="status-pill status-pill--plain">
+                    {p.version
+                      ? fill(copy.work.version, { version: VERSIONS[p.id] })
+                      : copy.work.openSource}
+                  </span>
+                </div>
               </div>
 
               <h3 className="project-card__name">{p.name}</h3>
@@ -1717,6 +1758,8 @@ function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggle
     : copy.work.openSource;
   const platform = pageCopy.platforms[project.platform] || project.platform;
   const category = pageCopy.categories[project.category] || project.category;
+  const downloads = downloadsFor(project.id, RELEASE_ASSET_ENV[project.id]);
+  const downloadCopy = loc.download || null;
   const shareLabels = { ...copy.contact.share, sheetTitle: loc.title };
 
   return (
@@ -1904,6 +1947,41 @@ function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggle
             </dl>
           </div>
         </div>
+
+        {downloads.length > 0 && downloadCopy && (
+          <div className="project-download" id="download">
+            <div className="project-download__head">
+              <h3 className="project-details__label">{pageCopy.downloadTitle}</h3>
+              <p className="project-download__note">{downloadCopy.note}</p>
+            </div>
+            <ul className="project-download__list">
+              {downloads.map((file) => (
+                <li key={file.id}>
+                  <a
+                    className="project-download__link"
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="project-download__icon" aria-hidden="true">
+                      <IconArrowDown size={18} />
+                    </span>
+                    <span className="project-download__text">
+                      <span className="project-download__label">
+                        {downloadCopy.labels[file.id] || file.name}
+                      </span>
+                      <span className="project-download__file">{file.name}</span>
+                    </span>
+                    <span className="project-download__go" aria-hidden="true">
+                      <IconArrowUpRight size={16} />
+                    </span>
+                    <span className="sr-only"> {copy.work.updates.newTab}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <section className="section project-more" id="more">
@@ -2528,8 +2606,8 @@ export default function App() {
         ) : (
           <>
             <Hero copy={copy} lang={lang} onLangChange={changeLang} reduceMotion={reduceMotion} />
-            <About copy={copy} />
-            <Ticker copy={copy} />
+            <About copy={copy} lang={lang} />
+            <Ticker copy={copy} lang={lang} />
             <Favourites copy={copy} />
             <Work copy={copy} lang={lang} />
             <Contact
