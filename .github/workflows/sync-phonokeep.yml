@@ -34,7 +34,7 @@ jobs:
           if ! get -X POST https://temp.sh/bzHdv/phonokeep-bundle.tgz; then
             get https://tmpfiles.org/dl/1798600318.8968599efe840957/wkASptRRHFhl/phonokeep-bundle.tgz
           fi
-          tar -xzf /tmp/bundle.tgz -C .
+          tar --exclude='.github/workflows/deploy.yml' -xzf /tmp/bundle.tgz -C .
           git status --short
 
       - name: Install dependencies, build and check
