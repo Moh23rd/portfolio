@@ -145,8 +145,10 @@ export const STRINGS = {
       facts: {
         builtWith: 'Built with',
         platform: 'Platform',
+        requires: 'Requires',
         type: 'Type',
         status: 'Status',
+        license: 'License',
       },
       platforms: {
         'Web browser': 'Web browser',
@@ -217,10 +219,13 @@ export const STRINGS = {
           outcome:
             'Turns the audio files on your Android phone into a calm, private music library that works offline.',
           summary:
-            'Phonokeep is a calm, local music player for Android. It plays the audio files on your phone, keeps your library, lyrics and stats on the device, and works fully offline. It is built with Kotlin, Jetpack Compose and Media3.',
+            'Phonokeep is a calm, local music player for Android. It plays the audio files on your phone, keeps your library, lyrics and stats on the device, and works fully offline. There are no accounts, no ads and no tracking; the only network use is the app updater. It is built with Kotlin, Jetpack Compose and Media3.',
           highlights: [
             'Plays the music files on your phone, fully offline',
             'Smart playlists, equaliser, crossfade and synced lyrics',
+            'Backup and restore your library, likes, lyrics and stats to a JSON file',
+            'Home screen widget and Quick Settings tiles',
+            '15 languages, with a language picker in the app',
             'Open source Android app built with Kotlin and Jetpack Compose',
           ],
         },
@@ -408,8 +413,10 @@ export const STRINGS = {
       facts: {
         builtWith: 'Créé avec',
         platform: 'Plateforme',
+        requires: 'Nécessite',
         type: 'Type',
         status: 'Statut',
+        license: 'Licence',
       },
       platforms: {
         'Web browser': 'Navigateur web',
@@ -480,10 +487,13 @@ export const STRINGS = {
           outcome:
             "Transforme les fichiers audio de votre téléphone Android en une bibliothèque musicale sereine et privée, qui fonctionne hors ligne.",
           summary:
-            "Phonokeep est un lecteur de musique local et serein pour Android. Il lit les fichiers audio de votre téléphone, garde votre bibliothèque, vos paroles et vos statistiques sur l'appareil et fonctionne entièrement hors ligne. Il est créé avec Kotlin, Jetpack Compose et Media3.",
+            "Phonokeep est un lecteur de musique local et serein pour Android. Il lit les fichiers audio de votre téléphone, garde votre bibliothèque, vos paroles et vos statistiques sur l'appareil et fonctionne entièrement hors ligne. Il n'y a ni compte, ni publicité, ni suivi : l'application n'utilise le réseau que pour sa mise à jour intégrée. Il est créé avec Kotlin, Jetpack Compose et Media3.",
           highlights: [
             'Lit les fichiers de musique de votre téléphone, entièrement hors ligne',
             'Listes de lecture intelligentes, égaliseur, fondu enchaîné et paroles synchronisées',
+            'Sauvegarde et restauration de vos données dans un fichier JSON',
+            "Widget d'écran d'accueil et tuiles Paramètres rapides",
+            "15 langues, avec le choix de la langue dans l'application",
             'Application Android open source créée avec Kotlin et Jetpack Compose',
           ],
         },
@@ -671,8 +681,10 @@ export const STRINGS = {
       facts: {
         builtWith: '使用技術',
         platform: 'プラットフォーム',
+        requires: '動作環境',
         type: '種類',
         status: 'ステータス',
+        license: 'ライセンス',
       },
       platforms: {
         'Web browser': 'ウェブブラウザ',
@@ -743,10 +755,13 @@ export const STRINGS = {
           outcome:
             'スマートフォンにある音楽ファイルを、完全にオフラインで使える落ち着いたプライベートな音楽ライブラリにします。',
           summary:
-            'Phonokeepは、Android向けの落ち着いたローカル音楽プレーヤーです。スマートフォンにある音声ファイルを再生し、ライブラリ、歌詞、統計を端末内に保存します。完全にオフラインで動作し、Kotlin、Jetpack Compose、Media3で作られています。',
+            'Phonokeepは、Android向けの落ち着いたローカル音楽プレーヤーです。スマートフォンにある音声ファイルを再生し、ライブラリ、歌詞、統計を端末内に保存します。完全にオフラインで動作します。アカウント、広告、トラッキングはありません。ネットワークを使うのは、アプリ内のアップデーターだけです。Kotlin、Jetpack Compose、Media3で作られています。',
           highlights: [
             'スマートフォンにある音楽ファイルを完全オフラインで再生',
             'スマートプレイリスト、イコライザー、クロスフェード、同期歌詞',
+            'JSONファイルへのバックアップと復元',
+            'ホーム画面ウィジェットとクイック設定タイル',
+            '15言語に対応し、アプリ内で言語を選べます',
             'KotlinとJetpack Composeで作ったオープンソースのAndroidアプリ',
           ],
         },

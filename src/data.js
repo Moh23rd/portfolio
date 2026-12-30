@@ -117,6 +117,8 @@ export const PROJECTS = [
     category: 'MultimediaApplication',
     platform: 'Android',
     version: true,
+    requires: 'Android 13+',
+    license: 'GPL-3.0',
   },
 ];
 

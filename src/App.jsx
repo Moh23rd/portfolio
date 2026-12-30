@@ -1881,6 +1881,12 @@ function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggle
                 <dt>{pageCopy.facts.platform}</dt>
                 <dd>{platform}</dd>
               </div>
+              {project.requires && (
+                <div>
+                  <dt>{pageCopy.facts.requires}</dt>
+                  <dd>{project.requires}</dd>
+                </div>
+              )}
               <div>
                 <dt>{pageCopy.facts.type}</dt>
                 <dd>{category}</dd>
@@ -1889,6 +1895,12 @@ function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggle
                 <dt>{pageCopy.facts.status}</dt>
                 <dd>{status}</dd>
               </div>
+              {project.license && (
+                <div>
+                  <dt>{pageCopy.facts.license}</dt>
+                  <dd>{project.license}</dd>
+                </div>
+              )}
             </dl>
           </div>
         </div>

@@ -468,8 +468,8 @@ function readProjectLayout() {
   const factsList = one('.project-facts__list');
   if (factsList) fits(factsList, 'details');
   const factRows = all('.project-facts__list > div');
-  if (factRows.length !== 4) {
-    issues.push(`details: expected 4 detail rows, found ${factRows.length}`);
+  if (factRows.length < 4) {
+    issues.push(`details: expected at least 4 detail rows, found ${factRows.length}`);
   }
   for (let i = 0; i < factRows.length; i++) {
     const row = factRows[i];
@@ -1352,6 +1352,7 @@ function readHomeModal() {
 
 (async () => {
   const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'src', 'i18n.js')).href);
+  const { PROJECTS } = await import(pathToFileURL(path.join(ROOT, 'src', 'data.js')).href);
   let browser;
   let server;
   try {
@@ -1506,6 +1507,9 @@ function readHomeModal() {
       for (const lang of LANGS) {
         const prefix = lang === 'en' ? '' : `${lang}/`;
         for (const id of PROJECT_IDS) {
+          const project = PROJECTS.find((item) => item.id === id);
+          const expectedHighlights = STRINGS[lang].projectPage.projects[id].highlights.length;
+          const expectedFacts = 4 + (project.requires ? 1 : 0) + (project.license ? 1 : 0);
           const errors = [];
           const onError = (error) => errors.push(error.message);
           page.on('pageerror', onError);
@@ -1561,7 +1565,7 @@ function readHomeModal() {
             );
           check(
             `Highlight text stays centered without overflow on ${lang}/${id} at ${vp.name}`,
-            info.count === 3 && centered && rowsFit && noOverflow && errors.length === 0,
+            info.count === expectedHighlights && centered && rowsFit && noOverflow && errors.length === 0,
             `${
               centered ? 'centered' : `center offset ${maxOffset.toFixed(1)}px`
             } | ${
@@ -1574,15 +1578,22 @@ function readHomeModal() {
           );
           const layoutIssues = (layout && layout.issues) || [];
           const shownIssues = layoutIssues.slice(0, 5).join('; ');
+          const factsSummary =
+            layout.facts === expectedFacts
+              ? `${layout.facts} detail rows`
+              : `${layout.facts} detail rows, expected ${expectedFacts}`;
           check(
             `Project page content fits without overlap on ${lang}/${id} at ${vp.name}`,
-            layoutIssues.length === 0 && layout.facts === 4 && layout.cards === 3 && errors.length === 0,
+            layoutIssues.length === 0 &&
+              layout.facts === expectedFacts &&
+              layout.cards === 3 &&
+              errors.length === 0,
             `${
               layoutIssues.length
                 ? `${layoutIssues.length} issue(s): ${shownIssues}${
                     layoutIssues.length > 5 ? '; ...' : ''
                   }`
-                : `${layout.facts} detail rows, ${layout.cards} next-project cards and ${layout.buttons} buttons fit`
+                : `${factsSummary}, ${layout.cards} next-project cards and ${layout.buttons} buttons fit`
             }${errors.length ? ` | errors: ${errors.join('; ')}` : ''}`
           );
         }
