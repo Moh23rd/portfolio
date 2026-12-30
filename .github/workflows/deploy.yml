@@ -82,8 +82,18 @@ jobs:
         run: |
           MELO=$(gh api repos/Moh23rd/Melo/commits/main --jq '.sha[0:7] + " " + .commit.committer.date[0:10]' 2>/dev/null || true)
           SIXFOLD=$(gh api repos/Moh23rd/Sixfold/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
-          EXIFOLIO=$(gh api repos/Moh23rd/EXIFolio/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
-          PHONOKEEP=$(gh api repos/Moh23rd/Phonokeep/releases/latest --jq '(.tag_name | ltrimstr("v")) + " " + .published_at[0:10]' 2>/dev/null || true)
+          EXIFOLIO_RELEASE=$(gh api repos/Moh23rd/EXIFolio/releases/latest 2>/dev/null || true)
+          PHONOKEEP_RELEASE=$(gh api repos/Moh23rd/Phonokeep/releases/latest 2>/dev/null || true)
+          release_value() {
+            printf '%s' "$1" | jq -r '(.tag_name // "" | ltrimstr("v")) + " " + ((.published_at // "")[0:10])' 2>/dev/null || true
+          }
+          release_assets() {
+            printf '%s' "$1" | jq -c '[.assets[]? | select(.name | endswith(".apk")) | {name: .name, url: .browser_download_url}]' 2>/dev/null || true
+          }
+          EXIFOLIO=$(release_value "$EXIFOLIO_RELEASE")
+          PHONOKEEP=$(release_value "$PHONOKEEP_RELEASE")
+          EXIFOLIO_ASSETS=$(release_assets "$EXIFOLIO_RELEASE")
+          PHONOKEEP_ASSETS=$(release_assets "$PHONOKEEP_RELEASE")
           echo "melo_commit=${MELO%% *}" >> "$GITHUB_OUTPUT"
           echo "melo_date=${MELO##* }" >> "$GITHUB_OUTPUT"
           echo "sixfold_version=${SIXFOLD%% *}" >> "$GITHUB_OUTPUT"
@@ -92,6 +102,8 @@ jobs:
           echo "exifolio_date=${EXIFOLIO##* }" >> "$GITHUB_OUTPUT"
           echo "phonokeep_version=${PHONOKEEP%% *}" >> "$GITHUB_OUTPUT"
           echo "phonokeep_date=${PHONOKEEP##* }" >> "$GITHUB_OUTPUT"
+          echo "exifolio_assets=${EXIFOLIO_ASSETS}" >> "$GITHUB_OUTPUT"
+          echo "phonokeep_assets=${PHONOKEEP_ASSETS}" >> "$GITHUB_OUTPUT"
 
       - name: Build the static site
         env:
@@ -103,6 +115,8 @@ jobs:
           VITE_EXIFOLIO_DATE: ${{ steps.versions.outputs.exifolio_date }}
           VITE_PHONOKEEP_VERSION: ${{ steps.versions.outputs.phonokeep_version }}
           VITE_PHONOKEEP_DATE: ${{ steps.versions.outputs.phonokeep_date }}
+          VITE_EXIFOLIO_ASSETS: ${{ steps.versions.outputs.exifolio_assets }}
+          VITE_PHONOKEEP_ASSETS: ${{ steps.versions.outputs.phonokeep_assets }}
         run: npm run build
 
       - name: Update the sitemap date
@@ -118,9 +132,14 @@ jobs:
           VITE_EXIFOLIO_DATE: ${{ steps.versions.outputs.exifolio_date }}
           VITE_PHONOKEEP_VERSION: ${{ steps.versions.outputs.phonokeep_version }}
           VITE_PHONOKEEP_DATE: ${{ steps.versions.outputs.phonokeep_date }}
+          VITE_EXIFOLIO_ASSETS: ${{ steps.versions.outputs.exifolio_assets }}
+          VITE_PHONOKEEP_ASSETS: ${{ steps.versions.outputs.phonokeep_assets }}
         run: npm run check
 
       - name: Check phone, landscape and desktop layout
+        env:
+          VITE_EXIFOLIO_ASSETS: ${{ steps.versions.outputs.exifolio_assets }}
+          VITE_PHONOKEEP_ASSETS: ${{ steps.versions.outputs.phonokeep_assets }}
         run: npm run layout:check
 
       - name: Configure Pages
