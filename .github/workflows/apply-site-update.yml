@@ -33,7 +33,6 @@ jobs:
       - name: Apply the update and commit it
         run: |
           tar -xzf /tmp/update.tar.gz -C .
-          git rm -q .github/workflows/apply-site-update.yml
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add Android download blocks, Phonokeep links, card mark and Keep exploring fix"
           git push origin main
