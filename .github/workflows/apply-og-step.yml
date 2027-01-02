@@ -1,0 +1,61 @@
+name: Apply the preview rebuild step
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/apply-og-step.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Add the rebuild step and update the README
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          workflow = pathlib.Path('.github/workflows/deploy.yml')
+          text = workflow.read_text(encoding='utf-8')
+          old = "      - name: Build the static site\n"
+          new = (
+              "      - name: Rebuild the link preview images\n"
+              "        run: npm run og:rebuild\n"
+              "\n"
+              "      - name: Build the static site\n"
+          )
+          assert text.count(old) == 1, 'build step not found once'
+          workflow.write_text(text.replace(old, new), encoding='utf-8')
+
+          readme = pathlib.Path('README.md')
+          text = readme.read_text(encoding='utf-8')
+          edits = [
+              (
+                  'project screenshots. Rebuild them after you change',
+                  'project screenshots. The deploy workflow runs `npm run og:rebuild` on each deploy, so the live images show the current year. Rebuild them locally after you change',
+              ),
+              (
+                  'to the deploy day. The year in the top bar',
+                  'to the deploy day. Before the build, it runs `npm run og:rebuild`, so the link preview images show the current year. The year in the top bar',
+              ),
+          ]
+          for old, new in edits:
+              assert text.count(old) == 1, f'README text not found once: {old[:40]}'
+              text = text.replace(old, new)
+          readme.write_text(text, encoding='utf-8')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/deploy.yml README.md
+          git rm -q .github/workflows/apply-og-step.yml
+          git commit -m "Rebuild link preview images on each deploy" -m "🤖 Generated with Freebuff
+
+          Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git push
