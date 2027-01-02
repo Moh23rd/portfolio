@@ -480,15 +480,15 @@ function formatReleaseDate(lang, iso) {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-// The hero top bar shows the year of the build that made the site.
-const BUILD_YEAR = new Date(__BUILD_DATE__).getUTCFullYear();
+// The top bar year and the footer "Updated" date follow the visitor's clock,
+// so they stay correct after New Year with no new build.
+const currentYear = () => new Date().getFullYear();
 
 function formatUpdated(lang) {
   return new Intl.DateTimeFormat(lang, {
     month: 'short',
     year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(__BUILD_DATE__));
+  }).format(new Date());
 }
 
 const HOBBIES = [
@@ -906,7 +906,7 @@ function Hero({ copy, lang, onLangChange, reduceMotion }) {
       <header className="hero-top">
         <Brand href={GITHUB_URL} label={copy.hero.brandAria} external />
         <span className="hero-top__label">
-          {copy.hero.portfolio} <Dot /> {BUILD_YEAR}
+          {copy.hero.portfolio} <Dot /> {currentYear()}
         </span>
         <div className="hero-top__actions">
           <LanguagePicker lang={lang} label={copy.langLabel} onChange={onLangChange} />
@@ -1768,7 +1768,7 @@ function ProjectPage({ project, copy, lang, onLangChange, reduceMotion, onToggle
         <header className="hero-top">
           <Brand href={homeHref} label={pageCopy.brandAria} />
           <span className="hero-top__label">
-            {copy.hero.portfolio} <Dot /> {BUILD_YEAR}
+            {copy.hero.portfolio} <Dot /> {currentYear()}
           </span>
           <div className="hero-top__actions">
             <LanguagePicker lang={lang} label={copy.langLabel} onChange={onLangChange} />

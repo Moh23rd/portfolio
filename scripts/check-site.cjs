@@ -15,7 +15,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const PREFIX = '/portfolio/';
 const ORIGIN = 'https://moh23rd.github.io/portfolio/';
-const YEAR = String(new Date().getUTCFullYear());
+const YEAR = String(new Date().getFullYear());
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 
 const MIME = {
@@ -638,7 +638,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
           .join(',')
       );
       check('fresh French-locale browser starts in English', state.title.includes('anything fun'), state.title);
-      check('hero year matches the build year', new RegExp(`^PORTFOLIO\\s+${YEAR}$`, 'i').test(label), label);
+      check('hero year matches the current year', new RegExp(`^PORTFOLIO\\s+${YEAR}$`, 'i').test(label), label);
       check(
         'English canonical, og:url and preview image',
         state.canonical === ORIGIN &&

@@ -61,10 +61,6 @@ export default defineConfig({
       { find: /^react$/, replacement: 'preact/compat' },
     ],
   },
-  define: {
-    // The footer shows the month and year of the build that made the site.
-    __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
-  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
