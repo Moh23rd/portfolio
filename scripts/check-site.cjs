@@ -16,6 +16,7 @@ const DIST = path.join(ROOT, 'dist');
 const PREFIX = '/portfolio/';
 const ORIGIN = 'https://moh23rd.github.io/portfolio/';
 const YEAR = String(new Date().getFullYear());
+const OG_YEAR = String(new Date().getUTCFullYear());
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
 
 const MIME = {
@@ -82,6 +83,26 @@ function readPngSize(file) {
   const bytes = fs.readFileSync(file);
   if (bytes.length < 24 || bytes.toString('ascii', 1, 4) !== 'PNG') return null;
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+function readPngYear(file) {
+  const bytes = fs.readFileSync(file);
+  if (bytes.length < 8 || bytes.toString('ascii', 1, 4) !== 'PNG') return null;
+  let offset = 8;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const type = bytes.toString('ascii', offset + 4, offset + 8);
+    if (type === 'tEXt') {
+      const body = bytes.subarray(offset + 8, offset + 8 + length);
+      const zero = body.indexOf(0);
+      if (zero !== -1 && body.toString('latin1', 0, zero) === 'Year') {
+        return body.toString('latin1', zero + 1);
+      }
+    }
+    if (type === 'IEND') break;
+    offset += 12 + length;
+  }
+  return null;
 }
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
@@ -203,6 +224,16 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) {
     'link preview images are 1200x630 PNG files',
     badImages.length === 0,
     badImages.map(([file]) => file).join(', ') || `${Object.keys(previewImages).length} files`
+  );
+
+  const badYears = Object.entries(previewImages).filter(([file]) => {
+    const filePath = path.join(DIST, file);
+    return !fs.existsSync(filePath) || readPngYear(filePath) !== OG_YEAR;
+  });
+  check(
+    `link preview images hold the current year record (${OG_YEAR})`,
+    badYears.length === 0,
+    badYears.map(([file]) => file).join(', ') || `${Object.keys(previewImages).length} files`
   );
 
   // Fixed HTML for the three home pages and twelve project pages. Link preview
