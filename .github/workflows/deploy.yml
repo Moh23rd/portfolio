@@ -24,6 +24,9 @@ jobs:
     outputs:
       deploy: ${{ steps.decide.outputs.deploy }}
     steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
       - name: Decide whether to deploy
         id: decide
         env:
@@ -46,14 +49,23 @@ jobs:
           LIVE_SIXFOLD=$(meta sixfold-version)
           LIVE_EXIFOLIO=$(meta exifolio-version)
           LIVE_PHONOKEEP=$(meta phonokeep-version)
+          OG_IMAGE=$(mktemp)
+          LIVE_OG_YEAR=""
+          if curl -fsSL --max-time 20 --retry 2 -o "$OG_IMAGE" https://moh23rd.github.io/portfolio/og-image.png 2>/dev/null; then
+            LIVE_OG_YEAR=$(python3 scripts/og-image-year.py "$OG_IMAGE" 2>/dev/null || true)
+          fi
+          rm -f "$OG_IMAGE"
+          CURRENT_YEAR=$(date -u +%Y)
           echo "Latest Melo commit: ${MELO:-unknown}; live site: ${LIVE_MELO:-unknown}"
           echo "Latest Sixfold release: ${SIXFOLD:-unknown}; live site: ${LIVE_SIXFOLD:-unknown}"
           echo "Latest EXIFolio release: ${EXIFOLIO:-unknown}; live site: ${LIVE_EXIFOLIO:-unknown}"
           echo "Latest Phonokeep release: ${PHONOKEEP:-unknown}; live site: ${LIVE_PHONOKEEP:-unknown}"
+          echo "Current year: ${CURRENT_YEAR}; live preview image year: ${LIVE_OG_YEAR:-unknown}"
           if { [ -n "$MELO" ] && [ "$MELO" != "$LIVE_MELO" ]; } || \
              { [ -n "$SIXFOLD" ] && [ "$SIXFOLD" != "$LIVE_SIXFOLD" ]; } || \
              { [ -n "$EXIFOLIO" ] && [ "$EXIFOLIO" != "$LIVE_EXIFOLIO" ]; } || \
-             { [ -n "$PHONOKEEP" ] && [ "$PHONOKEEP" != "$LIVE_PHONOKEEP" ]; }; then
+             { [ -n "$PHONOKEEP" ] && [ "$PHONOKEEP" != "$LIVE_PHONOKEEP" ]; } || \
+             [ "$LIVE_OG_YEAR" != "$CURRENT_YEAR" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
