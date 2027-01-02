@@ -105,6 +105,9 @@ jobs:
           echo "exifolio_assets=${EXIFOLIO_ASSETS}" >> "$GITHUB_OUTPUT"
           echo "phonokeep_assets=${PHONOKEEP_ASSETS}" >> "$GITHUB_OUTPUT"
 
+      - name: Rebuild the link preview images
+        run: npm run og:rebuild
+
       - name: Build the static site
         env:
           VITE_MELO_COMMIT: ${{ steps.versions.outputs.melo_commit }}
