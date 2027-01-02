@@ -1,0 +1,133 @@
+name: Apply the preview year check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/apply-og-year.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Update the scripts and README, then remove this workflow
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          script = pathlib.Path('scripts/build-og-images.cjs')
+          text = script.read_text(encoding='utf-8')
+
+          anchor = 'function pngSize(buffer) {'
+          addition = '\n'.join([
+              'function crc32(buffer) {',
+              '  let crc = 0xffffffff;',
+              '  for (let i = 0; i < buffer.length; i += 1) {',
+              '    crc ^= buffer[i];',
+              '    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));',
+              '  }',
+              '  return (crc ^ 0xffffffff) >>> 0;',
+              '}',
+              '',
+              '// Add a tEXt record to a PNG, just before the IEND chunk. Image viewers ignore',
+              '// it. It holds the year that is drawn in the image, so the deploy check can',
+              '// read the year from the live preview image.',
+              'function addPngText(buffer, keyword, text) {',
+              r"  const data = Buffer.from(`${keyword}\0${text}`, 'latin1');",
+              "  const type = Buffer.from('tEXt', 'ascii');",
+              '  const chunk = Buffer.alloc(12 + data.length);',
+              '  chunk.writeUInt32BE(data.length, 0);',
+              '  type.copy(chunk, 4);',
+              '  data.copy(chunk, 8);',
+              '  chunk.writeUInt32BE(crc32(Buffer.concat([type, data])), 8 + data.length);',
+              '  let offset = 8;',
+              '  while (offset + 12 <= buffer.length) {',
+              '    const length = buffer.readUInt32BE(offset);',
+              "    const name = buffer.toString('ascii', offset + 4, offset + 8);",
+              "    if (name === 'IEND') {",
+              '      return Buffer.concat([buffer.subarray(0, offset), chunk, buffer.subarray(offset)]);',
+              '    }',
+              '    offset += 12 + length;',
+              '  }',
+              "  throw new Error('PNG has no IEND chunk');",
+              '}',
+          ])
+          assert text.count(anchor) == 1
+          text = text.replace(anchor, addition + '\n\n' + anchor)
+
+          old_write = "      fs.writeFileSync(path.join(OUT_DIR, target.file), buffer);\n"
+          new_write = "      const output = addPngText(buffer, 'Year', String(year));\n      fs.writeFileSync(path.join(OUT_DIR, target.file), output);\n"
+          assert text.count(old_write) == 1
+          text = text.replace(old_write, new_write)
+
+          old_log = "      console.log(`${target.file}  ${size.width}x${size.height}  ${Math.round(buffer.length / 1024)} KB`);\n"
+          new_log = "      console.log(`${target.file}  ${size.width}x${size.height}  ${Math.round(output.length / 1024)} KB`);\n"
+          assert text.count(old_log) == 1
+          text = text.replace(old_log, new_log)
+          script.write_text(text, encoding='utf-8')
+
+          readme = pathlib.Path('README.md')
+          text = readme.read_text(encoding='utf-8')
+          edits = [
+              (
+                  'The deploy workflow runs `npm run og:rebuild` on each deploy, so the live images show the current year. Rebuild them locally',
+                  'The deploy workflow runs `npm run og:rebuild` on each deploy, so the live images show the current year. Each image also holds the year it shows as a small PNG text record (`Year`), which `scripts/og-image-year.py` reads. Rebuild them locally',
+              ),
+              (
+                  'It builds and deploys only when at least one value is different. A push to `main` or a manual run always deploys.',
+                  'It also reads the year record in the live home preview image (`og-image.png`) and compares it with the current year. It builds and deploys only when at least one value is different or the preview image year is out of date. A push to `main` or a manual run always deploys.',
+              ),
+          ]
+          for old, new in edits:
+              assert text.count(old) == 1, f'README text not found once: {old[:40]}'
+              text = text.replace(old, new)
+          readme.write_text(text, encoding='utf-8')
+          PY
+          cat > scripts/og-image-year.py <<'EOF'
+          #!/usr/bin/env python3
+          """Print the year record that build-og-images.cjs writes into a preview image.
+
+          Usage: python3 scripts/og-image-year.py <file.png>
+          Prints an empty line when the file is not a PNG or has no Year record.
+          """
+          import struct
+          import sys
+
+
+          def read_year(path):
+              with open(path, 'rb') as f:
+                  data = f.read()
+              if data[:8] != b'\x89PNG\r\n\x1a\n':
+                  return ''
+              offset = 8
+              while offset + 12 <= len(data):
+                  length = struct.unpack('>I', data[offset:offset + 4])[0]
+                  kind = data[offset + 4:offset + 8]
+                  if kind == b'tEXt':
+                      keyword, _, text = data[offset + 8:offset + 8 + length].partition(b'\x00')
+                      if keyword == b'Year':
+                          return text.decode('latin1')
+                  if kind == b'IEND':
+                      break
+                  offset += 12 + length
+              return ''
+
+
+          if __name__ == '__main__':
+              print(read_year(sys.argv[1]) if len(sys.argv) > 1 else '')
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/build-og-images.cjs scripts/og-image-year.py README.md
+          git rm -q .github/workflows/apply-og-year.yml
+          git commit -m "Store the year in link preview images for the Monday deploy check" -m "🤖 Generated with Freebuff
+
+          Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git push
