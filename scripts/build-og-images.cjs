@@ -262,6 +262,38 @@ ${fontFaces()}
 </html>`;
 }
 
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buffer.length; i += 1) {
+    crc ^= buffer[i];
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+// Add a tEXt record to a PNG, just before the IEND chunk. Image viewers ignore
+// it. It holds the year that is drawn in the image, so the deploy check can
+// read the year from the live preview image.
+function addPngText(buffer, keyword, text) {
+  const data = Buffer.from(`${keyword}\0${text}`, 'latin1');
+  const type = Buffer.from('tEXt', 'ascii');
+  const chunk = Buffer.alloc(12 + data.length);
+  chunk.writeUInt32BE(data.length, 0);
+  type.copy(chunk, 4);
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(crc32(Buffer.concat([type, data])), 8 + data.length);
+  let offset = 8;
+  while (offset + 12 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    const name = buffer.toString('ascii', offset + 4, offset + 8);
+    if (name === 'IEND') {
+      return Buffer.concat([buffer.subarray(0, offset), chunk, buffer.subarray(offset)]);
+    }
+    offset += 12 + length;
+  }
+  throw new Error('PNG has no IEND chunk');
+}
+
 function pngSize(buffer) {
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
 }
@@ -324,8 +356,9 @@ function pngSize(buffer) {
       if (size.width !== WIDTH || size.height !== HEIGHT) {
         throw new Error(`Image is ${size.width}x${size.height}, expected ${WIDTH}x${HEIGHT}`);
       }
-      fs.writeFileSync(path.join(OUT_DIR, target.file), buffer);
-      console.log(`${target.file}  ${size.width}x${size.height}  ${Math.round(buffer.length / 1024)} KB`);
+      const output = addPngText(buffer, 'Year', String(year));
+      fs.writeFileSync(path.join(OUT_DIR, target.file), output);
+      console.log(`${target.file}  ${size.width}x${size.height}  ${Math.round(output.length / 1024)} KB`);
     }
   } catch (error) {
     console.error(`REBUILD FAIL: ${error.message}`);
